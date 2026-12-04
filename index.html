@@ -5303,6 +5303,10 @@ function pvpUI() {
     '<div class="pvrow" style="margin-top:8px;font-size:14px">滑鼠靈敏度 <input type="range" id="pvpSens" min="0.2" max="3" step="0.05" style="width:150px"><b id="pvpSensV"></b><label style="margin-left:8px"><input type="checkbox" id="pvpRaw"> 關閉滑鼠加速</label></div>';
   const anchor = document.querySelector('#menu .lv') || document.querySelector('#menu'); anchor.parentNode.insertBefore(box, anchor.nextSibling);
   $('#pvpName').value = nm;
+  if (matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches) { /* 手機、平板：對戰要滑鼠鍵盤，先講清楚 */
+    box.querySelector('.lobbyonly').innerHTML = '<div style="font-size:17px;line-height:1.6"><b style="color:#ffb35c">📱 對戰要用電腦玩</b><br>需要滑鼠和鍵盤（移動、瞄準、開槍），手機和平板沒辦法操作。<br>請用電腦打開這個網址：</div><div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#0006;font:700 15px monospace;word-break:break-all">' + esc(location.href) + '</div><div class="pvrow" style="margin-top:8px"><button type="button" id="pvpMobCopy">複製網址，傳給自己的電腦</button></div>';
+    $('#pvpMobCopy').onclick = () => { try { navigator.clipboard.writeText(location.href).then(() => { $('#pvpMobCopy').textContent = '已複製！'; }, () => prompt('複製這個網址：', location.href)); } catch (e) { prompt('複製這個網址：', location.href); } };
+  }
   { const sl = $('#pvpSens'), rw = $('#pvpRaw'), sv = () => { $('#pvpSensV').textContent = (+sl.value).toFixed(2) + ' 倍'; window.__sens = +sl.value; window.__raw = rw.checked; try { localStorage.setItem('pvp-sens', sl.value); localStorage.setItem('pvp-raw', rw.checked ? '1' : ''); } catch (e) { } };
     try { sl.value = localStorage.getItem('pvp-sens') || '1'; rw.checked = !!localStorage.getItem('pvp-raw'); } catch (e) { sl.value = '1'; } sl.oninput = sv; rw.onchange = sv; sv(); } /* 每個人的滑鼠不一樣，自己調；「關閉滑鼠加速」就是 CS 的原始輸入 */
   const getName = () => { let n = ($('#pvpName').value || '').trim().slice(0, 8); if (!n) { n = '玩家' + (100 + (R() * 900 | 0)); $('#pvpName').value = n; } try { localStorage.setItem('pvp-name', n); } catch (e) { } PVP.name = n; return n; };
