@@ -117,7 +117,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .lvt{color:#f7efdc;font-weight:900;letter-spacing:.12em;font-size:15px;margin-bottom:10px;opacity:.9}.lvt em{font-style:normal;font-weight:500;letter-spacing:0;color:#ffd84a;margin-left:10px}
 .lv{display:flex;gap:11px;flex-wrap:wrap;margin:0}
 .lv button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:146px;padding:7px 7px 10px;min-height:0;background:#f7efdc;color:#1a1d30;border:3px solid #1a1d30;border-radius:12px;box-shadow:0 5px 0 #1a1d30;text-align:left;transition:transform .15s,box-shadow .15s}
-.lv a.lvpvp{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:146px;padding:7px 7px 10px;background:#ffd84a;color:#1a1d30;border:3px solid #1a1d30;border-radius:12px;box-shadow:0 5px 0 #1a1d30;text-align:left;text-decoration:none;font-weight:900;transition:transform .15s,box-shadow .15s}.lv a.lvpvp:hover{transform:translateY(-3px);box-shadow:0 8px 0 #1a1d30}.lv a.lvpvp img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:2px solid #1a1d30;margin-bottom:6px;filter:hue-rotate(160deg) saturate(1.2)}.lv a.lvpvp i{font-style:normal;font-size:12px;font-weight:700}.lv a.lvpvp .nw{position:absolute;top:-10px;right:-8px;background:#e0322a;color:#fff;font-size:11px;padding:2px 7px;border-radius:9px;border:2px solid #1a1d30}
+.lv button.lvpvp{position:relative;overflow:visible}.lv button.lvpvp .nw{position:absolute;top:-12px;right:-10px;z-index:2;background:#e0322a;color:#fff;font:900 12px/1 'Noto Sans TC',sans-serif;padding:4px 8px;border-radius:9px;border:2px solid #1a1d30}.lv button.lvpvp img{filter:hue-rotate(160deg) saturate(1.2)!important}
 .lv button img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:2px solid #1a1d30;margin-bottom:6px;filter:saturate(.75) brightness(.85);transition:filter .15s}
 .lv button b{font-size:17px;font-weight:900;padding-left:3px}.lv button i{font-style:normal;font-size:12px;color:#6b6555;padding-left:3px}
 .lv button:hover{transform:translateY(-4px)}.lv button:hover img{filter:none}
@@ -323,7 +323,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
     <div class="lv">
       <button type="button" data-l="0" class="on"><img src="ui/lv0.jpg" alt=""><b>草原遺跡</b><i>白天・自由對戰</i></button>
       <button type="button" data-l="1"><img src="ui/lv1.jpg" alt=""><b>夜市大戰</b><i>夜晚・敵人分批進場</i></button>
-      <a class="lvpvp" href="https://jackywu945.github.io/paper-shooter/" target="_blank" rel="noopener"><span class="nw">NEW</span><img src="ui/lv1.jpg" alt=""><b>夜市大戰 2v2</b><i>多人連線・開房或輸入房號</i></a>
+      <button type="button" class="lvpvp" onclick="event.stopImmediatePropagation();var w=null;try{w=window.open('https://jackywu945.github.io/paper-shooter/','_blank')}catch(e){}if(!w){this.querySelector('i').textContent='請手動開：jackywu945.github.io/paper-shooter'}"><span class="nw">NEW</span><img src="ui/lv1.jpg" alt=""><b>夜市大戰 2v2</b><i>多人連線・開房或輸入房號</i></button>
       <button type="button" data-l="2"><img src="ui/lv2.jpg" alt=""><b>射擊考核</b><i>五關・分辨歹徒和民眾</i></button>
       <button type="button" data-l="3"><img src="ui/lv3.jpg" alt=""><b>頂樓狙擊</b><i>夜晚・只有一把狙擊槍</i></button>
       <button type="button" data-l="4"><img src="ui/lv4.jpg" alt=""><b>警察靶場</b><i>室內・限時十發算分數</i></button>
@@ -5447,7 +5447,8 @@ function pvpCanStart() { const ids = Object.keys(PVP.pl); return PVP.ph === 'lob
 function pvpRoomDraw() {
   if (!$('#pvproom') || !PVP.on) return;
   const me = pvpMe();
-  $('#pvprT').innerHTML = `房號 <span style="font:900 30px monospace;letter-spacing:.2em">${esc(PVP.code)}</span>`;
+  $('#pvprT').innerHTML = `房號 <span style="font:900 30px monospace;letter-spacing:.2em">${esc(PVP.code)}</span> <button type="button" id="pvprInv" style="margin-left:10px;padding:6px 12px;font-size:14px;vertical-align:middle">複製邀請連結</button>`;
+  $('#pvprInv').onclick = pvpCopyInvite;
   $('#pvprS').textContent = PVP.host ? '你是房主。把房號告訴朋友，大家都按「準備」後，你就能按「開始對戰」。' : '選好隊伍和角色後按「準備」，等房主開始。';
   $('#pvprTeams').innerHTML = [0, 1].map(t => { const ids = pvpTeam(t);
     let h = `<div class="pvteam"><h3 style="color:${TEAM[t].c}">${TEAM[t].name}　<span style="font-size:13px;opacity:.7">${ids.length}/2</span></h3>`;
@@ -5469,6 +5470,12 @@ const PVP_VIEWS = [['f1', '正面・手槍'], ['b1', '背面・手槍'], ['f2', 
 function pvpPrev() { /* 右邊顯示角色全身：滑鼠移到誰就顯示誰，沒移過去就顯示自己選的；正面、背面、手槍、步槍輪流轉 */
   if (!$('#pvpvI')) return; const ch = PVP.pvHover || pvpMe().ch, src = 'pvp_' + ch + '_f1.png'; /* 只給看正面 */
   if ($('#pvpvI').getAttribute('src') !== src) $('#pvpvI').src = src; $('#pvpvN').textContent = PVP_CH[ch].name; 
+}
+const pvpInvite = () => location.origin + location.pathname + '?room=' + PVP.code;
+function pvpCopyInvite() { /* 邀請連結：朋友點開就自動帶入房號 */
+  const u = pvpInvite(), b = $('#pvprInv'), ok = () => { b.textContent = '已複製！貼給朋友'; setTimeout(() => { if ($('#pvprInv')) $('#pvprInv').textContent = '複製邀請連結'; }, 2500); };
+  try { navigator.clipboard.writeText(u).then(ok, () => prompt('複製這個連結給朋友：', u)); } catch (e) { prompt('複製這個連結給朋友：', u); }
+  pvpSys('邀請連結：' + u);
 }
 function pvpToRoom() { PVP.ph = 'lobby'; $('#pvproom').classList.add('pvon'); pvpRoomDraw(); }
 
@@ -5670,6 +5677,9 @@ addEventListener('mousedown', e => { /* 滑鼠放開時點畫面：只抓回滑�
 }; }
 addEventListener('beforeunload', () => pvpClose());
 pvpUI(); requestAnimationFrame(pvpCdUpdate);
+{ const rq = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, ''); if (rq.length === 4) { /* 從邀請連結進來：房號自動填好，只要打名字按加入 */
+  $('#pvpCode').value = rq; $('#pvpJoin').classList.remove('pvbsub'); $('#pvpJoin').textContent = '加入房間 ' + rq; $('#pvpHost').classList.add('pvbsub');
+  pvpMsg('<b style="color:#ffd84a">朋友邀請你進房間 ' + rq + '！</b> 輸入名字後按「加入房間」', true); } }
 setInterval(() => { /* 視窗切到背景時畫面會停，但這個還會跑，別人才不會以為你斷線；順便檢查有沒有人直接關掉網頁 */
   pvpSend({ t: 'hb' }); if (PVP.st !== 'ok') return; const now = performance.now();
   if (PVP.host) { for (const id in PVP.conns) { const c = PVP.conns[id]; if (now - (c.lastT || now) > 20000) { pvpSafe(c, { t: 'full', why: '太久沒有回應' }); try { c.close(); } catch (e) { } pvpGuestGone(id); } } }
