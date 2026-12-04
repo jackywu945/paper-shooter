@@ -5454,10 +5454,9 @@ function pvpRoomDraw() {
 }
 const PVP_VIEWS = [['f1', '正面・手槍'], ['b1', '背面・手槍'], ['f2', '正面・步槍'], ['b2', '背面・步槍']];
 function pvpPrev() { /* 右邊顯示角色全身：滑鼠移到誰就顯示誰，沒移過去就顯示自己選的；正面、背面、手槍、步槍輪流轉 */
-  if (!$('#pvpvI')) return; const ch = PVP.pvHover || pvpMe().ch, v = PVP_VIEWS[(PVP.pvI || 0) % 4], src = 'pvp_' + ch + '_' + v[0] + '.png';
-  if ($('#pvpvI').getAttribute('src') !== src) $('#pvpvI').src = src; $('#pvpvN').textContent = PVP_CH[ch].name; $('#pvpvL').textContent = v[1];
+  if (!$('#pvpvI')) return; const ch = PVP.pvHover || pvpMe().ch, src = 'pvp_' + ch + '_f1.png'; /* 只給看正面 */
+  if ($('#pvpvI').getAttribute('src') !== src) $('#pvpvI').src = src; $('#pvpvN').textContent = PVP_CH[ch].name; 
 }
-setInterval(() => { if (PVP.on && PVP.ph === 'lobby') { PVP.pvI = (PVP.pvI || 0) + 1; pvpPrev(); } }, 1600);
 function pvpToRoom() { PVP.ph = 'lobby'; $('#pvproom').classList.add('pvon'); pvpRoomDraw(); }
 
 /* ---- 倒數 5 秒一起開打 ---- */
