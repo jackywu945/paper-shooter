@@ -5236,7 +5236,7 @@ window.__game = { stats, upgOpen, freezeBot, hurtPlayer, mutReset, get MUT() { r
 /* ===== 雙人對戰（夜市 1v1）第一步：開房間、輸入房號、兩邊看得到對方在夜市走動 =====
    連線用 PeerJS：只靠它的免費伺服器「交換房號」，連上之後兩台電腦直接互傳，不經過伺服器。
    測試時可以在網址後面加 ?ps=主機:埠 改用自己的交換伺服器。 */
-const PVP = { on: false, host: false, peer: null, conn: null, code: '', st: 'idle', sendT: 0, last: 0, ping: 0, pingT: 0, rem: null, buf: [] };
+const PVP = { on: false, host: false, peer: null, conn: null, code: '', st: 'idle', sendT: 0, last: 0, ping: 0, pingT: 0, rem: null, buf: [], ph: 'lobby', meRdy: false, remRdy: false, cdT: 0, cdN: 0 };
 const PVP_PREFIX = 'tkpg-mk-'; // 房號前面加一串，免得跟別人的 PeerJS 房間撞名
 const PVP_SPAWN = [[-27, -17, -PI / 2], [27, 17, PI / 2]]; // 房主、客人：夜市的兩個對角
 
@@ -5259,12 +5259,15 @@ function pvpUI() {
   st.textContent = '#pvpbox{margin-top:14px;padding:12px 14px;border-radius:14px;background:#0b1030d0;border:2px solid #ffd84a88;color:#fff;max-width:520px;font-family:"Noto Sans TC",sans-serif}' +
     '#pvpbox h3{margin:0 0 8px;font-size:18px;color:#ffd84a}#pvpbox .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#pvpbox button{padding:9px 16px;border-radius:10px;border:0;font:900 15px "Noto Sans TC",sans-serif;cursor:pointer;background:#ffd84a;color:#1a1d30}#pvpbox button.sub{background:#ffffff22;color:#fff}' +
     '#pvpbox input{width:110px;padding:8px 10px;border-radius:10px;border:2px solid #ffffff55;background:#0006;color:#fff;font:900 20px monospace;letter-spacing:.2em;text-align:center}#pvpbox .msg{margin-top:8px;font-size:14px;color:#cfd8ff;min-height:20px}#pvpbox .code{font:900 40px monospace;letter-spacing:.25em;color:#ffd84a}' +
-    'body.pvp #bossnear{display:none!important}#pvphud{display:none;position:fixed;right:14px;top:14px;z-index:40;padding:6px 12px;border-radius:10px;background:#000a;color:#fff;font:700 13px "Noto Sans TC",sans-serif}body.pvp #pvphud{display:block}';
+    'body.pvp #bossnear{display:none!important}#pvphud{display:none;position:fixed;right:14px;top:14px;z-index:40;padding:6px 12px;border-radius:10px;background:#000a;color:#fff;font:700 13px "Noto Sans TC",sans-serif}body.pvp #pvphud{display:block}' +
+    '#pvpcd{display:none;position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:60;font:900 180px "Noto Sans TC",sans-serif;color:#ffd84a;text-shadow:0 6px 0 #a5161a,0 0 40px #000c;pointer-events:none}#pvpcd.pop{animation:pvpPop .9s ease-out}@keyframes pvpPop{0%{transform:translate(-50%,-50%) scale(1.8);opacity:0}25%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(.9);opacity:.85}}';
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pvpbox';
   box.innerHTML = '<h3>雙人對戰（夜市 1v1・測試中）</h3><div class="row"><button type="button" id="pvpHost">開房間</button><span style="opacity:.6">或</span><input id="pvpCode" maxlength="4" inputmode="numeric" placeholder="房號"><button type="button" class="sub" id="pvpJoin">加入</button></div><div class="msg" id="pvpMsg"></div>';
   const anchor = document.querySelector('#menu .lv') || document.querySelector('#menu'); anchor.parentNode.insertBefore(box, anchor.nextSibling);
   const hud = document.createElement('div'); hud.id = 'pvphud'; document.body.appendChild(hud);
+  const cd = document.createElement('div'); cd.id = 'pvpcd'; document.body.appendChild(cd);
+  $('#go').addEventListener('click', pvpGoClick, true); /* 搶在原本的「開始遊戲」前面判斷 */
   $('#pvpHost').onclick = () => { initAudio(); pvpHost(); };
   $('#pvpJoin').onclick = () => { initAudio(); const c = ($('#pvpCode').value || '').replace(/\D/g, ''); if (c.length !== 4) return pvpMsg('房號是 4 位數字'); pvpJoin(c); };
 }
@@ -5301,7 +5304,7 @@ function pvpBind(c) {
 }
 function pvpClose() { try { PVP.conn && PVP.conn.close(); } catch (e) { } try { PVP.peer && PVP.peer.destroy(); } catch (e) { } PVP.conn = PVP.peer = null; PVP.st = 'idle'; }
 function pvpLost(why) {
-  if (PVP.st !== 'ok') return; PVP.st = 'lost'; if (PVP.rem) PVP.rem.g.visible = false; banner('連線中斷', why + '，按 Esc 回選單');
+  if (PVP.st !== 'ok') return; PVP.st = 'lost'; PVP.ph = 'lobby'; const ce = $('#pvpcd'); if (ce) ce.style.display = 'none'; if (PVP.rem) PVP.rem.g.visible = false; banner('連線中斷', why + '，按 Esc 回選單');
   $('#pvphud').textContent = '⚠ ' + why;
 }
 
@@ -5312,9 +5315,38 @@ function pvpReady() {
   setLevel(1); pvpSpawnMe();
   if (!PVP.rem) PVP.rem = pvpAvatar();
   PVP.rem.have = false; PVP.buf.length = 0;
-  pvpMsg('<b style="color:#7dff9a">連線成功！</b> 按「開始遊戲」進夜市', true);
-  $('#go').textContent = '開始遊戲'; $('#mt').textContent = '雙人對戰'; $('#mt2').hidden = true; $('#ms').textContent = PVP.host ? '你是房主（紅方），從夜市西邊出發' : '你是挑戰者（藍方），從夜市東邊出發';
+  PVP.ph = 'lobby'; PVP.meRdy = PVP.remRdy = false; pvpLobbyTxt(); $('#mt').textContent = '雙人對戰'; $('#mt2').hidden = true; $('#ms').textContent = PVP.host ? '你是房主（紅方），從夜市西邊出發' : '你是挑戰者（藍方），從夜市東邊出發';
   feed('對手連上了', PVP.host ? '房主' : '挑戰者');
+}
+/* ---- 大廳：挑戰者先按「準備好了」進場（瀏覽器規定要點一下才能鎖滑鼠），房主再按「開始對戰」，兩邊一起倒數 5 秒 ---- */
+function pvpLobbyTxt() {
+  const g = $('#go'); if (PVP.ph !== 'lobby') return;
+  const set = t => { if (g.textContent.startsWith('夜市載入中')) g.dataset.lbl = t; else g.textContent = t; }; /* 夜市還在載入時，等載完再換字 */
+  if (PVP.host) { set('開始對戰'); pvpMsg(PVP.remRdy ? '<b style="color:#7dff9a">對方準備好了！</b> 按「開始對戰」，兩邊一起倒數 5 秒' : '<b style="color:#7dff9a">連線成功！</b> 等對方按「準備好了」⋯⋯', true); }
+  else { set(PVP.meRdy ? '回到夜市' : '準備好了'); pvpMsg(PVP.meRdy ? '已準備，等房主按開始' : '<b style="color:#7dff9a">連線成功！</b> 按「準備好了」進夜市，等房主開始', true); }
+}
+function pvpGoClick(e) {
+  if (!PVP.on || PVP.st !== 'ok' || PVP.ph !== 'lobby' || !sceneReady()) return; /* 開打之後就是一般的「繼續」 */
+  if (PVP.host) {
+    if (!PVP.remRdy) { e.stopImmediatePropagation(); pvpMsg('對方還沒按「準備好了」，再等一下'); return; }
+    pvpSend({ t: 'cd' }); pvpCount();
+  } else if (!PVP.meRdy) { PVP.meRdy = true; pvpSend({ t: 'rdy' }); }
+}
+function pvpCount() { if (PVP.ph !== 'lobby') return; PVP.ph = 'cd'; PVP.cdEnd = performance.now() + 5000; PVP.cdN = 0; $('#ms').textContent = '倒數中！'; pvpMsg('倒數中！', false); }
+function pvpCdUpdate() { /* 自己跑計時，就算這時候人在選單也照樣倒數 */
+  requestAnimationFrame(pvpCdUpdate);
+  const el = $('#pvpcd'); if (!el) return;
+  if (PVP.ph !== 'cd') { el.style.display = 'none'; return; }
+  PVP.cdT = (PVP.cdEnd - performance.now()) / 1000; const n = Math.ceil(PVP.cdT);
+  if (n !== PVP.cdN) {
+    PVP.cdN = n;
+    if (n > 0) { el.textContent = n; el.style.display = 'block'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); if (ac) tone(ac.currentTime, 0.12, 0.25, 660, 660, 'square'); }
+  }
+  if (PVP.cdT <= 0) {
+    PVP.ph = 'play'; el.style.display = 'none'; $('#go').textContent = '繼續'; pvpMsg('');
+    if (ac) tone(ac.currentTime, 0.45, 0.3, 990, 990, 'square');
+    banner('開戰！', PVP.host ? '你是紅方，從西邊出發' : '你是藍方，從東邊出發');
+  }
 }
 function pvpSpawnMe() { const s = PVP_SPAWN[PVP.host ? 0 : 1], P = player; P.pos.set(s[0], heightAt(s[0], s[1]), s[1]); P.vel.set(0, 0, 0); P.yaw = s[2]; P.pitch = 0; P.hp = 100; P.dead = false; }
 
@@ -5322,7 +5354,11 @@ function pvpSpawnMe() { const s = PVP_SPAWN[PVP.host ? 0 : 1], P = player; P.pos
 function pvpSend(o) { if (PVP.conn && PVP.st === 'ok') try { PVP.conn.send(o); } catch (e) { } }
 function pvpData(d) {
   if (!d || typeof d !== 'object') return;
+  PVP.last = performance.now(); /* 收到任何東西都代表對方還在 */
   if (d.t === 'full') { pvpMsg('這個房間已經有兩個人了'); pvpClose(); return; }
+  if (d.t === 'rdy') { PVP.remRdy = true; pvpLobbyTxt(); feed('對方準備好了', '挑戰者'); return; }
+  if (d.t === 'cd') { pvpCount(); return; }
+  if (d.t === 'hb') return;
   if (d.t === 'ping') { pvpSend({ t: 'pong', k: d.k }); return; }
   if (d.t === 'pong') { PVP.ping = Math.round(performance.now() - d.k); return; }
   if (d.t === 's' && PVP.rem) { /* 對方的位置、面向 */ const R0 = PVP.rem; R0.tgt.set(+d.x || 0, +d.y || 0, +d.z || 0); R0.yaw = +d.yw || 0; R0.dead = !!d.dd; if (!R0.have) { R0.pos.copy(R0.tgt); R0.have = true; } PVP.last = performance.now(); }
@@ -5341,7 +5377,7 @@ function pvpUpdate(dt) {
     R0.pos.lerp(R0.tgt, Math.min(1, dt * 12)); R0.g.position.copy(R0.pos); /* 平滑移過去，不會一格一格跳 */
     const ep = camera.position; R0.g.rotation.y = Math.atan2(ep.x - R0.pos.x, ep.z - R0.pos.z);
   }
-  if (PVP.st === 'ok' && PVP.rem && PVP.rem.have && now - PVP.last > 8000) pvpLost('對方沒有回應'); /* 對方直接關掉網頁時，有時候不會馬上通知 */
+  if (PVP.st === 'ok' && PVP.rem && PVP.rem.have && now - PVP.last > 12000) pvpLost('對方沒有回應'); /* 對方直接關掉網頁時，有時候不會馬上通知 */
   const hud = $('#pvphud'); if (hud && PVP.st === 'ok') { const d = R0 && R0.have ? Math.hypot(R0.pos.x - player.pos.x, R0.pos.z - player.pos.z) : 0; hud.textContent = (PVP.host ? '房主・紅方' : '挑戰者・藍方') + '　延遲 ' + PVP.ping + ' ms　對手距離 ' + Math.round(d) + ' m' + (now - PVP.last > 3000 ? '　⚠ 對方沒回應' : ''); }
 }
 
@@ -5351,9 +5387,16 @@ function pvpUpdate(dt) {
 { const _bs = bossSetup; bossSetup = function (on) { _bs(PVP.on ? false : on); }; }
 { const _wu = waveUpdate; waveUpdate = function (dt) { if (!PVP.on) _wu(dt); }; }
 { const _rs = respawn; respawn = function () { _rs(); if (PVP.on) pvpSpawnMe(); }; }
-{ const _up = update; update = function (dt) { _up(dt); pvpUpdate(dt); }; }
+{ const _up = update; update = function (dt) {
+  const frz = PVP.on && PVP.ph !== 'play', P = player, x = P.pos.x, z = P.pos.z;
+  if (frz) { P.fire = false; P.cd = Math.max(P.cd, 0.2); } /* 還沒開打：可以轉頭看，不能走、不能開槍 */
+  _up(dt);
+  if (frz && PVP.st === 'ok') { P.pos.x = x; P.pos.z = z; P.pos.y = heightAt(x, z); P.vel.set(0, 0, 0); }
+  pvpUpdate(dt);
+}; }
 addEventListener('beforeunload', () => pvpClose());
-pvpUI();
+pvpUI(); requestAnimationFrame(pvpCdUpdate);
+setInterval(() => pvpSend({ t: 'hb' }), 1000); /* 視窗切到背景時畫面會停，但這個還會跑，對方才不會以為你斷線 */
 window.__pvp = PVP; PVP.dbg = { get player() { return player; }, get level() { return LEVEL; }, get playing() { return playing; } }; /* 測試用 */
 if (LEVEL !== 1) setLevel(1, true); /* 對戰版只有夜市 */
 
