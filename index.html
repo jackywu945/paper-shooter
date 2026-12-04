@@ -5264,12 +5264,16 @@ for (const ch in PVP_CH) { PVP_TEX[ch] = {}; (PVP_CH[ch].full ? PVP_KEYS : PVP_K
   o.tex.colorSpace = THREE.SRGBColorSpace; o.tex.anisotropy = 8; }); }
 const pvpRingGeo = new THREE.RingGeometry(0.42, 0.58, 28).rotateX(-PI / 2);
 function pvpTagTex(name, col) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d'); x.font = '900 30px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = '#000a'; x.strokeText(name, 128, 34); x.fillStyle = col; x.fillText(name, 128, 34); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function pvpMateTex(name) { /* 隊友頭上：綠色名字＋大箭頭，一眼就認得 */
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); x.font = '900 34px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#000c'; x.strokeText(name, 128, 30); x.fillStyle = '#4dff7a'; x.fillText(name, 128, 30);
+  x.beginPath(); x.moveTo(96, 66); x.lineTo(160, 66); x.lineTo(128, 112); x.closePath(); x.lineWidth = 7; x.stroke(); x.fillStyle = '#4dff7a'; x.fill();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function pvpRem(id) { /* 其他玩家在你畫面上的樣子 */
   let R0 = PVP.rems[id]; if (R0) return R0;
   const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map: PVP_TEX.pig.f1.tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false }));
   m.castShadow = true; g.add(m);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false })); tag.renderOrder = 30; g.add(tag);
-  const ring = new THREE.Mesh(pvpRingGeo, new THREE.MeshBasicMaterial({ color: '#6bb8ff', transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false })); ring.position.y = 0.04; g.add(ring);
+  const ring = new THREE.Mesh(pvpRingGeo, new THREE.MeshBasicMaterial({ color: '#4dff7a', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, toneMapped: false })); ring.position.y = 0.04; ring.renderOrder = 29; ring.scale.setScalar(1.25); g.add(ring);
   g.visible = false; scene.add(g);
   R0 = PVP.rems[id] = { id, g, m, tag, ring, ch: '', tagKey: '', cur: null, pos: new V3(), tgt: new V3(), yaw: 0, have: false, dead: false, prot: false, rem: true, w: 1, sc: 0, k: 0, mo: 0, dc: 0, cv: 0, last: performance.now() };
   m.userData.rem = R0; return R0;
@@ -5523,6 +5527,8 @@ function pvpUpdate(dt) {
     if (!PVP.host) { PVP.pingT -= dt; if (PVP.pingT <= 0) { PVP.pingT = 2; pvpSend({ t: 'ping', k: now }); } }
   }
   /* 準心對到的敵人才顯示名字 */
+  { let mb = document.getElementById('pvmate'); if (!mb) { mb = document.createElement('div'); mb.id = 'pvmate'; mb.textContent = '隊友・別開槍'; mb.style.cssText = 'position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);color:#4dff7a;font:900 15px "Noto Sans TC",sans-serif;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none;z-index:60;display:none'; document.body.appendChild(mb); }
+    const am = PVP.aimed && PVP.pl[PVP.aimed] && PVP.pl[PVP.aimed].tm === pvpMe().tm && PVP.ph === 'play'; mb.style.display = am ? '' : 'none'; const xh = document.getElementById('xh'); if (xh) xh.style.filter = am ? 'sepia(1) saturate(8) hue-rotate(70deg)' : ''; }
   PVP.aimT -= dt; if (PVP.aimT <= 0) { PVP.aimT = 0.12; PVP.aimed = ''; const ms = pvpMeshes(); if (ms.length && PVP.ph !== 'lobby') { const dir = new V3(); camera.getWorldDirection(dir); ray.set(camera.position, dir); ray.far = 90; const h = ray.intersectObjects([terrainRef, ...coverMeshes, ...ms], false).find(x => !x.object.userData.rem || pvpOpaque(x)); if (h && h.object.userData.rem) PVP.aimed = h.object.userData.rem.id; } }
   const ep = camera.position;
   for (const id in PVP.rems) {
@@ -5535,8 +5541,10 @@ function pvpUpdate(dt) {
     const front = (-Math.sin(R0.yaw)) * (ep.x - R0.pos.x) + (-Math.cos(R0.yaw)) * (ep.z - R0.pos.z) > 0, o = pvpTexFor(p.ch, front ? 'f' : 'b', R0.w, R0.a); /* 對方面向你看到正面，背對你看到背面 */
     if (R0.cur !== o) { R0.cur = o; R0.m.material.map = o.tex; R0.m.material.needsUpdate = true; }
     R0.m.material.opacity = R0.prot ? 0.35 + 0.25 * Math.sin(now / 60) : 1; /* 剛重生的保護時間：半透明閃爍 */
-    const key = p.n + '|' + (mate ? 1 : 0); if (R0.tagKey !== key) { R0.tagKey = key; R0.tag.material.map = pvpTagTex(p.n, mate ? '#9fd4ff' : '#ff8a8a'); R0.tag.material.needsUpdate = true; }
-    const showTag = mate || PVP.aimed === id; R0.tag.visible = showTag; R0.tag.material.opacity = mate ? 0.6 : 0.95; R0.tag.scale.set(mate ? 0.9 : 1.1, mate ? 0.22 : 0.28, 1); /* 隊友：小小的淡淡的；敵人：準心對到才看得到 */
+    const key = p.n + '|' + (mate ? 1 : 0); if (R0.tagKey !== key) { R0.tagKey = key; R0.tag.material.map = mate ? pvpMateTex(p.n) : pvpTagTex(p.n, '#ff8a8a'); R0.tag.material.needsUpdate = true; }
+    const showTag = mate || PVP.aimed === id; R0.tag.visible = showTag && !R0.dead; R0.tag.material.opacity = 0.95;
+    if (mate) { const k = Math.max(0.7, Math.hypot(R0.pos.x - camera.position.x, R0.pos.z - camera.position.z) / 10); R0.tag.scale.set(2 * k, k, 1); R0.tag.position.y = PVP_CH[p.ch].h + 0.1 + 0.375 * k; }
+    else { R0.tag.scale.set(1.1, 0.28, 1); R0.tag.position.y = PVP_CH[p.ch].h + 0.28; } /* 隊友：綠名字＋箭頭，隔牆也看得到、遠了也不會變太小；敵人：準心對到才看得到 */
     R0.ring.visible = mate; /* 腳下的藍圈＝隊友 */
   }
   const hud = $('#pvphud'); if (hud && PVP.st === 'ok' && PVP.ph !== 'lobby') { const t = Math.max(0, Math.ceil(PVP.T)), ts = pvpTeamScores();
