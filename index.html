@@ -5682,6 +5682,10 @@ pvpUI(); requestAnimationFrame(pvpCdUpdate);
 { const rq = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, ''); if (rq.length === 4) { /* 從邀請連結進來：房號自動填好，只要打名字按加入 */
   $('#pvpCode').value = rq; $('#pvpJoin').classList.remove('pvbsub'); $('#pvpJoin').textContent = '加入房間 ' + rq; $('#pvpHost').classList.add('pvbsub');
   pvpMsg('<b style="color:#ffd84a">朋友邀請你進房間 ' + rq + '！</b> 輸入名字後按「加入房間」', true); } }
+{ /* 背景計時器：網頁被縮小或蓋住時，一般的計時器會被瀏覽器放慢；用另一條執行緒每秒叫醒一次，維持心跳、跟交換伺服器保持連線 */
+  try { const src = 'setInterval(()=>postMessage(1),1000)', w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    let n = 0; w.onmessage = () => { if (!PVP.on || PVP.st !== 'ok') return; pvpSend({ t: 'hb' }); if (PVP.host && ++n % 4 === 0) { try { const sk = PVP.peer && PVP.peer.socket; if (sk && sk._sendHeartbeat) sk._sendHeartbeat(); else if (PVP.peer && PVP.peer.disconnected && !PVP.peer.destroyed) PVP.peer.reconnect(); } catch (e) { } } };
+  } catch (e) { } }
 setInterval(() => { /* 視窗切到背景時畫面會停，但這個還會跑，別人才不會以為你斷線；順便檢查有沒有人直接關掉網頁 */
   pvpSend({ t: 'hb' }); if (PVP.st !== 'ok') return; const now = performance.now();
   if (PVP.host) { for (const id in PVP.conns) { const c = PVP.conns[id]; if (now - (c.lastT || now) > 20000) { pvpSafe(c, { t: 'full', why: '太久沒有回應' }); try { c.close(); } catch (e) { } pvpGuestGone(id); } } }
