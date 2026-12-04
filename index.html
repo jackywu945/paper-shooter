@@ -5246,7 +5246,7 @@ const pvpWin = () => 1500 * Math.max(1, ...[0, 1].map(t => pvpTeam(t).length)); 
 const pvpNB = () => Object.keys(PVP.pl).length > 2 ? 12 : 9; /* 人多就多放幾隻怪 */
 const PVP_SPAWN = [[[-27, -17, -PI / 2], [-27, 17, -PI / 2]], [[27, 17, PI / 2], [27, -17, PI / 2]]]; // 紅隊在西邊、藍隊在東邊
 const PVP_RESP = [[-27, -17], [27, 17], [-27, 17], [27, -17], [-28, 0], [28, 0], [-10, -17], [10, 17], [-10, 17], [10, -17]]; /* 重生點：挑離敵人最遠的 */
-const PVP_CH = { pig: { name: '刑事鴿', h: 1.9 * 480 / 470, ar: 537 / 480, full: 1 }, luo: { name: '羅東元', h: 1.9, ar: 267 / 480 }, sis: { name: '學姊', h: 1.9 * 480 / 470, ar: 334 / 480, full: 1 }, spc: { name: '裝備鴿', h: 1.9 * 480 / 470, ar: 350 / 480, full: 1 } }; /* 大家一樣高（1.9 公尺），誰都不佔便宜 */
+const PVP_CH = { pig: { name: '刑事鴿', h: 1.9 * 480 / 470, ar: 537 / 480, full: 1 }, luo: { name: '羅東元', h: 1.9 * 480 / 470, ar: 313 / 480, full: 1 }, sis: { name: '學姊', h: 1.9 * 480 / 470, ar: 334 / 480, full: 1 }, spc: { name: '裝備鴿', h: 1.9 * 480 / 470, ar: 350 / 480, full: 1 } }; /* 大家一樣高（1.9 公尺），誰都不佔便宜 */
 const TEAM = [{ name: '紅隊', c: '#ff6b6b' }, { name: '藍隊', c: '#6bb8ff' }];
 const pf2 = v => +(+v).toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
