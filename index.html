@@ -5463,13 +5463,14 @@ function pvpRoomDraw() {
   $('#pvprS').textContent = PVP.host ? '你是房主。把房號告訴朋友，大家都按「準備」後，你就能按「開始對戰」。' : '選好隊伍和角色後按「準備」，等房主開始。';
   $('#pvprTeams').innerHTML = [0, 1].map(t => { const ids = pvpTeam(t);
     let h = `<div class="pvteam"><h3 style="color:${TEAM[t].c}">${TEAM[t].name}　<span style="font-size:13px;opacity:.7">${ids.length}/${PVP_TEAM_MAX}</span></h3>`;
-    for (const id of ids) { const p = PVP.pl[id]; h += `<div class="pvslot${id === PVP.id ? ' pvme' : ''}"><img src="pvp_${p.ch}_face.png"><div style="flex:1"><div class="pvnm">${esc(p.n)}${id === 'h' ? ' 👑' : ''}${id === PVP.id ? '（你）' : ''}</div><div class="pvrd ${id === 'h' || p.rdy ? 'pvok' : 'pvno'}">${PVP_CH[p.ch].name}・${id === 'h' ? '房主' : p.ai ? '電腦玩家' : p.rdy ? '✔ 準備好了' : '⋯ 還沒按準備'}</div></div>${PVP.host && id !== 'h' ? `<button type="button" class="pvbsub" data-kick="${id}" style="padding:5px 10px;font-size:13px">${p.ai ? '移除' : '踢出'}</button>` : ''}</div>`; }
+    for (const id of ids) { const p = PVP.pl[id]; h += `<div class="pvslot${id === PVP.id ? ' pvme' : ''}"><img src="pvp_${p.ch}_face.png"><div style="flex:1"><div class="pvnm">${esc(p.n)}${id === 'h' ? ' 👑' : ''}${id === PVP.id ? '（你）' : ''}</div><div class="pvrd ${id === 'h' || p.rdy ? 'pvok' : 'pvno'}">${PVP_CH[p.ch].name}・${id === 'h' ? '房主' : p.ai ? '電腦・' + (PVP_AI_LV[p.lv] || PVP_AI_LV[2]).name : p.rdy ? '✔ 準備好了' : '⋯ 還沒按準備'}</div></div>${PVP.host && p.ai ? `<button type="button" class="${p.lv === 3 ? '' : 'pvbsub'}" data-lvc="${id}" style="padding:5px 8px;font-size:13px;margin-right:4px" title="點一下換難度">${(PVP_AI_LV[p.lv] || PVP_AI_LV[2]).name}</button>` : ''}${PVP.host && id !== 'h' ? `<button type="button" class="pvbsub" data-kick="${id}" style="padding:5px 10px;font-size:13px">${p.ai ? '移除' : '踢出'}</button>` : ''}</div>`; }
     for (let i = ids.length; i < PVP_TEAM_MAX; i++) h += `<div class="pvslot pvempty">${me.tm !== t && i === ids.length ? `<button type="button" class="pvbsub" data-tm="${t}">換到${TEAM[t].name}</button>` : ''}${PVP.host && i === ids.length && Object.keys(PVP.pl).length < PVP_TEAM_MAX * 2 ? `<button type="button" class="pvbsub" data-ai="${t}" style="margin-left:6px">＋電腦玩家</button>` : ''}${!(me.tm !== t && i === ids.length) && !(PVP.host && i === ids.length) ? '空位' : ''}</div>`;
     return h + '</div>'; }).join('');
   $('#pvprTeams').querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => pvpReq({ tm: +b.dataset.tm }));
   $('#pvprTeams').querySelectorAll('button[data-ai]').forEach(b => b.onclick = () => pvpAddAI(+b.dataset.ai));
+  $('#pvprTeams').querySelectorAll('button[data-lvc]').forEach(b => b.onclick = () => { const p = PVP.pl[b.dataset.lvc]; if (!p) return; p.lv = (p.lv || 2) % 3 + 1; PVP.aiLv = p.lv; try { localStorage.setItem('pvp-ailv', p.lv); } catch (e) { } pvpBcastLobby(); pvpRoomDraw(); });
   $('#pvprTeams').querySelectorAll('button[data-kick]').forEach(b => b.onclick = () => pvpKick(b.dataset.kick));
-  const hasAI = Object.values(PVP.pl).some(p => p.ai); $('#pvprAiLv').style.display = PVP.host && hasAI ? '' : 'none';
+  const hasAI = Object.values(PVP.pl).some(p => p.ai); $('#pvprAiLv').style.display = 'none';
   $('#pvprAiLv').innerHTML = '電腦難度：' + [1, 2, 3].map(n => `<button type="button" class="${PVP.aiLv === n ? '' : 'pvbsub'}" data-lv="${n}" style="padding:5px 12px;font-size:13px">${PVP_AI_LV[n].name}</button>`).join(' ');
   $('#pvprAiLv').querySelectorAll('button').forEach(b => b.onclick = () => { PVP.aiLv = +b.dataset.lv; try { localStorage.setItem('pvp-ailv', PVP.aiLv); } catch (e) { } pvpRoomDraw(); });
   $('#pvprChars').innerHTML = Object.keys(PVP_CH).map(ch => { const taken = pvpTeam(me.tm).some(id => id !== PVP.id && PVP.pl[id].ch === ch);
@@ -5660,7 +5661,7 @@ function pvpAddAI(tm) {
   if (!PVP.host || PVP.ph !== 'lobby' || pvpTeam(tm).length >= PVP_TEAM_MAX || Object.keys(PVP.pl).length >= PVP_TEAM_MAX * 2) return;
   const id = 'a' + (++PVP.aiN), used = Object.values(PVP.pl).map(p => p.n), nm = '🤖' + (PVP_AI_NAMES.find(n => !used.includes('🤖' + n)) || ('電腦' + PVP.aiN));
   const ch = Object.keys(PVP_CH).find(c => !pvpTeam(tm).some(i => PVP.pl[i].ch === c)) || 'pig';
-  PVP.pl[id] = { n: nm, tm, ch, rdy: true, ai: 1 }; PVP.ais[id] = { id, pos: new V3(), target: new V3(), yaw: 0, hp: 100, dead: false, deadT: 0, sc: 0, k: 0, m: 0, dc: 0, cv: 0, prot: 0, fireT: 0, seeT: 0, tgt: null, thinkT: 0, a: 0, sendT: 0, strafe: 1, strafeT: 0, navF: null, navFor: '' };
+  PVP.pl[id] = { n: nm, tm, ch, rdy: true, ai: 1, lv: PVP.aiLv || 2 }; PVP.ais[id] = { id, pos: new V3(), target: new V3(), yaw: 0, hp: 100, dead: false, deadT: 0, sc: 0, k: 0, m: 0, dc: 0, cv: 0, prot: 0, fireT: 0, seeT: 0, tgt: null, thinkT: 0, a: 0, sendT: 0, strafe: 1, strafeT: 0, navF: null, navFor: '' };
   pvpBcastLobby(); pvpSys(nm + ' 加入了（電腦）'); pvpRoomDraw();
 }
 function pvpKick(id) { /* 房主：移除電腦玩家、把真人請出房間 */
@@ -5692,7 +5693,7 @@ function pvpAiHurt(ai, d, by, head) { /* 電腦玩家被打 */
 }
 function pvpAiRaw(o) { for (const k in PVP.conns) pvpSafe(PVP.conns[k], o); } /* 用電腦玩家的名義送出（不改寄件人） */
 function pvpAiShoot(ai, T, isBot) {
-  const L = PVP_AI_LV[PVP.aiLv] || PVP_AI_LV[2], dist = Math.hypot(T.pos.x - ai.pos.x, T.pos.z - ai.pos.z), hitP = Math.max(0.06, L.hit * (1 - dist / 70)), hit = R() < hitP, head = hit && R() < L.head;
+  const L = PVP_AI_LV[(PVP.pl[ai.id] || {}).lv] || PVP_AI_LV[2], dist = Math.hypot(T.pos.x - ai.pos.x, T.pos.z - ai.pos.z), hitP = Math.max(0.06, L.hit * (1 - dist / 70)), hit = R() < hitP, head = hit && R() < L.head;
   const from = new V3(ai.pos.x, ai.pos.y + 1.25, ai.pos.z), aim = new V3(T.pos.x + (hit ? 0 : (R() - 0.5) * 3), T.pos.y + (head ? 1.6 : 1.0) + (hit ? 0 : (R() - 0.5) * 1.5), T.pos.z + (hit ? 0 : (R() - 0.5) * 3));
   tracer(from, aim, 0.06); sfxAt(from, () => sfx.shot()); civScare(ai.pos); pvpAiRaw({ t: 'sh', f: ai.id, b: [pf2(aim.x), pf2(aim.y), pf2(aim.z)], w: 2 }); ai.a = 0.5;
   if (!hit) return;
@@ -5705,9 +5706,9 @@ function pvpAiShoot(ai, T, isBot) {
   else { const c = PVP.conns[T.id]; if (c) pvpSafe(c, { t: 'hitp', to: T.id, f: ai.id, d, h: head ? 1 : 0 }); }
 }
 function pvpAiUpdate(dt) {
-  if (!PVP.host) return; const play = PVP.ph === 'play', L = PVP_AI_LV[PVP.aiLv] || PVP_AI_LV[2];
+  if (!PVP.host) return; const play = PVP.ph === 'play';
   for (const id in PVP.ais) {
-    const ai = PVP.ais[id], p = PVP.pl[id]; if (!p) continue;
+    const ai = PVP.ais[id], p = PVP.pl[id]; if (!p) continue; const L = PVP_AI_LV[p.lv] || PVP_AI_LV[2];
     if (play) {
       if (ai.prot > 0) ai.prot -= dt; ai.a = Math.max(0, ai.a - dt);
       if (ai.dead) { ai.deadT -= dt; if (ai.deadT <= 0) pvpAiSpawn(ai, true); }
