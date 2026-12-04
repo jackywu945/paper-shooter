@@ -2363,6 +2363,16 @@ function xrayShow(bot, uv, head) {
 
 /* ---- 每一格：流程、煙火、警戒、閉氣和晃動、槍的動作、畫面上的字 ---- */
 function snpSet(id, v) { if (SNP.hud[id] !== v) { SNP.hud[id] = v; $('#' + id).textContent = v; } }
+function snGunPose(rdt) { const P = player, S = SNP;
+  // 槍：拉槍機、換彈匣
+  S.boltT += rdt; S.zf += (SN_FOV[S.zi] - S.zf) * Math.min(1, rdt * 14);
+  const a = snEz(P.adsT), bt = S.boltT, rt = P.reload > 0 ? P.reloadMax - P.reload : -1, cyc = t => t < 0.33 ? [0, 0] : t < 0.42 ? [snEz((t - 0.33) / 0.09), 0] : t < 0.58 ? [1, 0] : t < 0.72 ? [1, snEz((t - 0.58) / 0.14)] : t < 0.86 ? [1, 1] : t < 1.03 ? [1, 1 - snEz((t - 0.86) / 0.17)] : t < 1.17 ? [1, 0] : t < 1.3 ? [1 - snEz((t - 1.17) / 0.13), 0] : [0, 0]; /* 抬起、拉到底、推回、壓下：時間點對著錄音 */
+  let [lift, pull] = cyc(bt), tilt = bt > 0.3 && bt < 1.3 ? Math.sin((bt - 0.3) * PI) : 0, rl = 0, jolt = 0;
+  if (rt >= 0) { rl = rt < 0.3 ? snEz(rt / 0.3) : rt > 2.45 ? snEz((2.7 - rt) / 0.25) : 1; [lift, pull] = cyc(rt - 1.12); jolt = rt > 0.55 && rt < 1.25 ? Math.sin((rt - 0.55) / 0.7 * PI) * 0.5 + (rt > 1.14 && rt < 1.25 ? -0.5 * (1 - (rt - 1.14) / 0.11) : 0) : 0; tilt = 0; } /* 換彈匣：槍往下帶、彈匣「喀」一聲卡進去，再拉一次槍機 */
+  snBolt.rotation.z = lift * 1.15; snBolt.position.z = pull * 0.085;
+  snGun.position.lerpVectors(SN_HIP, SN_ADS, a); snGun.position.x += -P.swayX * (1 - a) + tilt * 0.012 - rl * 0.03; snGun.position.y += P.swayY * (1 - a) - tilt * 0.012 - rl * 0.07 - jolt * 0.035 + Math.sin(time * 1.6) * 0.0025 * (1 - a); snGun.position.z += P.kick * 0.07;
+  snGun.rotation.set(P.kick * 0.09 + tilt * 0.03 + rl * 0.3, (1 - a) * 0.05 + tilt * 0.04 + rl * 0.3, -tilt * 0.22 * (1 - a * 0.5) - rl * 0.45 - (1 - a) * 0.03);
+}
 function snpUpdate(dt) {
   const P = player, rdt = SNP.rdt, S = SNP; S.eye.copy(camera.position); if (S.camCd > 0) S.camCd -= rdt;
   // 一波一波
@@ -2388,14 +2398,7 @@ function snpUpdate(dt) {
   camera.rotation.x += S.sy; camera.rotation.y += S.sx;
   // 測距（一秒量幾次就好）
   S.rangeT -= rdt; if (S.rangeT <= 0 && scoped) { S.rangeT = 0.15; const d = new V3(); camera.getWorldDirection(d); snRay.set(camera.position, d); snRay.far = 400; const h = snRay.intersectObjects([...snpStatic(), ...snpDyn()], false).find(snOpaque); if (h) S.range = h.distance; }
-  // 槍：拉槍機、換彈匣
-  S.boltT += rdt; S.zf += (SN_FOV[S.zi] - S.zf) * Math.min(1, rdt * 14);
-  const a = snEz(P.adsT), bt = S.boltT, rt = P.reload > 0 ? P.reloadMax - P.reload : -1, cyc = t => t < 0.33 ? [0, 0] : t < 0.42 ? [snEz((t - 0.33) / 0.09), 0] : t < 0.58 ? [1, 0] : t < 0.72 ? [1, snEz((t - 0.58) / 0.14)] : t < 0.86 ? [1, 1] : t < 1.03 ? [1, 1 - snEz((t - 0.86) / 0.17)] : t < 1.17 ? [1, 0] : t < 1.3 ? [1 - snEz((t - 1.17) / 0.13), 0] : [0, 0]; /* 抬起、拉到底、推回、壓下：時間點對著錄音 */
-  let [lift, pull] = cyc(bt), tilt = bt > 0.3 && bt < 1.3 ? Math.sin((bt - 0.3) * PI) : 0, rl = 0, jolt = 0;
-  if (rt >= 0) { rl = rt < 0.3 ? snEz(rt / 0.3) : rt > 2.45 ? snEz((2.7 - rt) / 0.25) : 1; [lift, pull] = cyc(rt - 1.12); jolt = rt > 0.55 && rt < 1.25 ? Math.sin((rt - 0.55) / 0.7 * PI) * 0.5 + (rt > 1.14 && rt < 1.25 ? -0.5 * (1 - (rt - 1.14) / 0.11) : 0) : 0; tilt = 0; } /* 換彈匣：槍往下帶、彈匣「喀」一聲卡進去，再拉一次槍機 */
-  snBolt.rotation.z = lift * 1.15; snBolt.position.z = pull * 0.085;
-  snGun.position.lerpVectors(SN_HIP, SN_ADS, a); snGun.position.x += -P.swayX * (1 - a) + tilt * 0.012 - rl * 0.03; snGun.position.y += P.swayY * (1 - a) - tilt * 0.012 - rl * 0.07 - jolt * 0.035 + Math.sin(time * 1.6) * 0.0025 * (1 - a); snGun.position.z += P.kick * 0.07;
-  snGun.rotation.set(P.kick * 0.09 + tilt * 0.03 + rl * 0.3, (1 - a) * 0.05 + tilt * 0.04 + rl * 0.3, -tilt * 0.22 * (1 - a * 0.5) - rl * 0.45 - (1 - a) * 0.03);
+  snGunPose(rdt);
   if (S.laundry) S.laundry.forEach((m, i) => { m.rotation.x = Math.sin(time * 1.3 + i) * 0.12; });
   // 子彈
   snpBullets(dt); if (SNP.cam) P.fire = false;
@@ -2732,7 +2735,7 @@ function update(dt) {
   pSlide.position.z = P.kick * 0.028 + (weapon === 1 ? rack * 0.03 : 0); if (m4ch) m4ch.position.z = weapon === 2 ? rack * 0.055 : 0; // 滑套後退／步槍拉柄往後拉
   if (flashT > 0) { flashT -= dt; if (flashT <= 0) { flash.visible = false; flashLight.intensity = 0; } }
 
-  if (LEVEL === 3) snpUpdate(dt);
+  if (LEVEL === 3) snpUpdate(dt); else if (weapon === 4) snGunPose(dt);
   if (LEVEL === 4) rngUpdate(dt); /* 警察靶場 */ if (LEVEL === 5) kkUpdate(dt); /* KK 園區 */ if (LEVEL === 6) tpUpdate(dt); /* 月神殿 */
   if (LEVEL === 2) { P.pos.x = GAL.px; P.pos.z = GAL.pz; P.vel.x = P.vel.z = 0; galUpdate(dt); } // 射擊考核：站在射擊線上不能走
   waveUpdate(dt); bossUpdate(dt); civUpdate(dt); MEADOW_T.length = 0; if (LEVEL === 0) birdsUpdate(dt, MEADOW_T); pugUpdate(dt, MEADOW_T); // 草原：鴿子和巴哥
