@@ -5283,7 +5283,7 @@ function pvpUI() {
   st.textContent = '#pvpbox{margin-top:14px;padding:12px 14px;border-radius:14px;background:#0b1030d0;border:2px solid #ffd84a88;color:#fff;max-width:540px;font-family:"Noto Sans TC",sans-serif}' +
     '#pvpbox h3{margin:0 0 8px;font-size:18px;color:#ffd84a}#pvpbox .pvrow,#pvproom .pvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#pvpbox button,#pvproom button{padding:9px 16px;border-radius:10px;border:0;font:900 15px "Noto Sans TC",sans-serif;cursor:pointer;background:#ffd84a;color:#1a1d30}#pvpbox button.pvbsub,#pvproom button.pvbsub{background:#ffffff22;color:#fff}' +
     '#pvpbox input[type=text],#pvpbox input:not([type]){padding:8px 10px;border-radius:10px;border:2px solid #ffffff55;background:#0006;color:#fff;font:900 18px "Noto Sans TC",sans-serif}#pvpCode{width:110px;letter-spacing:.2em;text-align:center;font-family:monospace!important}#pvpName{width:150px}#pvpbox .pvmsg{margin-top:8px;font-size:14px;color:#cfd8ff;min-height:20px}#pvpbox .pvcode{font:900 40px monospace;letter-spacing:.25em;color:#ffd84a}' +
-    'body.pvp #bossnear{display:none!important}body.pvp #score{display:none!important}body.pvp #pvpbox .lobbyonly{display:none}body.pvp #snlung,body.pvp #snscope .lt,body.pvp #sninfo,body.pvp #sndrop{display:none!important}' +
+    'body.pvp #bossnear{display:none!important}body.pvp #score{display:none!important}body.pvp #pvpbox .lobbyonly{display:none}#pvpesc{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:62;display:none;background:#0b1030e8;border:2px solid #ffd84a;border-radius:14px;padding:14px 20px;color:#fff;font:700 15px "Noto Sans TC",sans-serif;text-align:center;pointer-events:auto}#pvpesc.pvon{display:block}#pvpesc b{display:block;font-size:22px;color:#ffd84a;margin-bottom:6px}#pvpesc .pvrow{justify-content:center;margin-top:10px;gap:10px;display:flex;align-items:center;font-size:14px}#pvpesc button{padding:7px 14px;border-radius:9px;border:0;font:900 14px "Noto Sans TC",sans-serif;cursor:pointer;background:#ffffff22;color:#fff}body.pvp #snlung,body.pvp #snscope .lt,body.pvp #sninfo,body.pvp #sndrop{display:none!important}' +
     '#pvphud{display:none;position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;padding:6px 16px;border-radius:10px;background:#000a;color:#fff;font:700 15px "Noto Sans TC",sans-serif;text-align:center;white-space:nowrap}body.pvp.playing #pvphud{display:block}#pvphud .pvtm{color:#ffd84a;margin:0 12px}#pvphud small{display:block;font-size:11px;opacity:.75}' +
     '#pvpcd{display:none;position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:60;font:900 180px "Noto Sans TC",sans-serif;color:#ffd84a;text-shadow:0 6px 0 #a5161a,0 0 40px #000c;pointer-events:none;text-align:center}#pvpcd small{display:block;font-size:22px;text-shadow:0 2px 6px #000;color:#fff}#pvpcd.pvpop b{display:inline-block;animation:pvpPop .9s ease-out}@keyframes pvpPop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.85}}' +
     '#pvproom{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:#05081acc;font-family:"Noto Sans TC",sans-serif;color:#fff}#pvproom.pvon{display:flex}#pvproom .pvfoot{position:sticky;bottom:-18px;background:#0b1030;padding:8px 0 6px;z-index:2}#pvproom .pvcard{display:grid;grid-template-columns:1fr 250px;gap:18px;width:min(1080px,96vw)!important}#pvproom .pvprev{border-radius:14px;background:radial-gradient(circle at 50% 60%,#2a3a7a,#0b1030 70%);display:flex;flex-direction:column;align-items:center;padding:12px}#pvproom .pvpvn{font-size:22px;font-weight:900;color:#ffd84a}#pvproom .pvpvimg{flex:1;display:flex;align-items:center;justify-content:center;min-height:330px;width:100%;overflow:hidden}#pvproom .pvpvimg img{height:380px;width:auto;max-width:none;filter:drop-shadow(0 8px 10px #0009)}#pvproom .pvpvl{font-size:13px;opacity:.8;margin-top:6px}@media (max-width:820px){#pvproom .pvcard{grid-template-columns:1fr}#pvproom .pvprev{display:none}}#pvproom *,#pvpend *{color:inherit}#pvproom .pvcard,#pvpend .pvcard{color:#fff}#pvproom .pvok{color:#7dff9a}#pvproom .pvno{color:#ffb35c}#pvproom h2,#pvpend h2{color:#ffd84a}#pvproom button,#pvpend button{color:#1a1d30}#pvproom button.pvbsub,#pvpend button.pvbsub{color:#fff}#pvproom .pvcard{background:#0b1030f2;border:3px solid #ffd84a;border-radius:18px;padding:18px 22px;width:min(860px,94vw);max-height:94vh;overflow:auto}' +
@@ -5307,6 +5307,12 @@ function pvpUI() {
   $('#pvpHost').onclick = () => { initAudio(); getName(); pvpHost(); };
   $('#pvpJoin').onclick = () => { initAudio(); getName(); const c = ($('#pvpCode').value || '').replace(/\D/g, ''); if (c.length !== 4) return pvpMsg('房號是 4 位數字'); pvpJoin(c); };
   for (const [id, html] of [['pvphud', ''], ['pvpcd', ''], ['pvpchat', '<div class="pvlns"></div><div class="pvin"><b id="pvpChLab">全頻</b><input id="pvpChIn" maxlength="60" placeholder="Enter 送出，Esc 取消"></div>']]) { const d = document.createElement('div'); d.id = id; d.innerHTML = html; document.body.appendChild(d); }
+  const escp = document.createElement('div'); escp.id = 'pvpesc';
+  escp.innerHTML = '<b>滑鼠放開了</b>點一下畫面就回到戰場（遊戲沒有暫停，小心被打）<div class="pvrow">滑鼠靈敏度 <input type="range" id="pvpSens2" min="0.2" max="3" step="0.05" style="width:140px"><span id="pvpSensV2"></span></div><div class="pvrow"><button type="button" id="pvpEscQ">離開對戰</button></div>';
+  document.body.appendChild(escp);
+  $('#pvpSens2').oninput = e => { $('#pvpSens').value = e.target.value; $('#pvpSens').oninput(); $('#pvpSensV2').textContent = (+e.target.value).toFixed(2) + ' 倍'; };
+  $('#pvpEscQ').onclick = () => { if (confirm('確定要離開這場對戰嗎？')) { pvpClose(); location.reload(); } };
+  escp.addEventListener('mousedown', e => e.stopPropagation());
   const room = document.createElement('div'); room.id = 'pvproom'; room.innerHTML = '<div class="pvcard"><div class="pvmain"><h2 id="pvprT"></h2><div class="pvsub" id="pvprS"></div><div class="pvteams" id="pvprTeams"></div><div class="pvsub" style="margin:10px 0 0">選角色（同一隊不能重複，被隊友選走的會變灰）</div><div class="pvchars" id="pvprChars"></div><div class="pvsub" style="margin:0 0 6px">主武器（只有你自己知道，對手要等你拿出來才看得到）</div><div class="pvrow" id="pvprPrim"></div>' +
     '<div class="pvchatbox"><div class="pvlog" id="pvprLog"></div><div class="pvrow" style="margin-top:6px"><select id="pvprCh"><option value="all">全頻</option><option value="team">隊伍</option></select><input id="pvprIn" maxlength="60" placeholder="打字聊天，Enter 送出"></div></div>' +
     '<div class="pvfoot"><button type="button" class="pvbsub" id="pvprQuit">離開房間</button><span id="pvprHint" style="font-size:14px;opacity:.85"></span><button type="button" id="pvprGo"></button></div></div><div class="pvprev"><div class="pvpvn" id="pvpvN"></div><div class="pvpvimg"><img id="pvpvI" alt=""></div><div class="pvpvl" id="pvpvL"></div></div></div>';
@@ -5538,7 +5544,7 @@ function pvpEnd(ts, rows) {
   $('#pvpeH').textContent = a > b ? '勝利！' : a < b ? '落敗⋯⋯' : '平手';
   $('#pvpeS').innerHTML = `<span style="color:${TEAM[0].c}">紅隊 ${ts[0]}</span>　:　<span style="color:${TEAM[1].c}">${ts[1]} 藍隊</span>`;
   $('#pvpeT').innerHTML = '<tr><th></th><th>角色</th><th>擊倒玩家</th><th>打倒敵人</th><th>誤擊民眾</th><th>陣亡</th><th>分數</th></tr>' + (rows || []).map(r => `<tr><td class="pvname" style="color:${TEAM[r.tm].c}!important">${esc(r.n)}${r.id === PVP.id ? '（你）' : ''}</td><td>${PVP_CH[r.ch] ? PVP_CH[r.ch].name : ''}</td><td>${r.k}</td><td>${r.m}</td><td>${r.cv}</td><td>${r.dc}</td><td style="color:#ffd84a!important;font-weight:900">${r.sc}</td></tr>`).join('');
-  $('#pvpend').classList.add('pvon'); sfx.kill(a >= b ? 4 : 1);
+  $('#pvpend').classList.add('pvon'); $('#pvpesc').classList.remove('pvon'); sfx.kill(a >= b ? 4 : 1);
   if (PVP.host) for (const id in PVP.pl) if (id !== 'h') PVP.pl[id].rdy = false; /* 回房間要重新按準備 */
   bots.forEach(b => { b.on = false; b.g.visible = false; });
 }
@@ -5645,6 +5651,13 @@ setInterval(() => { const sc = $('#snscope'); if (!sc || !PVP.on) return; const 
 { const _hf = headFx; headFx = function (p) { if (!PVP.sup) _hf(p); }; }
 { const _da = dropAmmo; dropAmmo = function (x, z) { if (!PVP.sup) _da(x, z); }; }
 for (const k of ['kill', 'hit', 'ouch']) { const f = sfx[k]; sfx[k] = (...a) => { if (!PVP.sup) f(...a); }; }
+{ const _pz = pause; pause = function () { /* 對戰中按 Esc：只放開滑鼠、跳出小視窗，不回標題畫面；點一下畫面就回來 */
+  if (PVP.on && (PVP.ph === 'play' || PVP.ph === 'cd') && PVP.st === 'ok') { player.fire = false; player.ads = false; const v = $('#pvpSens').value; $('#pvpSens2').value = v; $('#pvpSensV2').textContent = (+v).toFixed(2) + ' 倍'; $('#pvpesc').classList.add('pvon'); return; }
+  _pz(); }; }
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) $('#pvpesc').classList.remove('pvon'); });
+addEventListener('mousedown', e => { /* 滑鼠放開時點畫面：只抓回滑鼠，這一下不算開槍 */
+  if (!PVP.on || !playing || document.pointerLockElement || lockFailed || e.target.closest('#pvpesc,#pvpchat,#pvproom,#pvpend,#menu')) return;
+  e.stopImmediatePropagation(); try { lock(); } catch (er) { } }, true);
 { const _rs = respawn; respawn = function () { _rs(); if (PVP.on) { pvpSpawnMe(true); WEAP[2].ammo = 30; WEAP[2].reserve = 0; WEAP[4].ammo = WEAP[4].mag; if (weapon !== 1) setWeapon(1, true); } }; }
 { const _up = update; update = function (dt) {
   const frz = PVP.on && PVP.ph !== 'play', P = player, x = P.pos.x, z = P.pos.z;
@@ -5662,7 +5675,7 @@ setInterval(() => { /* 視窗切到背景時畫面會停，但這個還會跑，
 }, 1000);
 if (new URLSearchParams(location.search).has('fast')) { const rr = renderer.render.bind(renderer); let n = 0; renderer.render = (a, b) => { if (n++ % 15 === 0) rr(a, b); }; } /* 測試用：少畫幾格 */
 window.__pvp = PVP; PVP.dbg = { get player() { return player; }, get level() { return LEVEL; }, get playing() { return playing; }, get bots() { return bots; },
-  hitRem: (id, h) => { const r = PVP.rems[id]; pvpHitRem({ object: r.m, uv: { y: h ? 0.9 : 0.3 }, point: r.pos.clone() }); }, hitBot: i => damageBot(bots[i], 5, bots[i].pos.clone().setY(bots[i].pos.y + 1), 300, undefined, null), req: o => pvpReq(o), chat: (c, t) => pvpChatSend(c, t) }; /* 測試用 */
+  hitRem: (id, h) => { const r = PVP.rems[id]; pvpHitRem({ object: r.m, uv: { y: h ? 0.9 : 0.3 }, point: r.pos.clone() }); }, hitBot: i => damageBot(bots[i], 5, bots[i].pos.clone().setY(bots[i].pos.y + 1), 300, undefined, null), req: o => pvpReq(o), pause: () => pause(), chat: (c, t) => pvpChatSend(c, t) }; /* 測試用 */
 if (LEVEL !== 1) setLevel(1, true); /* 對戰版只有夜市 */
 
 /* ==PVP-END== */
