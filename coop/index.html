@@ -2430,7 +2430,7 @@ function snpUpdate(dt) {
   snpSet('snw', '第 ' + Math.max(1, S.wave) + ' 波'); snpSet('snl', '目標剩 ' + snpAlive()); snpSet('snt', S.wave && snpPending() ? '剩 ' + Math.max(0, Math.ceil(S.waveT)) + ' 秒' : '準備中');
   const al = S.expT > 0 ? 100 : Math.round(S.alert); if (S.hud.al !== al) { S.hud.al = al; $('#sna').style.width = al + '%'; } const ex = S.expT > 0; if (S.hud.ex !== ex) { S.hud.ex = ex; $('#snhud').classList.toggle('exp', ex); snpSet('snal', ex ? '曝光' : '警戒'); }
 }
-addEventListener('wheel', e => { if (!playing || LEVEL !== 3 || player.adsT < 0.5) return; SNP.zi = e.deltaY < 0 ? 1 : 0; }, { passive: true });
+addEventListener('wheel', e => { if (!playing || (LEVEL !== 3 && !(typeof dsSnp === 'function' && dsSnp())) || player.adsT < 0.5) return; SNP.zi = e.deltaY < 0 ? 1 : 0; }, { passive: true });
 
 /* ---- 目標做壞事：盯上一個民眾→走過去→停一下出手（丟襪子、丟拖鞋、丟紙球、砍人）。頭上有驚嘆號的就是正要動手的 ---- */
 const snBangTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#e8372c'; x.beginPath(); x.arc(32, 32, 29, 0, PI * 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#fff'; x.font = '900 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 32, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -2879,7 +2879,7 @@ function updateHud(dt) {
   const P = player;
   const spreadPx = 5 + Math.hypot(P.vel.x, P.vel.z) * 2.2 + P.heat * 300 + (P.onGround ? 0 : 14);
   ui.xh.style.setProperty('--g', spreadPx.toFixed(1) + 'px');
-  ui.xh.classList.toggle('off', (weapon === 1 && P.adsT > 0.4) || P.dead || weapon === 4); // 手槍瞄準看準星照門，步槍照樣用十字
+  ui.xh.classList.toggle('off', (weapon === 1 && P.adsT > 0.4) || P.dead || (weapon === 4 && !(typeof dsSnp === 'function' && dsSnp() && P.adsT < 0.5))); // 手槍瞄準看準星照門，步槍照樣用十字
   ui.scope.style.opacity = weapon === 4 ? 0 : P.adsT;
   hmT -= dt; ui.hm.style.opacity = hmT > 0 ? 1 : 0;
   stinkT -= dt; stinkEl.style.opacity = Math.max(0, Math.min(1, stinkT)) * 0.85;
@@ -4953,7 +4953,12 @@ window.__cop = { COP, copUlt: () => copUlt(), copBang: () => copBang(), heal: ()
 var DSCD = { q: 6, e: 14, fan: 6 };
 var DS = { ult: 0, ultT: 0, qCd: 0, eCd: 0, fanCd: 0, side: false, roll: null, buffT: 0, tapes: [], fan: null, inShot: false, noGain: 0, nShot: 0, said: -9, p2: null, m2: null, f2: null, f2T: 0, k2: 0 };
 function dsOn() { return CHAR === 'ds' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
+try { DS.style = localStorage.getItem('ds-style') === 'snp' ? 'snp' : 'dual'; } catch (e) { DS.style = 'dual'; }
+function dsSnp() { return dsOn() && DS.style === 'snp'; } /* 狙擊流派 */
+const DS_S0 = { mag: WEAP[4].mag, cd: WEAP[4].cd, reload: WEAP[4].reload, hip: WEAP[4].hip }, DS_S = { mag: 6, cd: 1.1, reload: 2.0, hip: 0.012 };
+function dsWeap() { return DS.style === 'snp' ? 4 : 1; }
 const DS_W0 = { mag: WEAP[1].mag, dmg: WEAP[1].dmg, reload: WEAP[1].reload }, DS_W = { mag: 30, dmg: 36, reload: 1.0 };
+const SAY_DSS = ['一槍一個，不浪費子彈。', '開鏡就安靜，別跟我講話。', '直升機叫好了，等我。', '排好隊，一槍串一串。'];
 const SAY_DS = ['兩把槍，比較有安全感。', '學弟，站我後面，子彈不長眼。', '封鎖線拉好，誰都別想過。', '慢動作那招，留給王用。', '下班前清完，好嗎。'];
 sfx.dsRoll = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.25, 0.25, 900, 300); tone(t, 0.18, 0.08, 220, 120, 'sine'); };
 sfx.dsTape = () => { if (!ac) return; const t = ac.currentTime; for (let k = 0; k < 6; k++) noise(t + k * 0.04, 0.04, 0.12, 3000, 1500, 'bandpass'); };
@@ -4966,7 +4971,7 @@ function dsAt(root, p) { let o = root; for (const i of p) { o = o && o.children[
 /* ---------- 左手那把手槍（右手是遊戲原本的手槍） ---------- */
 function dsGun2() { if (DS.p2) return DS.p2; const path = dsPath(pMuzzle, pistol), g = pistol.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); camera.add(g);
   DS.p2 = g; DS.m2 = dsAt(g, path); if (DS.m2) for (const c of [...DS.m2.children]) if (c.isGroup) DS.m2.remove(c); DS.f2 = flash.clone(true); DS.f2.position.copy(flash.position); DS.f2.visible = false; if (DS.m2) DS.m2.add(DS.f2); g.visible = false; return g; }
-function dsGun2Sync(dt) { const g = DS.p2; if (!g) return; const on = dsOn() && pistol.visible && !player.dead && !(DS.roll); g.visible = on; if (!on) return;
+function dsGun2Sync(dt) { const g = DS.p2; if (!g) return; const on = dsOn() && DS.style !== 'snp' && pistol.visible && !player.dead && !(DS.roll); g.visible = on; if (!on) return;
   DS.rl = (DS.rl || 0) + ((player.reload > 0 ? 1 : 0) - (DS.rl || 0)) * Math.min(1, dt * 12); /* 換彈匣時左手那把放低、往外收，才不會跟右手卡在一起 */
   g.position.set(-Math.abs(pistol.position.x) - 0.05 - DS.rl * 0.06, pistol.position.y - DS.rl * 0.16, pistol.position.z + DS.k2 * 0.04 + DS.rl * 0.04); g.rotation.set(pistol.rotation.x + DS.k2 * 0.25 - DS.rl * 0.5, -pistol.rotation.y - DS.rl * 0.3, -pistol.rotation.z + DS.rl * 0.4); g.scale.copy(pistol.scale); DS.k2 = Math.max(0, DS.k2 - dt * 10);
   if (DS.f2) { DS.f2.visible = DS.f2T > 0; DS.f2T -= dt; } }
@@ -5015,24 +5020,53 @@ function dsTapesUpdate(dt) { for (let i = DS.tapes.length - 1; i >= 0; i--) { co
     if (T.t >= T.dur) { scene.remove(T.g); DS.tapes.splice(i, 1); } }
   for (const b of bots) if (b.dsSlow && b.dsSlow < time) { b.dsSlow = 0; b.slowK = 1; } }
 
+/* ---------- 狙擊流派：貫穿一整排、爆頭打死會連鎖、有打死就不用拉槍機 ---------- */
+function dsHead(b) { const [c, h] = samC(b); const p = c.clone(); p.y += h * 0.36; return p; }
+function dsPierce(o, d, skip) { let far = 150; mRay.set(o, d); mRay.far = far; const w = mRay.intersectObjects([...coverMeshes], false)[0]; if (w) far = w.distance;
+  const L = []; for (const b of bots) { if (b === skip || !dsNear(b)) continue; const [c] = samC(b), v = c.clone().sub(o), t = v.dot(d); if (t < 1 || t > far) continue; if (v.clone().addScaledVector(d, -t).length() > 0.9) continue; L.push({ b, t, p: o.clone().addScaledVector(d, t) }); }
+  L.sort((a, b) => a.t - b.t); let n = 0; for (const T of L.slice(0, 12)) { DS.inShot = true; damageBot(T.b, 9, T.p, 200 * (MOD.dsPierce ? 1.25 : 0.8), '貫穿'); DS.inShot = false; n++; } if (n) pop('貫穿 ×' + (n + (skip ? 1 : 0)), 'ammo'); }
+function dsChain(from, k) { if (k >= (MOD.dsPierce ? 5 : 3)) return; let best = null, bd = 20; for (const b of bots) { if (!dsNear(b) || b.dsChainT === time) continue; const d = b.pos.distanceTo(from); if (d < bd) { const hp = dsHead(b); mRay.set(from, hp.clone().sub(from).normalize()); mRay.far = d; if (mRay.intersectObjects([...coverMeshes], false)[0]) continue; bd = d; best = b; } }
+  if (!best) return; const hp = dsHead(best); best.dsChainT = time; XT.push({ t: 0.07, fn: () => { if (!dsNear(best)) return; tracer(from.clone(), hp, 0.07); burst(hp, ['#ffffff', '#ffd27a'], 8, 3); DS.inShot = true; damageBot(best, 10, hp, 450, '連鎖爆頭'); DS.inShot = false; pop('連鎖爆頭！', 'ten'); if (best.dead) { dsKillT(); dsChain(hp, k + 1); } } }); }
+function dsKillT() { if (dsSnp() && !DS.heli) { player.cd = Math.min(player.cd, 0.28); SNP.boltT = 9; } } /* 有打死：不用拉槍機，馬上開下一槍 */
+
+/* ---------- 狙擊流派的大招：空中支援 ---------- */
+function dsHeliModel() { if (DS.hm) return DS.hm; const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#1d2a44', roughness: 0.5, metalness: 0.3 }), bar = new THREE.MeshStandardMaterial({ color: '#9aa3b5', metalness: 0.6, roughness: 0.3 });
+  const rotor = new THREE.Group(); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(9, 0.025, 0.22), dark); b.rotation.y = i * PI / 2; b.position.set(0, 0, 0); rotor.add(b); } rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.02, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.08, depthWrite: false }))); rotor.position.y = 3.6; g.add(rotor);
+  for (const sx of [-0.95, 0.95]) { const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 8), bar); sk.rotation.x = PI / 2; sk.position.set(sx * 1.45, -1.35, 0); g.add(sk); for (const sz of [-0.8, 0.8]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 6), bar); st.position.set(sx * 1.4, -1.1, sz); g.add(st); } }
+  
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 5), dark); tail.position.set(0, 0.5, 3.6); g.add(tail); const tr = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.6, 0.18), dark); tr.position.set(0.25, 0.6, 6); g.add(tr);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#2c4a8a'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = '900 40px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('警察 POLICE', 128, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), side: THREE.DoubleSide })); lab.position.set(0, 0.5, 2.4); lab.rotation.y = PI / 2; tail.add(lab); lab.position.set(0.16, 0, 0);
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); g.visible = false; scene.add(g); DS.hm = g; DS.rotor = rotor; return g; }
+function dsHeliStart() { const P = player; DS.heli = { t: 0, dur: 8 + (MOD.dsBT ? 4 : 0), from: P.pos.clone(), a: Math.atan2(P.pos.z, P.pos.x), snd: 0 }; dsHeliModel().visible = true; P.reload = 0; sfx.dsBT(); }
+function dsHeliUpdate(dt) { const H = DS.heli, P = player; if (!H) { if (DS.hm) DS.hm.visible = false; return; } H.t += dt; const u = Math.min(1, H.t / 1.2), down = Math.max(0, Math.min(1, (H.t - (H.dur - 1.2)) / 1.2)), R0 = Math.min(15, arenaR - 10), lift = (u * (2 - u)) * (1 - down * down);
+  H.a += dt * 0.28; const cx = Math.cos(H.a) * R0, cz = Math.sin(H.a) * R0, gy = heightAt(cx, cz);
+  P.pos.x = H.from.x + (cx - H.from.x) * lift; P.pos.z = H.from.z + (cz - H.from.z) * lift; P.pos.y = H.from.y + (gy + 17 - H.from.y) * lift; P.vel.set(0, 0, 0); P.onGround = true;
+  const g = DS.hm; g.position.set(P.pos.x, P.pos.y + 0.2, P.pos.z); g.rotation.y = -H.a + PI; DS.rotor.rotation.y += dt * 38; shake = Math.max(shake, 0.05);
+  H.snd -= dt; if (H.snd <= 0 && ac) { H.snd = 0.09; const t = ac.currentTime; noise(t, 0.08, 0.18 * (0.4 + lift * 0.6), 260, 60); }
+  P.ammo = WEAP[4].mag; P.reload = 0; if (H.t >= H.dur) { P.pos.copy(H.from); P.vel.set(0, 0, 0); DS.heli = null; g.visible = false; DS.noGain = time + 3; pop('空中支援結束', 'ammo'); } }
+function dsHeliShot() { const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const rc = new THREE.Raycaster(o, d, 0, 300), h = rc.intersectObjects(shootTargets(), false)[0], p = h ? h.point.clone() : o.clone().addScaledVector(d, 80);
+  XT.push({ t: 0.06, fn: () => { let n = 0; for (const b of bots) { if (!dsNear(b)) continue; const [c] = samC(b); if (c.distanceTo(p) < 4.2) { n++; DS.inShot = true; aoeHit(b, c, 150, '穿甲爆裂彈', null, 0); DS.inShot = false; } } fxSphere(p, 30, 7, 0.45, 0.6, 0.08, FC.yel, FC.red, true, 0, 1.5); fxSphere(p, 14, 3, 1.2, 0.8, 0.3, FC.smoke, FC.smoke, false, 0.4, 1); sfxAt(p, () => sfx.boom && sfx.boom()); shake = Math.max(shake, 0.35); } }); }
+
 /* ---------- F：子彈時間 ---------- */
-function dsUlt() { const P = player; if (!dsOn() || P.dead || DS.ultT > 0) return; if (DS.ult < 100) { if (time - DS.said > 0.9) { DS.said = time; pop('大招還沒充滿（' + Math.floor(DS.ult) + '%）', 'neg'); } return; }
-  DS.ult = 0; DS.ultT = 6 + (MOD.dsBT ? 3 : 0); P.reload = 0; sfx.dsBT(); mFlash(0.3, '#ffe2b0'); shake = Math.max(shake, 0.3); pop('子彈時間！', 'ten'); feed('女刑警學姊：慢慢來，一個都跑不掉。', '');
-  const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/ds_ult.png'; cut.querySelector('b').textContent = '子彈時間'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
+function dsUlt() { const P = player; if (!dsOn() || P.dead || DS.ultT > 0 || DS.heli) return; if (DS.ult < 100) { if (time - DS.said > 0.9) { DS.said = time; pop('大招還沒充滿（' + Math.floor(DS.ult) + '%）', 'neg'); } return; }
+  DS.ult = 0; const snp = DS.style === 'snp'; if (snp) dsHeliStart(); else { DS.ultT = 6 + (MOD.dsBT ? 3 : 0); P.reload = 0; sfx.dsBT(); } mFlash(0.3, '#ffe2b0'); shake = Math.max(shake, 0.3); pop(snp ? '空中支援！' : '子彈時間！', 'ten'); feed(snp ? '女刑警學姊：直升機，載我上去。' : '女刑警學姊：慢慢來，一個都跑不掉。', '');
+  const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/ds_ult.png'; cut.querySelector('b').textContent = snp ? '空中支援' : '子彈時間'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
 function dsSlowK() { return DS.ultT > 0 && dsOn() ? (MOD.dsBT ? 0.25 : 0.35) : 1; }
 
 /* ---------- 每一格 ---------- */
-function dsUpdate(dt) { const P = player, on = dsOn(); document.body.classList.toggle('ds', on); dsTapesUpdate(dt); if (!on) { if (DS.p2) DS.p2.visible = false; document.body.classList.remove('dsbt'); return; }
-  for (const k of ['qCd', 'eCd', 'fanCd']) DS[k] = Math.max(0, DS[k] - dt); DS.buffT = Math.max(0, DS.buffT - dt); P.ads = false;
-  if (weapon !== 1 && !P.dead) setWeapon(1, true); dsGun2(); dsRollUpdate(dt); dsFanUpdate(dt);
-  if (DS.ultT <= 0 && time > DS.noGain) DS.ult = Math.min(100, DS.ult + 0.35 * (MOD.dsUlt || 1) * dt);
+function dsUpdate(dt) { const P = player, on = dsOn(); document.body.classList.toggle('ds', on); dsTapesUpdate(dt); if (!on) { if (DS.p2) DS.p2.visible = false; document.body.classList.remove('dsbt'); if (DS.heli) { DS.heli = null; if (DS.hm) DS.hm.visible = false; } return; }
+  for (const k of ['qCd', 'eCd', 'fanCd']) DS[k] = Math.max(0, DS[k] - dt); DS.buffT = Math.max(0, DS.buffT - dt); const snp = DS.style === 'snp'; if (!snp) P.ads = false;
+  if (weapon !== dsWeap() && !P.dead) setWeapon(dsWeap(), true); if (!snp) dsGun2(); dsRollUpdate(dt); dsFanUpdate(dt); dsHeliUpdate(dt);
+  if (DS.ultT <= 0 && !DS.heli && time > DS.noGain) DS.ult = Math.min(100, DS.ult + 0.35 * (MOD.dsUlt || 1) * dt);
   if (DS.ultT > 0) { DS.ultT -= dt; P.ammo = WEAP[1].mag; P.reload = 0; if (DS.ultT <= 0) { DS.noGain = time + 3; pop('子彈時間結束', 'ammo'); } }
   document.body.classList.toggle('dsbt', DS.ultT > 0);
   for (const b of bots) { const F = b.dsBurn; if (!F) continue; if (!b.on || b.dead) { b.dsBurn = null; continue; } F.t -= dt; F.k -= dt; if (F.k <= 0) { F.k = 0.5; const [c] = samC(b); aoeHit(b, c, 6, '燃燒彈', null, 0); fx(c.x + rs() * 0.3, c.y, c.z + rs() * 0.3, 0, 2, 0, 0.5, 0.3, 0.05, FC.yel, FC.red, true); } if (F.t <= 0) b.dsBurn = null; }
   dsGun2Sync(dt); }
 function dsHud() { if (!dsOn()) return; $('#dqb').style.width = DS.ult + '%'; $('#dqv').textContent = DS.ultT > 0 ? Math.ceil(DS.ultT) + 's' : Math.floor(DS.ult) + '%'; $('#dbar').classList.toggle('full', DS.ult >= 100 || DS.ultT > 0);
   const set = (id, cd, max) => { const e = $(id); e.classList.toggle('cd', cd > 0); e.lastElementChild.style.width = Math.max(0, cd / max) * 100 + '%'; e.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; };
-  set('#dtR', DS.fanCd, DSCD.fan); set('#dtQ', DS.qCd, DSCD.q); set('#dtE', DS.eCd, DSCD.e); $('#dtF').classList.toggle('ready', DS.ult >= 100); }
+  set('#dtR', DS.style === 'snp' ? 0 : DS.fanCd, DSCD.fan); set('#dtQ', DS.qCd, DSCD.q); set('#dtE', DS.eCd, DSCD.e); $('#dtF').classList.toggle('ready', DS.ult >= 100);
+  if (DS.hudS !== DS.style) { DS.hudS = DS.style; const s = DS.style === 'snp'; $('#dtR').firstChild.nextSibling.textContent = s ? '開鏡' : '亂槍打鳥'; $('#dtF').firstChild.nextSibling.textContent = s ? '空中支援' : '子彈時間'; $('#dname').textContent = s ? '🎯 女刑警學姊・狙擊' : '🔫 女刑警學姊・雙槍'; }
+  if (DS.heli) $('#dqv').textContent = Math.ceil(DS.heli.dur - DS.heli.t) + 's'; }
 { const d = document.createElement('div'); d.id = 'dtools'; d.innerHTML = '<div id="dbar"><div id="dname">🔫 女刑警學姊</div><span>大招</span><div class="mb"><b id="dqb"></b></div><em id="dqv">0%</em><div class="xupg"><b></b></div></div><div class="row"><div class="tl" id="dtR"><kbd>右鍵</kbd>亂槍打鳥<i></i></div><div class="tl"><kbd>Shift</kbd>衝刺</div><div class="tl" id="dtQ"><kbd>Q</kbd>翻滾<i></i></div><div class="tl" id="dtE"><kbd>E</kbd>封鎖線<i></i></div><div class="tl" id="dtF"><kbd>F</kbd>子彈時間<i></i></div></div>'; $('.hud').appendChild(d);
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#dtools{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:7px}body.ds #dtools{display:flex}body.ds #tools{display:none!important}#dtools .row{display:flex;gap:8px}' +
     '#dtools .tl.ready{background:#b8306acc;color:#fff;box-shadow:0 0 14px #ff6aa8}#dtools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
@@ -5043,46 +5077,60 @@ function dsHud() { if (!dsOn()) return; $('#dqb').style.width = DS.ult + '%'; $(
 UPGX.ds = { icon: '🔫', name: '女刑警學姊', sfx: '' };
 Object.assign(MOD, { dsRate: 1, dsUlt: 1 });
 CARDS.push(
-  { id: 'dsMag', s: 'ds', t: '加長彈匣', d: '雙槍彈匣 +50%', f: () => { DS_W.mag = Math.round(DS_W.mag * 1.5); WEAP[1].mag = DS_W.mag; } },
+  { id: 'dsMag', s: 'ds', t: '加長彈匣', d: '彈匣 +50%', f: () => { DS_W.mag = Math.round(DS_W.mag * 1.5); DS_S.mag = Math.round(DS_S.mag * 1.5); if (dsOn()) { WEAP[1].mag = DS_W.mag; WEAP[4].mag = DS_S.mag; } } },
   { id: 'dsRate', s: 'ds', t: '快手', d: '射速 +15%', f: () => MOD.dsRate *= 0.87 },
-  { id: 'dsReload', s: 'ds', t: '甩彈匣', d: '換彈匣時間 -40%', once: true, f: () => { DS_W.reload *= 0.6; WEAP[1].reload = DS_W.reload; } },
+  { id: 'dsReload', s: 'ds', t: '甩彈匣', d: '換彈匣時間 -40%', once: true, f: () => { DS_W.reload *= 0.6; DS_S.reload *= 0.6; if (dsOn()) { WEAP[1].reload = DS_W.reload; WEAP[4].reload = DS_S.reload; } } },
   { id: 'dsHead', s: 'ds', t: '爆頭獎金', d: '爆頭傷害 +50%', f: () => MOD.dsHead = (MOD.dsHead || 1) + 0.5 },
   { id: 'dsRico', s: 'ds', t: '跳彈', d: '子彈打中敵人後，彈向附近另一個敵人（60% 傷害）', once: true, f: () => MOD.dsRico = true },
   { id: 'dsRoll', s: 'ds', t: '翻滾大師', d: '翻滾冷卻 -40%，翻完加速時間 +60%', once: true, f: () => MOD.dsRoll = true },
   { id: 'dsTape', s: 'ds', t: '加長封鎖線', d: '封鎖線長度 +50%、傷害兩倍', once: true, f: () => MOD.dsTape = true },
-  { id: 'dsFan', s: 'ds', t: '亂槍打鳥加量', d: '亂槍打鳥多 6 發、冷卻 -30%', once: true, f: () => MOD.dsFan = true },
+  { id: 'dsFan', s: 'ds', t: '亂槍打鳥加量', d: '亂槍打鳥多 6 發、冷卻 -30%', once: true, req: () => DS.style !== 'snp', f: () => MOD.dsFan = true },
+  { id: 'dsPierce', s: 'ds', t: '穿甲彈', d: '狙擊：貫穿傷害提高，連鎖爆頭最多 5 次', once: true, req: () => DS.style === 'snp', f: () => MOD.dsPierce = true },
   { id: 'dsUlt', s: 'ds', t: '腎上腺素', d: '大招充能 +30%', f: () => MOD.dsUlt *= 1.3 },
   { id: 'dsFire', s: 'ds', t: '★ 燃燒彈', d: '進化：子彈打中的敵人著火 3 秒', once: true, evo: true, req: () => UPG.n >= 3, f: () => MOD.dsFire = true },
   { id: 'dsBoom', s: 'ds', t: '★ 爆裂彈', d: '進化：每開 6 槍，下一發子彈會爆炸', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.dsBoom = true },
-  { id: 'dsBT', s: 'ds', t: '★ 子彈時間延長', d: '進化：子彈時間多 3 秒，怪物變得更慢', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.dsBT = true });
+  { id: 'dsBT', s: 'ds', t: '★ 子彈時間延長', d: '進化：子彈時間多 3 秒，怪物變得更慢', once: true, evo: true, req: () => UPG.n >= 7 && DS.style !== 'snp', f: () => MOD.dsBT = true },
+  { id: 'dsHeli', s: 'ds', t: '★ 空中支援延長', d: '進化：直升機多盤旋 4 秒', once: true, evo: true, req: () => UPG.n >= 7 && DS.style === 'snp', f: () => MOD.dsBT = true });
 
 /* ---------- 接到遊戲裡 ---------- */
 { const _uk = upgKey; upgKey = function () { return dsOn() ? 'ds' : _uk(); };
-  const _ps = playerShoot; playerShoot = function () { if (!dsOn() || weapon !== 1 || DS.roll) return _ps(); const left = DS.side = !DS.side;
+  const _ps = playerShoot; playerShoot = function () { if (dsOn() && weapon === 4 && DS.style === 'snp') { if (DS.roll) return; const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); DS.hit = null; DS.inShot = true; const r = _ps(); DS.inShot = false;
+      if (DS.heli) { dsHeliShot(); player.cd = 0.45 * (MOD.dsRate || 1); player.ammo = WEAP[4].mag; SNP.boltT = 9; return r; }
+      player.cd *= MOD.dsRate || 1; const H = DS.hit; if (H) { dsPierce(o, d, H.b); if (H.b.dead) dsKillT(); if (H.sc === 10 && H.b.dead) dsChain(dsHead(H.b), 0); } else dsPierce(o, d, null); return r; }
+    if (!dsOn() || weapon !== 1 || DS.roll) return _ps(); const left = DS.side = !DS.side;
     DS.inShot = true; const r = left && DS.p2 ? dsLeft(_ps) : _ps(); DS.inShot = false; if (DS.ultT > 0) player.ammo = WEAP[1].mag;
     player.cd *= 0.78 * (MOD.dsRate || 1) * (DS.buffT > 0 ? 0.67 : 1) * (DS.ultT > 0 ? 0.5 : 1); return r; };
   const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (!dsOn() || !b || b.dead) return _db(b, sc, point, dmg, tag, uv);
+    if (DS.style === 'snp' && DS.inShot && tag === undefined) { dmg = sc === 10 ? 450 : sc === 9 ? 260 : 200; if (!DS.hit) DS.hit = { b, sc }; } /* 狙擊：本體一槍 */
     if (DS.inShot && sc === 10) dmg *= MOD.dsHead || 1; if (DS.inShot && MOD.dsBoom && ++DS.nShot % 6 === 0) { const p = point.clone(); XT.push({ t: 0.01, fn: () => { for (const o of bots) { if (!dsNear(o)) continue; const [c] = samC(o); if (c.distanceTo(p) < 2.8) aoeHit(o, c, 40, '爆裂彈', null, 0); } fxSphere(p, 16, 4, 0.3, 0.4, 0.05, FC.yel, FC.red, true, 0, 1); sfxAt(p, () => sfx.boom && sfx.boom()); } }); }
     const r = _db(b, sc, point, dmg, tag, uv);
-    if (DS.ultT <= 0 && time > DS.noGain && tag !== '燃燒彈' && tag !== '跳彈' && tag !== '爆裂彈' && tag !== '封鎖線') DS.ult = Math.min(100, DS.ult + Math.min(dmg, 100) * 0.034 * (MOD.dsUlt || 1)); /* 單發比較低，所以每點傷害給的能量比刑事鴿多 */
-    if (DS.inShot) { if (MOD.dsFire && !b.dead) b.dsBurn = { t: 3, k: 0.5 }; if (MOD.dsRico || DS.ultT > 0) { let best = null, bd = 7; for (const o of bots) { if (o === b || !dsNear(o)) continue; const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; best = o; } } if (best) { const [c] = samC(best); tracer(point.clone(), c, 0.05); DS.inShot = false; _db(best, 5, c, dmg * 0.6, '跳彈'); DS.inShot = true; } } }
+    if (DS.ultT <= 0 && !DS.heli && time > DS.noGain && tag !== '燃燒彈' && tag !== '跳彈' && tag !== '爆裂彈' && tag !== '封鎖線' && tag !== '連鎖爆頭' && tag !== '貫穿') DS.ult = Math.min(100, DS.ult + Math.min(dmg, 100) * 0.034 * (MOD.dsUlt || 1)); /* 單發比較低，所以每點傷害給的能量比刑事鴿多 */
+    if (DS.inShot) { if (MOD.dsFire && !b.dead) b.dsBurn = { t: 3, k: 0.5 }; if ((MOD.dsRico || DS.ultT > 0) && DS.style !== 'snp') { let best = null, bd = 7; for (const o of bots) { if (o === b || !dsNear(o)) continue; const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; best = o; } } if (best) { const [c] = samC(best); tracer(point.clone(), c, 0.05); DS.inShot = false; _db(best, 5, c, dmg * 0.6, '跳彈'); DS.inShot = true; } } }
     return r; };
   const _tm = tpMobUpdate; tpMobUpdate = function (dt) { return _tm(dt * dsSlowK()); }; /* 子彈時間：怪物變慢動作 */
-  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (dsOn()) { if (DS.roll) return; dmg *= DS.ultT > 0 ? 0.5 : 1; } return _hp(dmg, by, sh); };
+  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (dsOn()) { if (DS.roll || DS.heli) return; dmg *= DS.ultT > 0 ? 0.5 : 1; } return _hp(dmg, by, sh); };
   const _ub = useBaton; useBaton = function () { if (dsOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (dsOn()) return; return _us(); };
   /* 按鍵：Q 翻滾、E 封鎖線、F 子彈時間；1／2 換槍關掉；右鍵是亂槍打鳥（不是瞄準） */
   addEventListener('keydown', e => { if (!playing || !dsOn() || UPG.open) return; const c = e.code; if (!['KeyQ', 'KeyE', 'KeyF', 'KeyV', 'Digit1', 'Digit2'].includes(c)) return; e.stopImmediatePropagation(); if (e.repeat || player.dead) return;
     if (c === 'KeyQ') dsRoll(); else if (c === 'KeyE') dsTape(); else if (c === 'KeyF') dsUlt(); }, true);
-  cvs.addEventListener('mousedown', e => { if (!playing || !dsOn() || e.button !== 2) return; e.stopImmediatePropagation(); dsFanStart(); }, true);
+  cvs.addEventListener('mousedown', e => { if (!playing || !dsOn() || e.button !== 2 || DS.style === 'snp') return; e.stopImmediatePropagation(); dsFanStart(); }, true);
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); dsUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); dsHud(); };
   const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^ds[A-Z]/.test(k)) delete MOD[k]; Object.assign(MOD, { dsRate: 1, dsUlt: 1 }); Object.assign(DS_W, { mag: 30, dmg: 36, reload: 1.0 }); if (dsOn()) Object.assign(WEAP[1], DS_W);
-    DS.ult = 0; DS.ultT = 0; DS.noGain = 0; DS.qCd = DS.eCd = DS.fanCd = 0; DS.buffT = 0; DS.roll = null; DS.fan = null; DS.nShot = 0; for (const T of DS.tapes) scene.remove(T.g); DS.tapes.length = 0; document.body.classList.remove('dsbt'); };
+    DS.ult = 0; DS.ultT = 0; DS.noGain = 0; if (DS.heli) { player.pos.copy(DS.heli.from); DS.heli = null; } if (DS.hm) DS.hm.visible = false; DS.qCd = DS.eCd = DS.fanCd = 0; DS.buffT = 0; DS.roll = null; DS.fan = null; DS.nShot = 0; for (const T of DS.tapes) scene.remove(T.g); DS.tapes.length = 0; document.body.classList.remove('dsbt'); };
   const _die = die; die = function (k) { _die(k); if (dsOn()) { const e = $('#deadov .ko'); if (e) e.src = 'sp/ds_ko.png'; DS.roll = null; DS.fan = null; } };
-  const _ac = applyChar; applyChar = function () { _ac(); const on = dsOn(); Object.assign(WEAP[1], on ? DS_W : DS_W0); if (on) { if (weapon !== 1) setWeapon(1, true); player.ammo = Math.min(player.ammo, WEAP[1].mag); }
-    if (CHAR === 'ds') { const ok = LEVEL <= 1 || LEVEL === 6, hero = $('#hero'); if (hero && ok) { hero.src = 'sp/ds_idle.png'; hero.alt = '女刑警學姊'; hero.style.height = '80%'; hero.style.marginTop = '18%'; } const bub = $('.herobox .bubble'); if (bub && ok) bub.textContent = SAY_DS[(R() * SAY_DS.length) | 0]; } };
-  { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="ds"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'ds'; b.innerHTML = '<img src="ui/ch_ds.jpg" alt=""><b>女刑警學姊</b><i>雙手槍・子彈時間</i>'; row.appendChild(b);
+  { const _r = respawn; respawn = function () { if (DS.heli) { DS.heli = null; if (DS.hm) DS.hm.visible = false; } return _r.apply(this, arguments); }; }
+  const _ac = applyChar; applyChar = function () { _ac(); const on = dsOn(); Object.assign(WEAP[1], on ? DS_W : DS_W0); Object.assign(WEAP[4], on && DS.style === 'snp' ? DS_S : DS_S0); if (on) { const w = dsWeap(); if (weapon !== w) setWeapon(w, true); player.ammo = Math.min(player.ammo, WEAP[w].mag); } else if (weapon === 4 && LEVEL !== 3 && LEVEL !== 5) setWeapon(1, true);
+    document.body.classList.toggle('dspick', CHAR === 'ds'); dsStyleDraw();
+    if (CHAR === 'ds') { const ok = LEVEL <= 1 || LEVEL === 6, hero = $('#hero'); if (hero && ok) { hero.src = DS.style === 'snp' ? 'sp/ds_ult.png' : 'sp/ds_idle.png'; hero.alt = '女刑警學姊'; hero.style.height = '80%'; hero.style.marginTop = '18%'; } const bub = $('.herobox .bubble'); if (bub && ok) { const L = DS.style === 'snp' ? SAY_DSS : SAY_DS; bub.textContent = L[(R() * L.length) | 0]; } } };
+  { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="ds"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'ds'; b.innerHTML = '<img src="ui/ch_ds.jpg" alt=""><b>女刑警學姊</b><i>雙槍／狙擊</i>'; row.appendChild(b);
       b.addEventListener('click', () => { CHAR = 'ds'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 6) pop('女刑警學姊目前只能玩草原、夜市和月神殿', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
   try { if (localStorage.getItem('bf-char') === 'ds') { CHAR = 'ds'; applyChar(); } } catch (e) { } }
+/* 選角時的「學姊流派」：雙槍／狙擊（跟法師學姊選系一樣） */
+function dsStyleSet(st) { if (DS.style === st) return; DS.style = st; try { localStorage.setItem('ds-style', st); } catch (e) { } applyChar(); if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了流派，這局重新開始', 'ammo'); } }
+function dsStyleDraw() { const r = $('#dsch'); if (r) r.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === DS.style)); }
+{ const row = document.createElement('div'); row.className = 'sch'; row.id = 'dsch'; row.innerHTML = '<span>學姊流派</span><button type="button" data-s="dual"><b>🔫 雙槍</b><i>雙手槍連射、亂槍打鳥</i><i class="u">大招・子彈時間</i></button><button type="button" data-s="snp"><b>🎯 狙擊</b><i>開鏡、一槍貫穿一整排、連鎖爆頭</i><i class="u">大招・空中支援（直升機）</i></button>';
+  const chr = document.querySelector('#menu .chr'); if (chr) chr.after(row); row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sfx.click(); dsStyleSet(b.dataset.s); }));
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#dsch{display:none!important}body.dspick.ms3:not(.ms3nochr):not(.mob) #dsch{display:flex!important}' })); dsStyleDraw(); }
 window.__ds = { DS, ult: () => dsUlt(), roll: () => dsRoll(), tape: () => dsTape(), fan: () => dsFanStart(), ray: () => { const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const rc = new THREE.Raycaster(o, d, 0, 60); return [o.y.toFixed(2), d.y.toFixed(3), rc.intersectObjects(shootTargets(), false).slice(0, 4).map(h => (h.object.userData.bot ? 'BOT' : h.object.name || h.object.type) + '@' + h.distance.toFixed(1)).join(' ')]; } }; /* 測試用 */
 /* ==DS-END== */
 /* ==MENU-BEGIN== 選單改成三步：點一下進入 → 選關卡 → 選角色（這關不能選角色就直接開始）。
@@ -6677,7 +6725,7 @@ function kkUse() { const u = KK.use; if (!u || !KK.on) return;
   else if (u.k === 'out') kkEndShow();
   KK.use = null; }
 addEventListener('keydown', e => { if (e.code === 'KeyG' && LEVEL === 5 && KK.on && playing && !e.repeat) kkUse(); if (e.code === 'Digit3' && LEVEL === 5 && KK.on && playing && KK.sniper) setWeapon(4, true); });
-setInterval(() => { if (LEVEL !== 5) return; const sc = document.getElementById('snscope'); if (!sc) return; sc.style.opacity = playing && weapon === 4 && !player.dead ? Math.max(0, Math.min(1, (player.adsT - 0.72) / 0.22)) : 0; }, 30); /* 狙擊鏡 */
+setInterval(() => { if (LEVEL !== 5 && !(typeof dsSnp === 'function' && dsSnp())) return; const sc = document.getElementById('snscope'); if (!sc) return; sc.style.opacity = playing && weapon === 4 && !player.dead ? Math.max(0, Math.min(1, (player.adsT - 0.72) / 0.22)) : 0; }, 30); /* 狙擊鏡 */
 function kkEndShow() { const P = player; let tot = 0, left = 0; for (const b of bots) if (b.kk && b.kk[0] !== 'kbrute' && (!b.kk[6] || b.called)) { tot++; if (!b.kkDone) left++; }
   const pigs = KK_PIGS.length, hurt = KK_PIGS.filter(c => c.state === 'down').length, freed = KK.freed || 0, al = KK.alarms || 0, m = Math.floor(KK.t / 60), sec = Math.floor(KK.t % 60);
   const tags = []; if (!al && tot - left + freed > 0) tags.push('無聲無息：一次警報都沒響'); if (KK.bossDown) tags.push('擒賊先擒王：老闆倒了'); if (KK.ev >= KK_EV) tags.push('證據確鑿：證物全拿'); if ((KK.bruteDowns || 0) >= 3) tags.push('打手剋星'); if (tot && !left) tags.push('全園區拿下'); if (freed && freed + hurt === pigs && !hurt) tags.push('豬仔全部放走'); if (hurt) tags.push('誤傷豬仔 ' + hurt + ' 個'); if ((KK.sneaks || 0) >= 5) tags.push('摸哨高手'); if ((KK.pwOff || 0) >= 2) tags.push('電工');
@@ -8126,7 +8174,9 @@ function coopSetMode(m) {
   const prim = $('#pvprPrim'); prim.style.display = co ? 'none' : ''; if (prim.previousElementSibling) prim.previousElementSibling.style.display = co ? 'none' : '';
   const chl = $('#pvprChars').previousElementSibling; if (chl) chl.textContent = co ? '選角色（可以重複）' : '選角色（同一隊不能重複，被隊友選走的會變灰）';
   let sc = $('#pvprSch'); if (!sc) { sc = document.createElement('div'); sc.id = 'pvprSch'; sc.className = 'pvrow'; sc.style.cssText = 'margin:0 0 8px;font-size:14px'; $('#pvprChars').after(sc); }
-  const me = pvpMe(); sc.style.display = co && me.ch === 'mg' ? '' : 'none';
+  const me = pvpMe(); sc.style.display = co && (me.ch === 'mg' || me.ch === 'ds') ? '' : 'none';
+  if (co && me.ch === 'ds') { sc.innerHTML = '女刑警學姊的流派：' + [['dual', '🔫 雙槍'], ['snp', '🎯 狙擊']].map(([k, t]) => `<button type="button" data-d="${k}" class="${DS.style === k ? '' : 'pvbsub'}" style="padding:6px 12px;font-size:14px">${t}</button>`).join(' ');
+    sc.querySelectorAll('button').forEach(b => b.onclick = () => { DS.style = b.dataset.d; try { localStorage.setItem('ds-style', DS.style); } catch (e) { } pvpRoomDraw(); }); }
   if (co && me.ch === 'mg') { sc.innerHTML = '學姊的流派：' + COOP_SCH.map(k => `<button type="button" data-s="${k}" class="${SCHOOL === k ? '' : 'pvbsub'}" style="padding:6px 12px;font-size:14px">${SCHOOLS[k].icon} ${SCHOOLS[k].name}系</button>`).join(' ');
     sc.querySelectorAll('button').forEach(b => b.onclick = () => { SCHOOL = b.dataset.s; try { localStorage.setItem('bf-sch', SCHOOL); } catch (e) { } pvpReq({ sch: SCHOOL }); pvpRoomDraw(); }); }
   if (!co) return;
