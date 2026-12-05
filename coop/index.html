@@ -360,7 +360,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
     <button type="button" id="thxClose">關閉</button></div></div>
 
 </div>
-<div id="splash"><div class="logo"><h1>特殊刑事鴿！</h1><div class="st2">羅東元的逆襲</div></div><img class="sph" src="pigeon.png" alt=""><div class="press">點一下開始</div></div>
+<div id="splash"><div class="logo"><h1>特殊刑事鴿！</h1><div class="st2">羅東元的逆襲</div></div><img class="sph" src="pigeon.png" alt=""><div class="press" id="spPress">讀取中…</div><div id="spErr" style="color:#ff9a9a;font:14px sans-serif;max-width:80vw;text-align:center"></div></div><script>window.addEventListener("error",e=>{const d=document.getElementById("spErr");if(d&&document.getElementById("splash"))d.textContent="載入出錯："+(e.message||"")+" (請截圖給我)";});</script>
 <div class="ov" id="deadov" hidden>
   <div class="card"><img class="ko" src="sp/pg_ko.png" alt=""><h1 id="dtitle">你被襪子臭暈了</h1><p class="sub" id="dsub">3 秒後重生</p></div>
 </div>
@@ -2674,7 +2674,7 @@ function pause() {
   $('#mt').textContent = '已暫停'; $('#mt2').hidden = true; $('#ms').textContent = `目前 ${stats.score} 分，擊殺 ${stats.kills}（爆頭 ${stats.heads}），陣亡 ${stats.deaths}。`; $('#go').textContent = '繼續'; $('#menu').hidden = false;
   player.fire = false; player.ads = false;
 }
-$('#splash').addEventListener('click', () => { initAudio(); sfx.pistol(); $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 600); });
+$('#spPress').textContent = '點一下開始'; $('#splash').addEventListener('click', () => { try { initAudio(); sfx.pistol(); } catch (e) { } $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 600); });
 $('#bKeys').addEventListener('click', () => { $('#keysP').hidden = false; sfx.click(); });
 $('#kClose').addEventListener('click', () => { $('#keysP').hidden = true; }); $('#bThx').addEventListener('click', () => { $('#thxP').hidden = false; sfx.click(); }); $('#thxClose').addEventListener('click', () => { $('#thxP').hidden = true; }); document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.thx{max-width:640px;max-height:80vh;overflow:auto;text-align:left}.thx h3{margin:14px 0 6px;font-size:16px;color:#b8560a}.thx ul{margin:0;padding-left:18px;line-height:1.6;font-size:14px}.thx p{font-size:14px;margin:4px 0}.thx a{color:#1f6fd1}' }));
 document.querySelectorAll('#menu button').forEach(b => b.addEventListener('mouseenter', () => { if (ac && !b.disabled) tone(ac.currentTime, 0.04, 0.08, 900, 1200, 'triangle'); }));
@@ -4299,10 +4299,10 @@ window.__tk = { TK, tkShield, tkRoot, tkHam, tkPiv }; /* 測試用 */
 /* ==TANK-END== */
 /* ==TIGER-BEGIN== 虎虎（武術家）：白虎獸人女武術家，賽博龐克白銀機甲。武器是雙手的機械虎爪（每根指尖一根發光的彎鉤爪，Blender 做的 nm/claw.json）。
    左鍵 虎爪連斬（右、左、右、第 4 下雙爪交叉 X 斬把人打飛）；右鍵 按住蓄力・虎嘯氣功（放開打出一顆會貫穿的虎頭氣功波，唯一的遠程）；
-   Q 風刃旋踢（身邊一整圈；鏡頭不轉，只看到腿掃過去和一圈風刃）；E 虎撲（往準心方向撲過去，落地雙爪往下撕）；F 白虎咆哮（前方浮現白虎虛影，一陣爪痕亂舞再吼一聲）。
+   Q 風刃旋風（身邊一整圈；鏡頭不轉，只看到腿掃過去和一圈風刃）；E 虎撲（往準心方向撲過去，落地雙爪往下撕）；F 白虎咆哮（前方浮現白虎虛影，一陣爪痕亂舞再吼一聲）。
    能量是「氣」：爪子打到人會累積，放技能要用。鏡頭一律不亂轉。 */
 WEAP[8] = { name: '機械虎爪', mag: 0, ammo: 0, cd: 0.27, dmg: 34, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.15 };
-var TGCD = { q: 5, e: 6, f: 30 }, TGCOST = { r: 18, rc: 16, q: 20, e: 10, f: 60 };
+var TGCD = { q: 8, e: 6, f: 30 }, TGCOST = { r: 18, rc: 16, q: 25, e: 10, f: 60 };
 var TG = { qi: 60, max: 100, s: null, combo: 3, comboT: 9, qCd: 0, eCd: 0, fCd: 0, chg: null, pushT: 0, kick: null, dash: null, ult: null, shots: [], trails: [], marks: [], rings: [], said: -9, heat: 1, gainT: 0 };
 function tigerOn() { return CHAR === 'tiger' && (LEVEL <= 1 || (LEVEL === 6 && !!window.__coop)) && !(typeof MOB !== 'undefined' && MOB.on); }
 function tigerBusy() { return !!(TG.kick || TG.dash || TG.ult); }
@@ -4317,14 +4317,14 @@ function tigerInit() { if (TG.req) return; TG.req = true; if (typeof kLoad === '
 /* 姿勢：用「手指朝哪、手背朝哪」來定（鏡頭座標：x 右、y 上、-z 前） */
 function tgPose(p, f, b) { const y = new V3(f[0], f[1], f[2]).normalize(), z = new V3(b[0], b[1], b[2]); z.addScaledVector(y, -z.dot(y)); if (z.lengthSq() < 1e-6) z.set(0, 0, 1).addScaledVector(y, -y.z); z.normalize(); const x = new V3().crossVectors(y, z); return { p: new V3(p[0], p[1], p[2]), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)) }; }
 const tgMir = a => [-a[0], a[1], a[2]], tgBoth = (p, f, b) => [tgPose(p, f, b), tgPose(tgMir(p), tgMir(f), tgMir(b))];
-const TGP = { rest: [tgPose([0.26, -0.19, -0.38], [-0.2, 0.5, -0.85], [0.55, 0.8, 0.3]), tgPose([-0.29, -0.27, -0.42], [0.3, 0.3, -0.9], [-0.6, 0.75, 0.25])],
-  back: [tgPose([0.33, -0.3, -0.3], [-0.2, 0.5, -0.85], [0.55, 0.8, 0.3]), tgPose([-0.35, -0.36, -0.32], [0.3, 0.3, -0.9], [-0.6, 0.75, 0.25])], /* 另一隻手在揮的時候，這隻手收低一點 */
+const TGP = { rest: [tgPose([0.37, -0.2, -0.4], [-0.08, 0.5, -0.86], [0.6, 0.75, 0.3]), tgPose([-0.39, -0.27, -0.43], [0.16, 0.32, -0.93], [-0.65, 0.7, 0.25])],
+  back: [tgPose([0.44, -0.31, -0.32], [-0.08, 0.5, -0.86], [0.6, 0.75, 0.3]), tgPose([-0.46, -0.37, -0.33], [0.16, 0.32, -0.93], [-0.65, 0.7, 0.25])], /* 另一隻手在揮的時候，這隻手收低一點 */
   chg: [tgPose([0.2, -0.25, -0.34], [-0.6, 0.25, -0.75], [0.6, 0.7, 0.35]), tgPose([-0.03, -0.31, -0.36], [0.6, 0.35, -0.7], [-0.55, 0.75, 0.3])], /* 蓄氣：雙手收到右腰 */
   push: tgBoth([0.13, -0.1, -0.56], [0.1, 1, -0.25], [0.05, 0.3, 1]), /* 推掌：掌心朝前 */
   ult: tgBoth([0.5, 0.06, -0.58], [-0.05, 0.86, -0.68], [0.45, 0.3, 0.8]), up: tgBoth([0.36, 0.16, -0.56], [-0.19, 0.96, -0.66], [0.4, 0.3, 0.85]), down: tgBoth([0.17, -0.34, -0.5], [0, -0.3, -1], [0.1, 1, -0.2]), low: tgBoth([0.34, -0.5, -0.3], [-0.1, 0.5, -0.85], [0.5, 0.8, 0.3]) };
 /* 一爪的軌跡：從 A 掃到 B（中間往前伸），手指一開始朝上、掃到底時朝前；掌心朝著揮的方向，爪子帶頭 */
-const TGSW = [[0, [0.46, 0.17, -0.46], [-0.1, -0.3, -0.46]], [1, [-0.46, 0.17, -0.46], [0.1, -0.3, -0.46]], [0, [0.5, -0.02, -0.44], [-0.18, -0.12, -0.44]]];
-function tgSwipe(A, B, u, big, hn) { const k = big ? 1.12 : 1, vx = B[0] - A[0], vy = B[1] - A[1], l = Math.hypot(vx, vy) || 1, nx = vx / l, ny = vy / l, p = [(A[0] + vx * u) * k, (A[1] + vy * u) * k, A[2] - 0.13 * Math.sin(PI * u)];
+const TGSW = [[0, [0.64, 0.34, -0.46], [-0.3, -0.44, -0.46]], [1, [-0.64, 0.34, -0.46], [0.3, -0.44, -0.46]], [0, [0.74, 0.0, -0.44], [-0.48, -0.16, -0.44]]]; /* 揮幅加大：從畫面外上方一路抓到另一邊下方 */
+function tgSwipe(A, B, u, big, hn) { const k = big ? 1.12 : 1, vx = B[0] - A[0], vy = B[1] - A[1], l = Math.hypot(vx, vy) || 1, nx = vx / l, ny = vy / l, p = [(A[0] + vx * u) * k, (A[1] + vy * u) * k, A[2] - 0.22 * Math.sin(PI * u)];
   const ex = hn ? -0.55 : 0.55, fl = 0.4 * u; /* 手肘大概固定在身體旁邊：手指的方向＝手肘指向手，掃到後面手腕再往揮的方向甩 */
   return tgPose(p, [p[0] - ex + nx * fl, p[1] + 0.8 + ny * fl, p[2] - 0.1], [-nx * 0.75, -ny * 0.75 + 0.25, 0.5]); }
 const TGW = [0.05, 0.05, 0.05, 0.1], TGS = [0.11, 0.11, 0.11, 0.13], TGR = [0.22, 0.22, 0.22, 0.3], TGCDS = [0.27, 0.27, 0.27, 0.52];
@@ -4376,8 +4376,8 @@ function tigerSwing() { const P = player; if (!tigerOn() || !TG.ready || tigerBu
   const i = (TG.s || TG.comboT < 0.5) ? (TG.combo + 1) % 4 : 0; TG.combo = i; TG.s = { i, t: 0, hit: false }; P.cd = TGCDS[i]; P.ammo = 1; stats.shots++; sfx.tgSwing(i === 3); }
 function tgSwAng(k) { const [, A, B] = TGSW[k]; return Math.atan2(B[0] - A[0], -(B[1] - A[1])); }
 function tgHitDo(i) { const P = player; let n = 0;
-  if (i < 3) { const a = tgSwAng(i); tgTrail(i === 1 ? -0.1 : 0.1, i === 2 ? -0.08 : -0.04, a, 0.62, 0.95); n = tgCone(3.7, 0.85, 34, '虎爪', 0, 0.8, a); if (n) { sfx.tgHit(false); slowT = Math.max(slowT, 0.03); shake = Math.max(shake, 0.2 + Math.min(3, n) * 0.05); tgGain(Math.min(12, 4 * n)); } }
-  else { tgTrail(0.02, -0.03, tgSwAng(0), 0.8, 1.2, 0.22); tgTrail(-0.02, -0.03, tgSwAng(1), 0.8, 1.2, 0.22); n = tgCone(4.1, 1.0, 85, 'Ｘ斬', 0.3, 6.5, tgSwAng(0), 0, true); sfx.tgHit(true); slowT = Math.max(slowT, n ? 0.07 : 0.02); shake = Math.max(shake, n ? 0.6 : 0.3); if (n) tgGain(Math.min(18, 6 * n)); }
+  if (i < 3) { const a = tgSwAng(i); tgTrail(i === 1 ? -0.1 : 0.1, i === 2 ? -0.08 : -0.04, a, 0.9, 1.45); n = tgCone(4.0, 1.0, 34, '虎爪', 0, 0.8, a); if (n) { sfx.tgHit(false); slowT = Math.max(slowT, 0.03); shake = Math.max(shake, 0.28 + Math.min(3, n) * 0.06); tgGain(Math.min(12, 4 * n)); } }
+  else { tgTrail(0.02, -0.03, tgSwAng(0), 1.15, 1.7, 0.24); tgTrail(-0.02, -0.03, tgSwAng(1), 1.15, 1.7, 0.24); n = tgCone(4.4, 1.1, 85, 'Ｘ斬', 0.3, 6.5, tgSwAng(0), 0, true); sfx.tgHit(true); slowT = Math.max(slowT, n ? 0.07 : 0.02); shake = Math.max(shake, n ? 0.6 : 0.3); if (n) tgGain(Math.min(18, 6 * n)); }
   if (n) { stats.hits++; P.kick = Math.max(P.kick, i === 3 ? 1.3 : 0.6); } }
 
 /* 右鍵：虎嘯氣功。按住蓄氣（集滿約 1 秒），放開雙掌推出一顆虎頭氣功波：一路貫穿，蓄越久越大顆、越痛 */
@@ -4396,7 +4396,7 @@ function tgShotsUpdate(dt) { for (let i = TG.shots.length - 1; i >= 0; i--) { co
     for (let j = 0; j < 3 + 3 * S.c; j++) { const q = old.clone().lerp(p, R()); fx(q.x + rs() * S.r * 0.5, q.y + rs() * S.r * 0.5, q.z + rs() * S.r * 0.5, -S.d.x * 3, rs(), -S.d.z * 3, 0.3, 0.35, 0.03, FC.white, FC.cyan, true); }
     if (S.dist >= S.far) { fxSphere(p, 22 + 16 * S.c, 8, 0.4, 0.3, 0.02, FC.white, FC.cyan, true, 0, 2); if (typeof arRing === 'function') arRing(p, S.d, 2 + S.c, '#9ff4ff'); scene.remove(S.g); TG.shots.splice(i, 1); } } }
 
-/* Q：風刃旋踢。身邊一整圈。鏡頭完全不轉：只看到一條腿從畫面下方掃過去、地上一圈風刃往外刷 */
+/* Q：風刃旋風。身邊一整圈。鏡頭完全不轉：只看到一條腿從畫面下方掃過去、地上一圈風刃往外刷 */
 function tgLegBuild() { if (TG.leg) return; const g = new THREE.Group(), env = TG.env, sil = new THREE.MeshStandardMaterial({ color: '#dfe6f0', metalness: 0.75, roughness: 0.28, envMap: env, envMapIntensity: 1.3, fog: false }), blk = new THREE.MeshStandardMaterial({ color: '#1a1c22', roughness: 0.75, fog: false }), neo = new THREE.MeshBasicMaterial({ color: '#7ff6ff', toneMapped: false, fog: false });
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.renderOrder = 2; m.frustumCulled = false; g.add(m); return m; }; /* 腿沿著 +Y：大腿、膝甲、小腿和護脛、繃直的腳（腳背踢人） */
   add(new THREE.CylinderGeometry(0.078, 0.1, 0.5, 14), blk, 0, 0.25, 0); add(new THREE.SphereGeometry(0.09, 14, 10), sil, 0, 0.52, 0.025).scale.set(1, 1.1, 0.85);
@@ -4404,14 +4404,19 @@ function tgLegBuild() { if (TG.leg) return; const g = new THREE.Group(), env = T
   add(new THREE.BoxGeometry(0.014, 0.32, 0.014), neo, 0, 0.77, 0.096); add(new THREE.BoxGeometry(0.014, 0.3, 0.014), neo, 0.074, 0.77, 0.04); add(new THREE.BoxGeometry(0.014, 0.3, 0.014), neo, -0.074, 0.77, 0.04);
   add(new THREE.CylinderGeometry(0.078, 0.066, 0.07, 14), sil, 0, 1.0, 0); add(new THREE.CylinderGeometry(0.04, 0.07, 0.3, 12), sil, 0, 1.18, 0.012).scale.set(1.15, 1, 0.8); add(new THREE.CylinderGeometry(0.03, 0.062, 0.3, 10), blk, 0, 1.18, -0.022).scale.set(1.2, 1, 0.5); add(new THREE.BoxGeometry(0.05, 0.2, 0.012), neo, 0, 1.17, 0.052);
   g.visible = false; camera.add(g); TG.leg = g; }
-function tigerQ() { const P = player; if (!tigerOn() || !TG.ready || P.dead || tigerBusy()) return; if (TG.qCd > 0) { pop('風刃旋踢冷卻中 ' + Math.ceil(TG.qCd) + ' 秒', 'neg'); return; } if (TG.qi < TGCOST.q) return tgNoQi(TGCOST.q);
-  TG.qi -= TGCOST.q; TG.qCd = TGCD.q; TG.kick = { t: 0, hit: false }; TG.s = null; TG.chg = null; P.ads = false; sfx.tgKick(); }
-function tgKickUpdate(dt) { const K = TG.kick, P = player; if (!K) { if (TG.leg) TG.leg.visible = false; return; } K.t += dt; const u = Math.min(1, K.t / 0.24), e = u * u * (3 - 2 * u);
-  if (TG.leg) { const f = new V3(0.62 + 0.3 * e, 0.12, -0.75 + 0.5 * e).normalize(), F = [-1.3 + 2.6 * e, -0.44 + 0.1 * Math.sin(PI * u), -0.85 - 0.2 * Math.sin(PI * u)], po = tgPose([F[0] - f.x * 1.3, F[1] - f.y * 1.3, F[2] - f.z * 1.3], [f.x, f.y, f.z], [0, 0.5, 0.85]); TG.leg.visible = u < 1; TG.leg.position.copy(po.p); TG.leg.quaternion.copy(po.q); } /* 腿橫著從畫面左下掃到右下（看到的是小腿側面），鏡頭不動 */
-  if (!K.hit && K.t >= 0.1) { K.hit = true; const p = P.pos.clone(), RR = 5.2; let n = tgRing(p, RR, 75, '風刃旋踢', 0.4, 7.5); const o = new V3(); camera.getWorldPosition(o); n += samRays(o, new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), [-PI, -PI * 0.75, -PI / 2, -PI / 4, 0, PI / 4, PI / 2, PI * 0.75], RR, 75);
-    for (const [k, dl] of [[1, 0.26], [0.72, 0.34]]) { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 56, 1).rotateX(-PI / 2), addMat('#7ff6ff', { opacity: 0.9, map: TG.trailTex })); m.position.set(p.x, p.y + 0.55, p.z); scene.add(m); TG.rings.push({ m, t: 0, dur: dl, R: RR * k }); }
-    tgTrail(0, -0.34, PI / 2, 0.5, 2.3, 0.2); shake = Math.max(shake, n ? 0.5 : 0.22); if (n) { sfx.tgHit(true); slowT = Math.max(slowT, 0.05); stats.hits++; tgGain(Math.min(12, 3 * n)); pop(n > 2 ? '風刃旋踢！命中 ' + n : '風刃旋踢', n > 2 ? 'ten' : ''); } }
-  if (K.t >= 0.34) TG.kick = null; }
+function tigerQ() { const P = player; if (!tigerOn() || !TG.ready || P.dead || tigerBusy()) return; if (TG.qCd > 0) { pop('風刃旋風冷卻中 ' + Math.ceil(TG.qCd) + ' 秒', 'neg'); return; } if (TG.qi < TGCOST.q) return tgNoQi(TGCOST.q);
+  TG.qi -= TGCOST.q; TG.qCd = TGCD.q; TG.kick = { t: 0, n: 0, tick: 0.05 }; TG.s = null; TG.chg = null; P.ads = false; sfx.tgKick(); pop('風刃旋風（無敵）', 'ten'); }
+const TGSPIN = { dur: 1.6, gap: 0.2, n: 8 }; /* Q：1.6 秒內連轉 8 圈，每圈打一次，最後一圈最重；轉的時候無敵、可以移動 */
+function tgKickUpdate(dt) { const K = TG.kick, P = player; if (!K) { if (TG.leg) TG.leg.visible = false; return; } K.t += dt;
+  const ph = (K.t % TGSPIN.gap) / TGSPIN.gap, dir = Math.floor(K.t / TGSPIN.gap) % 2 ? -1 : 1, e = ph * ph * (3 - 2 * ph);
+  if (TG.leg) { const x = dir * (-1.3 + 2.6 * e), f = new V3(dir * (0.62 + 0.3 * e), 0.12, -0.75 + 0.5 * e).normalize(), F = [x, -0.44 + 0.1 * Math.sin(PI * ph), -0.85 - 0.2 * Math.sin(PI * ph)], po = tgPose([F[0] - f.x * 1.3, F[1] - f.y * 1.3, F[2] - f.z * 1.3], [f.x, f.y, f.z], [0, 0.5, 0.85]); TG.leg.visible = K.t < TGSPIN.dur; TG.leg.position.copy(po.p); TG.leg.quaternion.copy(po.q); } /* 腿左右來回掃過畫面下方，鏡頭不轉 */
+  while (K.n < TGSPIN.n && K.t >= K.tick) { K.tick += TGSPIN.gap; const last = ++K.n === TGSPIN.n, p = P.pos.clone(), RR = last ? 5.6 : 4.6, dmg = last ? 48 : 26;
+    let n = tgRing(p, RR, dmg, '風刃旋風', last ? 0.5 : 0.18, last ? 8 : 2.2); const o = new V3(); camera.getWorldPosition(o); n += samRays(o, new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), [-PI, -PI * 0.75, -PI / 2, -PI / 4, 0, PI / 4, PI / 2, PI * 0.75], RR, dmg);
+    for (const [k, dl] of last ? [[1, 0.3], [0.72, 0.4], [0.45, 0.5]] : [[1, 0.22], [0.6, 0.28]]) { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 56, 1).rotateX(-PI / 2), addMat('#7ff6ff', { opacity: 0.9, map: TG.trailTex })); m.position.set(p.x, p.y + 0.3 + R() * 0.7, p.z); m.rotation.y = R() * 6.28; scene.add(m); TG.rings.push({ m, t: 0, dur: dl, R: RR * k }); }
+    tgTrail(dir * 0.05, -0.3 + rs() * 0.06, dir * PI / 2 + rs() * 0.25, 0.55, 2.4, 0.16); if (last) tgTrail(0, -0.1, PI / 2, 0.8, 2.8, 0.25);
+    sfx.tgSwing(last); shake = Math.max(shake, n ? (last ? 0.55 : 0.25) : 0.12);
+    if (n) { sfx.tgHit(last); slowT = Math.max(slowT, last ? 0.06 : 0.02); stats.hits++; tgGain(Math.min(4, n)); if (last) pop('風刃旋風 收尾！', 'ten'); } }
+  if (K.t >= TGSPIN.dur + 0.05) TG.kick = null; }
 
 /* E：虎撲。往準心的方向撲出去（最遠 10 公尺，撞牆或撲到人就停），落地雙爪往下撕：周圍一小圈受傷、暈一下。撲的時候受傷減半 */
 function tigerE() { const P = player; if (!tigerOn() || !TG.ready || P.dead || tigerBusy()) return; if (TG.eCd > 0) { pop('虎撲冷卻中 ' + Math.ceil(TG.eCd) + ' 秒', 'neg'); return; } if (TG.qi < TGCOST.e) return tgNoQi(TGCOST.e);
@@ -4476,7 +4481,7 @@ function tigerHud() { if (!tigerOn()) return; { const g = $('#mchg'); if (g) { c
   $('#gqb').style.width = (TG.qi / TG.max * 100) + '%'; $('#gqv').textContent = Math.floor(TG.qi); $('#gbar').classList.toggle('gain', TG.gainT > 0);
   const set = (id, cd, max, cost, rdy) => { const e = $(id); e.classList.toggle('cd', cd > 0); e.classList.toggle('no', TG.qi < cost); e.classList.toggle('ready', !!rdy); e.lastElementChild.style.width = Math.max(0, cd / max) * 100 + '%'; e.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; };
   set('#gtQ', TG.qCd, TGCD.q, TGCOST.q); set('#gtE', TG.eCd, TGCD.e, TGCOST.e); set('#gtF', TG.fCd, TGCD.f, TGCOST.f, TG.fCd <= 0 && TG.qi >= TGCOST.f); $('#gtR').classList.toggle('no', TG.qi < TGCOST.r); }
-{ const d = document.createElement('div'); d.id = 'gtools'; d.innerHTML = '<div id="gbar"><div id="gname">🐯 虎虎</div><span>氣</span><div class="mb"><b id="gqb"></b></div><em id="gqv">60</em></div><div class="row"><div class="tl" id="gtL"><kbd>左鍵</kbd>虎爪連斬</div><div class="tl" id="gtR"><kbd>右鍵</kbd>按住・虎嘯氣功<small>' + TGCOST.r + '+</small></div><div class="tl" id="gtQ"><kbd>Q</kbd>風刃旋踢<small>' + TGCOST.q + '</small><i></i></div><div class="tl" id="gtE"><kbd>E</kbd>虎撲<small>' + TGCOST.e + '</small><i></i></div><div class="tl" id="gtF"><kbd>F</kbd>白虎咆哮<small>' + TGCOST.f + '</small><i></i></div></div>'; $('.hud').appendChild(d);
+{ const d = document.createElement('div'); d.id = 'gtools'; d.innerHTML = '<div id="gbar"><div id="gname">🐯 虎虎</div><span>氣</span><div class="mb"><b id="gqb"></b></div><em id="gqv">60</em></div><div class="row"><div class="tl" id="gtL"><kbd>左鍵</kbd>虎爪連斬</div><div class="tl" id="gtR"><kbd>右鍵</kbd>按住・虎嘯氣功<small>' + TGCOST.r + '+</small></div><div class="tl" id="gtQ"><kbd>Q</kbd>風刃旋風<small>' + TGCOST.q + '</small><i></i></div><div class="tl" id="gtE"><kbd>E</kbd>虎撲<small>' + TGCOST.e + '</small><i></i></div><div class="tl" id="gtF"><kbd>F</kbd>白虎咆哮<small>' + TGCOST.f + '</small><i></i></div></div>'; $('.hud').appendChild(d);
   const st = document.createElement('style'); st.textContent = '#gtools{display:none;position:absolute;right:16px;bottom:14px;flex-direction:column;align-items:flex-end;gap:7px}body.tiger #gtools{display:flex}body.tiger #tools,body.tiger #ammo{display:none!important}#gtools .row{display:flex;gap:8px}#gtools .tl small{font-size:11px;font-weight:700;color:#7fe6ff;margin-left:1px}#gtools .tl.no{opacity:.5}' +
     '#gtools .tl.ready{background:#1a9ec9cc;color:#fff;box-shadow:0 0 14px #5fe8ff}#gtools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
     '#gbar{display:flex;align-items:center;gap:10px;background:#000a;padding:6px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px #5fe8ff66}#gname{font-size:13px;font-weight:700;color:#bff4ff}#gbar span{font-size:14px;font-weight:700;color:#dffbff}#gbar em{font:900 26px/1 "Noto Sans TC",sans-serif;font-style:normal;color:#fff;min-width:46px;text-align:right}#gbar .mb{position:relative;width:min(300px,30vw);height:15px;border-radius:8px;background:#0d1a26;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3}#gqb{display:block;height:100%;width:60%;background:linear-gradient(90deg,#1a9ec9,#9ff4ff);transition:width .1s}#gbar.gain{box-shadow:inset 0 0 0 2px #9ff4ff,0 0 12px #5fe8ff}' +
@@ -4490,7 +4495,7 @@ const SAY_HU = ['想被抓花臉的，排隊。', '我脾氣很好，只是爪�
     { const hero = $('#hero'); if (hero) { const tg = CHAR === 'tiger' && LEVEL <= 1; hero.style.height = tg ? '84%' : ''; hero.style.marginTop = tg ? '16%' : ''; } } /* 虎虎的圖比較寬，縮小一點才不會蓋住標題 */
     if (CHAR === 'tiger') { const hero = $('#hero'); if (hero && LEVEL <= 1) { hero.src = 'sp/hh_idle.png'; hero.alt = '虎虎'; } const bub = $('.herobox .bubble'); if (bub && LEVEL <= 1) bub.textContent = SAY_HU[(R() * SAY_HU.length) | 0]; } };
   const _ub = useBaton; useBaton = function () { if (tigerOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (tigerOn()) return; return _us(); };
-  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (tigerOn() && ((TG.dash && TG.dash.land < 0) || TG.ult)) dmg *= 0.5; /* 虎撲在空中、放大招時：受傷減半 */ return _hp(dmg, by, sh); };
+  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (tigerOn() && TG.kick) return; /* 風刃旋風：無敵 */ if (tigerOn() && ((TG.dash && TG.dash.land < 0) || TG.ult)) dmg *= 0.5; /* 虎撲在空中、放大招時：受傷減半 */ return _hp(dmg, by, sh); };
   const _die = die; die = function (k) { _die(k); if (tigerOn()) { const e = $('#deadov .ko'); if (e) e.src = 'sp/hh_down.png'; TG.chg = null; TG.s = null; } };
   const _sw = setWeapon; setWeapon = function (n, f) { _sw(n, f); if (weapon === 8) { const w = $('#wlab'); if (w) w.textContent = WEAP[8].name; } };
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); tigerUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); tigerHud(); };
@@ -6933,7 +6938,7 @@ function pvpRem(id) { /* 其他玩家在你畫面上的樣子 */
   const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map: PVP_TEX.pig.f1.tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false }));
   m.castShadow = true; g.add(m);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false })); tag.renderOrder = 30; g.add(tag);
-  const ring = new THREE.Mesh(pvpRingGeo, new THREE.MeshBasicMaterial({ color: '#4dff7a', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, toneMapped: false })); ring.position.y = 0.04; ring.renderOrder = 29; ring.scale.setScalar(1.25); g.add(ring);
+  const ring = new THREE.Mesh(pvpRingGeo, new THREE.MeshBasicMaterial({ color: '#4dff7a', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, toneMapped: false })); ring.position.y = 0.04; ring.renderOrder = -5; /* 先畫圈圈，角色圖蓋在圈圈上面 */ ring.scale.setScalar(1.25); g.add(ring);
   g.visible = false; scene.add(g);
   R0 = PVP.rems[id] = { id, g, m, tag, ring, ch: '', tagKey: '', cur: null, pos: new V3(), tgt: new V3(), yaw: 0, have: false, dead: false, prot: false, rem: true, w: 1, sc: 0, k: 0, mo: 0, dc: 0, cv: 0, last: performance.now() };
   m.userData.rem = R0; return R0;
@@ -7484,8 +7489,10 @@ const qi = (v, k) => Math.round(v * k);
 /* ---------- 房間畫面：模式切換、只有一隊、選流派 ---------- */
 function coopModeUI() { if (typeof pvpRoomDraw === 'function') pvpRoomDraw(); }
 function coopSetMode(m) {
-  if (!PVP.host || PVP.ph !== 'lobby' || PVP.mode === m) return; PVP.mode = m;
+  if (!PVP.host || PVP.ph !== 'lobby' || PVP.mode === m) return;
   const ids = Object.keys(PVP.pl);
+  if (m === 'coop' && ids.length > 4) { pvpSys('現在房間有 ' + ids.length + ' 人（含電腦），月神殿最多 4 人，先請人離開或踢掉電腦才能換'); return; } /* 人數不對就不給換 */
+  PVP.mode = m;
   if (m === 'coop') { for (const id of ids.slice(4)) pvpKick(id); let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = 0; p.ch = p.ai ? ['mg', 'sam', 'tk', 'hu'][i++ % 4] : 'mg'; if (id !== 'h' && !p.ai) p.rdy = false; } }
   else { let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = i++ % 2; p.ch = 'pig'; if (id !== 'h' && !p.ai) p.rdy = false; } for (const t of [0, 1]) pvpTeam(t).forEach((id, k) => { PVP.pl[id].ch = pvpChars()[k % pvpChars().length]; }); }
   pvpBcastLobby(); pvpSys(m === 'coop' ? '房主改成「月神殿合作」：大家一隊，一起守水晶' : '房主改成「夜市對戰」'); pvpRoomDraw();
@@ -7495,7 +7502,7 @@ function coopSetMode(m) {
   let mb = $('#pvprMode'); if (!mb) { mb = document.createElement('div'); mb.id = 'pvprMode'; mb.className = 'pvrow'; mb.style.cssText = 'margin:2px 0 10px'; $('#pvprS').after(mb); }
   const co = PVP.mode === 'coop';
   mb.innerHTML = '<span style="font-size:14px;opacity:.8">模式：</span>' + [['vs', '🏮 夜市對戰', '分兩隊互打，最多 3v3'], ['coop', '🌙 月神殿合作', '大家一隊守水晶，最多 4 人']].map(([k, t, d]) => `<button type="button" data-m="${k}" class="${PVP.mode === k ? '' : 'pvbsub'}" ${PVP.host ? '' : 'disabled'} title="${d}">${t}</button>`).join('') + (PVP.host ? '' : '<span style="font-size:13px;opacity:.7">（房主決定）</span>');
-  mb.querySelectorAll('button').forEach(b => b.onclick = () => coopSetMode(b.dataset.m));
+  mb.querySelectorAll('button').forEach(b => b.onclick = () => coopSetMode(b.dataset.m)); { const n = Object.keys(PVP.pl).length, cb = mb.querySelector('[data-m="coop"]'); if (cb && PVP.mode !== 'coop' && n > 4) { cb.disabled = true; cb.title = '房間超過 4 人，不能換月神殿'; cb.style.opacity = '.45'; } }
   const prim = $('#pvprPrim'); prim.style.display = co ? 'none' : ''; if (prim.previousElementSibling) prim.previousElementSibling.style.display = co ? 'none' : '';
   const chl = $('#pvprChars').previousElementSibling; if (chl) chl.textContent = co ? '選角色（可以重複）' : '選角色（同一隊不能重複，被隊友選走的會變灰）';
   let sc = $('#pvprSch'); if (!sc) { sc = document.createElement('div'); sc.id = 'pvprSch'; sc.className = 'pvrow'; sc.style.cssText = 'margin:0 0 8px;font-size:14px'; $('#pvprChars').after(sc); }
@@ -7775,7 +7782,7 @@ function coopAiUpdate(dt) {
 
 /* 合作時，房間的流派按鈕、角色預覽要跟著換 */
 window.__coopDbg = COOP;
-COOP.dbg = { get TP() { return TP; }, get stats() { return stats; }, get CHAR() { return CHAR; }, get player() { return player; }, get LEVEL() { return LEVEL; }, hitMob: (i, d) => { const b = TP.mobs[i]; damageBot(b, 5, b.pos.clone().setY(b.pos.y + 1), d || 30); }, setMode: m => coopSetMode(m), addAI: () => pvpAddAI(0), cast: k => coopCast(k) }; window.__hlog = /hlog/.test(location.search);
+COOP.dbg = { get TP() { return TP; }, get stats() { return stats; }, get CHAR() { return CHAR; }, get player() { return player; }, get LEVEL() { return LEVEL; }, hitMob: (i, d) => { const b = TP.mobs[i]; damageBot(b, 5, b.pos.clone().setY(b.pos.y + 1), d || 30); }, setMode: m => coopSetMode(m), addAI: t => pvpAddAI(t || 0), cast: k => coopCast(k) }; window.__hlog = /hlog/.test(location.search);
 
 /* ---------- 進遊戲之前先把東西讀完：怪物圖、月神殿場景、自己角色的武器模型和音效、特效，
    再先讓顯示卡「看過」一次，開打時才不會第一次出現就卡一下 ---------- */
@@ -7816,6 +7823,12 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
   if (!PVP.host && !mine) { go.disabled = true; go.textContent = '讀取中 ' + COOP.pct + '%'; }
   if (PVP.host) { const wait = Object.keys(PVP.pl).filter(id => !coopLoaded(id)).map(pvpName); if (wait.length) { go.disabled = true; $('#pvprHint').textContent = '等資料讀完：' + wait.join('、'); } }
 }; }
+
+/* 多人版標示：選單大標題下方的綠色貼紙、多人區塊標題 */
+{ const st = document.createElement('style'); st.textContent = '.mpbadge{display:block;width:max-content;margin:12px auto 0 0;padding:6px 20px;background:#3be07f;color:#06210f;font-weight:900;font-size:clamp(20px,3vw,34px);border-radius:12px;transform:rotate(-3deg);box-shadow:0 5px 0 #0c6b39,0 0 24px #3be07f88;letter-spacing:.12em}#splash .mpbadge{margin:12px auto 0}';
+  document.head.appendChild(st);
+  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; lg.appendChild(d); }
+  const fix = () => { const h = document.querySelector('#pvpbox h3'); if (h) h.textContent = '多人連線（夜市對戰・月神殿合作）'; else setTimeout(fix, 300); }; fix(); }
 
 /* ==PVP-END== */
 requestAnimationFrame(frame);
