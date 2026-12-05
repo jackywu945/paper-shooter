@@ -27590,6 +27590,34 @@ const P = {
   "color": "#ff914a",
   "size": 1,
   "density": 0.5
+}],
+'healing-field': [{
+  "id": "healing-field",
+  "lifecycle": {
+    "start": 0.7,
+    "end": 1
+  },
+  "name": "療光法陣",
+  "english": "Healing Sigil",
+  "category": "area",
+  "color": "#86e9b2",
+  "description": "地上的魔法圖案一圈圈發光，小十字向上飄，適合補血時使用。",
+  "tags": "回血 治療 輔助 光環 治療領域 Healing field",
+  "maxParticles": 512,
+  "kind": 2,
+  "variant": 0,
+  "duration": 5,
+  "burst": false,
+  "seed": 82683,
+  "schools": [
+    "light"
+  ]
+}, {
+  "speed": 1,
+  "detail": 1,
+  "color": "#86e9b2",
+  "size": 1,
+  "density": 0.5
 }]
 };
 for (const k in P) F[k] = o => createEffect(P[k][0], Object.assign({}, P[k][1], o || {}));
