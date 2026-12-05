@@ -237,7 +237,7 @@ body.mage #tools,body.mage #ammo{display:none!important}
 #intern{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);padding:6px 14px;border-radius:10px;background:#0a1430cc;color:#dff6ff;font:700 15px/1.4 "Noto Sans TC",sans-serif;white-space:nowrap;opacity:0}
 #intern.on{animation:itn 3.4s forwards}@keyframes itn{0%{opacity:0;transform:translate(-50%,8px)}8%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
 .sch{display:none;gap:8px;align-items:stretch;margin:-6px 0 14px;flex-wrap:wrap}body.pickmage .sch{display:flex}.sch>span{font-size:14px;color:#f7efdc;font-weight:700;align-self:center;margin-right:4px}
-.sch button{width:150px;text-align:left;padding:7px 10px;min-height:0;background:#f7efdc;color:#1a1d30;border:3px solid #1a1d30;border-radius:12px;box-shadow:0 4px 0 #1a1d30}.sch button b{display:block;font-size:15px}.sch button i{display:block;font-style:normal;font-size:11px;line-height:1.35;color:#6b6555;margin-top:2px}.sch button i.u{color:#9a4a1a}.sch button.on{background:#ffd84a;transform:translateY(-3px)}body.mob .sch{display:none!important}
+.sch{flex-wrap:nowrap}.sch button{width:128px;text-align:left;padding:7px 10px;min-height:0;background:#f7efdc;color:#1a1d30;border:3px solid #1a1d30;border-radius:12px;box-shadow:0 4px 0 #1a1d30}.sch button b{display:block;font-size:15px}.sch button i{display:block;font-style:normal;font-size:11px;line-height:1.35;color:#6b6555;margin-top:2px}.sch button i.u{color:#9a4a1a}.sch button.on{background:#ffd84a;transform:translateY(-3px)}body.mob .sch{display:none!important}
 #mschool{font-weight:900;font-size:14px;color:#fff;white-space:nowrap}#mupg{width:60px;height:6px;border-radius:3px;background:#0008;overflow:hidden;align-self:center}#mupg b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd84a,#fff3b0)}
 #upg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0a1030cc,#05081acc);z-index:30;pointer-events:auto}#upg.on{display:flex}
 #upg h3{font:900 26px "Noto Sans TC",sans-serif;color:#fff;margin:0 0 18px;text-shadow:0 0 18px #4fe6ff}#upg .cards{display:flex;gap:16px}#upg p{color:#c8d4ff;font-size:14px;margin-top:16px}
@@ -333,7 +333,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
     <div class="note" id="mn" hidden></div>
   </div>
   <div class="herobox"><div class="bubble">又要加班了⋯⋯</div><img id="hero" src="pigeon.png" alt="刑事鴿"></div>
-  <div class="foot"><span id="cr" hidden>夜市攤位模型：Hao0321 Studio（Taiwan Night Market Collection）</span><span>特殊刑事鴿 v1.0</span></div>
+  <div class="foot"><span id="cr" hidden>夜市攤位模型：Hao0321 Studio（Taiwan Night Market Collection）</span><span>特殊刑事鴿 v1.0　<button type="button" id="bThx" style="pointer-events:auto;background:none;border:0;padding:0;color:#ffd86a;text-decoration:underline;font:inherit;cursor:pointer">感謝名單</button></span></div>
   <div class="kpanel" id="keysP" hidden><div class="kcard"><h2>操作說明</h2>
     <ul class="keys">
       <li><kbd>W A S D</kbd> 移動</li>
@@ -350,6 +350,15 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
       <li><kbd>M</kbd> 開關背景音</li>
       <li><kbd>P</kbd> 顯示順暢度（FPS）</li>
     </ul><button type="button" id="kClose">知道了</button></div></div>
+  <div class="kpanel" id="thxP" hidden><div class="kcard thx"><h2>感謝名單</h2>
+    <p>這款遊戲用到不少創作者無償分享的素材，謝謝他們！</p>
+    <h3>魔法特效</h3><ul><li><b>00GameDevs（@00vchannel）</b>：金刃雷矢、分岔雷流、繞絲光束、渦雷落擊、暗雷風暴、捲葉風旋 ── MIT 授權，<a href="https://00gamedevs.com/" target="_blank" rel="noopener">00gamedevs.com</a></li></ul>
+    <h3>3D 道具（CC0）</h3><ul><li><b>Poly Haven</b>：辦公桌、舊電視、盆栽、冷氣室外機、監視器、配電箱、發電機、鐵架、保全燈、瓦斯桶、塑膠籃、垃圾袋、板凳、油桶</li>
+      <li><b>John Carlo</b>：M4 步槍、玻璃茶几　<b>abd3d</b>：辦公椅　<b>Rohma Ansari</b>：筆電　<b>dleon3D León</b>：沙發　<b>Free poly</b>：檔案櫃　<b>Vavrinec Foltan</b>：鐵床　<b>Zoltán Péter Fáth</b>：鐵絲網　<b>ReWork3D</b>：衛星天線　<b>Kin Chen</b>：折疊桌　<b>Roy aka RGB_V1 Guerra</b>：遊戲機　<b>LensError Error</b>：棧板　<b>Salman Ramezani</b>：腳踏車</li>
+      <li><b>Hao0321 Studio</b>：夜市攤位　（素材來自 <a href="https://www.blenderkit.com/" target="_blank" rel="noopener">BlenderKit</a>）</li></ul>
+    <h3>程式庫</h3><ul><li><b>three.js</b>：3D 繪圖（MIT 授權）</li></ul>
+    <button type="button" id="thxClose">關閉</button></div></div>
+
 </div>
 <div id="splash"><div class="logo"><h1>特殊刑事鴿！</h1><div class="st2">羅東元的逆襲</div></div><img class="sph" src="pigeon.png" alt=""><div class="press">點一下開始</div></div>
 <div class="ov" id="deadov" hidden>
@@ -358,6 +367,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="vfx.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -2654,7 +2664,7 @@ function pause() {
 }
 $('#splash').addEventListener('click', () => { initAudio(); sfx.pistol(); $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 600); });
 $('#bKeys').addEventListener('click', () => { $('#keysP').hidden = false; sfx.click(); });
-$('#kClose').addEventListener('click', () => { $('#keysP').hidden = true; });
+$('#kClose').addEventListener('click', () => { $('#keysP').hidden = true; }); $('#bThx').addEventListener('click', () => { $('#thxP').hidden = false; sfx.click(); }); $('#thxClose').addEventListener('click', () => { $('#thxP').hidden = true; }); document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.thx{max-width:640px;max-height:80vh;overflow:auto;text-align:left}.thx h3{margin:14px 0 6px;font-size:16px;color:#b8560a}.thx ul{margin:0;padding-left:18px;line-height:1.6;font-size:14px}.thx p{font-size:14px;margin:4px 0}.thx a{color:#1f6fd1}' }));
 document.querySelectorAll('#menu button').forEach(b => b.addEventListener('mouseenter', () => { if (ac && !b.disabled) tone(ac.currentTime, 0.04, 0.08, 900, 1200, 'triangle'); }));
 $('#go').addEventListener('click', () => { if (!sceneReady()) return;
   initAudio(); if (LEVEL === 2 && GAL.ended) galReset();
@@ -2677,7 +2687,7 @@ function update(dt) {
     if (keys.KeyW) mv.add(fwd); if (keys.KeyS) mv.sub(fwd); if (keys.KeyD) mv.add(right); if (keys.KeyA) mv.sub(right);
   }
   const sprinting = LEVEL !== 3 && keys.ShiftLeft && keys.KeyW && !P.ads && !P.fire && P.reload <= 0 && !P.dead && !(LEVEL === 5 && KK.crouch); /* 蹲著不能衝刺 */
-  if (mv.lengthSq()) mv.normalize().multiplyScalar((P.adsT > 0.5 ? 2.6 : sprinting ? 7.4 : 4.7) * (LEVEL === 5 && KK.crouch ? 0.42 : 1) * (MAGE.moveK === undefined ? 1 : MAGE.moveK) * (mageOn() ? MOD.spd : 1)); /* 學姊噴光束砲時不能走；疾風步加速 */
+  if (mv.lengthSq()) mv.normalize().multiplyScalar((P.adsT > 0.5 ? 2.6 : sprinting ? 7.4 : 4.7) * (LEVEL === 5 && KK.crouch ? 0.42 : 1) * (MAGE.moveK === undefined ? 1 : MAGE.moveK) * (mageOn() ? MOD.spd * (BUDRUN > 0 ? 1.3 : 1) : 1)); /* 學姊噴光束砲時不能走；疾風步加速 */
   const acc = P.onGround ? 14 : 2.5;
   P.vel.x += (mv.x - P.vel.x) * Math.min(1, acc * dt); P.vel.z += (mv.z - P.vel.z) * Math.min(1, acc * dt);
   if (keys.Space && P.onGround && !P.dead) { if (LEVEL === 5 && KK.crouch) { KK.crouch = false; keys.Space = false; } else { P.vel.y = 7; P.onGround = false; } } /* KK 園區：蹲著按空白鍵是站起來 */
@@ -3105,9 +3115,9 @@ sfx.iboom = v => { if (!ac) return; const t = ac.currentTime; for (const [k, f] 
 /* 左鍵的飛行軌跡：每一發後面拖一條會漸漸淡掉的光尾（火系是火焰尾、冰系細長冰晶尾、風系青色光尾） */
 const trailTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 128); return new THREE.CanvasTexture(c); })();
 const trailGeo = new THREE.CylinderGeometry(1, 0.02, 1, 12, 1, true).translate(0, -0.5, 0).rotateX(PI / 2); /* 長度 1、頭粗尾細，沿著 +z 往後拖 */
-const TRAIL = { fire: [['#ffd27a', 0.16, 3.2, 0.95], ['#ff5a1a', 0.42, 4.2, 0.6]], ice: [['#ffffff', 0.08, 5, 1], ['#7fd8ff', 0.24, 5.8, 0.7]], wind: [['#ffffff', 0.12, 4, 1], ['#59d8ff', 0.36, 4.8, 0.7]] };
+const TRAIL = { fire: [['#ffd27a', 0.16, 3.2, 0.95], ['#ff5a1a', 0.42, 4.2, 0.6]], ice: [['#ffffff', 0.08, 5, 1], ['#7fd8ff', 0.24, 5.8, 0.7]], wind: [['#ffffff', 0.12, 4, 1], ['#59d8ff', 0.36, 4.8, 0.7]], storm: [['#fff6c8', 0.06, 3.4, 0.9], ['#7fb8ff', 0.2, 4, 0.55]] };
 function addTrail(o) { o.tr = []; for (const [col, r, len, op] of TRAIL[o.sch] || TRAIL.wind) { const m = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ map: trailTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); o.tr.push({ m, r, len }); } }
-const TRP = { fire: [FC.yel, FC.red, 0.45, 0.3], ice: [FC.white, FC.cyan, 0.55, 0.24], wind: [FC.mint, FC.cyan, 0.55, 0.3] };
+const TRP = { fire: [FC.yel, FC.red, 0.45, 0.3], ice: [FC.white, FC.cyan, 0.55, 0.24], wind: [FC.mint, FC.cyan, 0.55, 0.3], storm: [FC.yel, FC.cyan, 0.4, 0.2] };
 function trailUpdate(o, dt, dead) { if (!o.tr) return; o.trT = (o.trT || 0) + dt;
   if (!dead && dt > 0) { const pv = o.pv || o.vis.clone(), seg = o.vis.clone().sub(pv), L = seg.length(); if (L > 1e-4) { o.dv = (o.dv || seg.clone().normalize()).lerp(seg.clone().normalize(), 0.5).normalize(); /* 光尾照實際飛過的路線擺：從杖頭斜斜飛向準心，看得出軌跡 */
       const c = TRP[o.sch] || TRP.wind, n = Math.min(10, Math.ceil(L / 0.22)); for (let k = 0; k < n; k++) { const q = pv.clone().addScaledVector(seg, (k + R()) / n), sw = o.sch === 'wind' ? 0.18 : 0.06, a = (o.trT * 18) + k; fx(q.x + (o.sch === 'wind' ? Math.cos(a) * sw : rs() * sw), q.y + (o.sch === 'wind' ? Math.sin(a) * sw : rs() * sw), q.z + rs() * sw, rs() * 0.25, (o.sch === 'fire' ? 0.5 : 0) + rs() * 0.2, rs() * 0.25, c[2], c[3], 0.02, c[0], c[1], true); } } /* 沿路留下一串會淡掉的光點（風系繞成螺旋） */
@@ -3120,9 +3130,10 @@ function mageShoot() {
   const rx = new V3().crossVectors(dir, camera.up).normalize();
   const sch = SCHOOL;
   for (const sp of MOD.split ? [-0.07, 0, 0.07] : [0]) { const d2 = dir.clone().addScaledVector(rx, sp).normalize(); let s;
-    if (sch === 'ice') { s = new THREE.Mesh(iceArrowGeo, iceArrowMat); const gl = new THREE.Sprite(glowMat('#9fe8ff')); gl.scale.setScalar(0.45); s.add(gl); s.position.copy(from); s.lookAt(from.clone().add(d2)); } /* 冰系：冰箭，又細又快 */
+    if (sch === 'storm') { stInit(); s = new THREE.Sprite(glowMat('#fff3a0')); s.scale.setScalar(0.32); s.position.copy(from); } /* 電系：金刃雷矢（特效另外跟著飛） */
+    else if (sch === 'ice') { s = new THREE.Mesh(iceArrowGeo, iceArrowMat); const gl = new THREE.Sprite(glowMat('#9fe8ff')); gl.scale.setScalar(0.45); s.add(gl); s.position.copy(from); s.lookAt(from.clone().add(d2)); } /* 冰系：冰箭，又細又快 */
     else { s = new THREE.Sprite(glowMat(sch === 'fire' ? '#ff7a1a' : SCH().orb)); s.scale.setScalar(sch === 'fire' ? 0.85 : 0.55); const core = new THREE.Sprite(glowMat(sch === 'fire' ? '#ffe9a0' : '#ffffff')); core.scale.setScalar(0.5); s.add(core); s.position.copy(from); } /* 火系：火球術，比較大顆 */
-    scene.add(s); const ob = { m: s, sch, p: o.clone().addScaledVector(d2, 0.6), vis: from.clone(), v: d2.multiplyScalar(sch === 'ice' ? 60 : sch === 'fire' ? 34 : 38), life: 2.2, stuck: null, t: 0 }; addTrail(ob); MAGE.orbs.push(ob); } /* 風刃：一次三發。飛慢一點，看得到軌跡 */
+    scene.add(s); const ob = { m: s, sch, p: o.clone().addScaledVector(d2, 0.6), vis: from.clone(), v: d2.multiplyScalar(sch === 'ice' ? 60 : sch === 'fire' ? 34 : sch === 'storm' ? 44 : 38), life: 2.2, stuck: null, t: 0 }; addTrail(ob); MAGE.orbs.push(ob); if (sch === 'storm') stOrbFx(ob); } /* 風刃：一次三發。飛慢一點，看得到軌跡 */
   P.kick = 0.6; P.recoil += 0.012; if (sch === 'fire') sfx.fireball(0.5); else if (sch === 'ice') sfx.icebolt(); else sfx.orb(); tipGlow.scale.setScalar(0.3); fxSphere(from, 5, 1.2, 0.25, 0.08, 0.01, sch === 'fire' ? FC.yel : FC.cyan, sch === 'fire' ? FC.org : FC.blue, true);
 }
 function mageHitObj(h, dmg, dir, uv, headMul) { // 一發魔法打到某個東西
@@ -3134,6 +3145,7 @@ function mageHitObj(h, dmg, dir, uv, headMul) { // 一發魔法打到某個東�
   return 'wall';
 }
 function orbBoom(o) {
+  if (o.sch === 'storm') stOrbBoom(o, o.m.position.clone(), o.stuck);
   const pt = o.m.position.clone(), st = o.stuck, fire = o.sch === 'fire', ice = o.sch === 'ice', rad = fire ? 3.4 : ice ? 1.5 : 2.6; if (st && st.h) mageHitObj(st.h, (ice ? 85 : 70) * MOD.orb, st.dir, st.uv, ice ? 1.8 : 1.5); /* 火球：炸得比較大片；冰箭：單體比較痛、幾乎不濺射 */
   const direct = st && st.h && st.h.object.userData.bot;
   for (const b of bots) { if (!b.on || b.dead || b === direct) continue; const d = Math.hypot(b.pos.x - pt.x, b.pos.z - pt.z), dy = Math.abs(b.pos.y + 1 - pt.y); if (d < rad && dy < 2) aoeHit(b, new V3(b.pos.x, b.pos.y + 1, b.pos.z), (fire ? 48 : 40) * (1 - d / (rad * 1.5))); } // 爆開時旁邊的也會受傷
@@ -3187,6 +3199,7 @@ const beamTex = (() => { const c = document.createElement('canvas'); c.width = 3
 const arCore = addMat('#f2fff4'), arGlow = addMat('#58ff86', { map: streakTex }), arSpMat = addMat('#b8ffca');
 sfx.bowBig = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.4, 0.55, 170, 38, 'sine'); tone(t, 0.18, 0.3, 900, 120, 'sawtooth'); noise(t, 0.5, 0.45, 2600, 120); noise(t, 0.06, 0.4, 9000, 3000, 'highpass'); };
 function mageArrow(c) { // c：聚了幾成氣（0 到 1）。聚越滿箭越粗、越長、打得越遠越痛
+  if (SCHOOL === 'storm') return stFork(c); /* 電系：分岔雷流 */
   if (SCHOOL === 'fire' || SCHOOL === 'ice') return mageBall(c); /* 火系、冰系的右鍵是丟一顆球，只有風系還是魔法箭 */
   const cost = Math.round(8 + 14 * c); if (MAGE.mana < cost) return noMana(cost);
   MAGE.mana -= cost; MAGE.regenT = 1; stats.shots++;
@@ -3370,7 +3383,8 @@ sfx.qEnd = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.45, 0.2,
 const QPAL = { /* 光束砲三系配色：[核心, 中層, 外暈, 螺旋, 光環, 終點強光, 杖前法陣A, 法陣B] */
   fire: ['#fff3c8', '#ff8a2a', '#e0301a', '#ffb060', '#ffd2a0', '#ff5a1a', '#ff7a2a', '#ffd890'],
   ice: ['#ffffff', '#8feaff', '#2f7bff', '#d8f8ff', '#e6fbff', '#4ab8ff', '#7fd8ff', '#e8fbff'],
-  wind: ['#ffffff', '#59d8ff', '#b06bff', '#ffffff', '#e6fbff', '#9a6bff', '#7fd8ff', '#e8fbff'] };
+  wind: ['#ffffff', '#59d8ff', '#b06bff', '#ffffff', '#e6fbff', '#9a6bff', '#7fd8ff', '#e8fbff'],
+  storm: ['#ffffff', '#9fd8ff', '#3a6bff', '#fff3a0', '#e6f4ff', '#7fb8ff', '#ffe14a', '#e8f6ff'] };
 function qPaint() { const c = QPAL[SCHOOL] || QPAL.wind; qLayers[0].mat.color.set(c[0]); qLayers[1].mat.color.set(c[1]); qLayers[2].mat.color.set(c[2]); qLayers[3].mat.color.set(c[3]);
   for (const r of qRings) r.material.color.set(c[4]); qFlare2.material.color.set(c[5]); qStarB.material.color.set(c[4]); qAim.material.color.set(c[1]); sigQ.a.material.color.set(c[6]); sigQ.b.material.color.set(c[7]); sigQ2.a.material.color.set(c[2]); sigQ2.b.material.color.set(c[1]); } /* 風系保留原本的粉金青彩帶 */
 function mageBeamStart() { qPaint(); const M = MAGE; if (M.q || M.cast || player.dead) return; if (M.qCd > 0) { pop('光束砲冷卻中 ' + Math.ceil(M.qCd) + ' 秒', 'neg'); return; } if (M.mana < QB.need) return noMana(QB.need);
@@ -3478,21 +3492,21 @@ function mageWorld(dt) { // 已經放出去的魔法（光彈、箭、分身、�
     mBandA.material.opacity = 0.85 * k2; mBandB.material.opacity = 0.8 * k2; mBandC.material.opacity = 0.6 * k2; mBandA.scale.set(0.15 + 0.85 * e, e2 + 0.01, 0.15 + 0.85 * e); mBandC.position.y = 0.4 + 2.9 * e2; for (const p of mPils) { p.material.opacity = 0.75 * k2; p.scale.set(1, 0.01 + 13 * e2, 1); }
     mBeam.material.opacity = 0.5 * k; mBeam.scale.set(1 + (1 - k) * 4, 1, 1 + (1 - k) * 4); mSky.material.opacity = 0.8 * k; mSky.scale.setScalar(8 + 26 * e); circS.material.opacity = k; circS.scale.setScalar(9.5 * e + 0.01); mWall.material.opacity = 0.3 * k; mWall.scale.set(MR * (0.3 + 0.7 * e), 3.2, MR * (0.3 + 0.7 * e));
     if (!T.boss) for (let i = 0; i < 3; i++) { const a = R() * PI * 2, r = MR * (0.3 + 0.7 * e) * (0.2 + R() * 0.8); fx(T.c.x + Math.cos(a) * r, T.c.y + 0.1, T.c.z + Math.sin(a) * r, 0, 2 + R() * 4, 0, 0.7, 0.3, 0.02, SCHOOL === 'ice' ? FC.white : SCHOOL === 'wind' ? FC.mint : FC.org, SCHOOL === 'ice' ? FC.cyan : SCHOOL === 'wind' ? FC.grn : FC.red, true); }
-    if (P.dead) { M.cast = null; circA.visible = circB.visible = circS.visible = mBeam.visible = mWall.visible = mRig.visible = mSky.visible = false; } else if (C.t >= MCAST) { M.cast = null; const W = SCHOOL === 'wind'; M.storm = { T, t: 0, n: 0, fin: false, used: new Set(), wind: W, ice: SCHOOL === 'ice', dur: W ? MOD.torDur + 0.6 : SCHOOL === 'ice' ? 4.7 : 3.8 }; if (W) torStart(T); sfx.chgFull(); /* 招式名稱已經在上面的特寫橫條裡，中間就不再跳一次大字，免得疊在一起 */
+    if (P.dead) { M.cast = null; circA.visible = circB.visible = circS.visible = mBeam.visible = mWall.visible = mRig.visible = mSky.visible = false; } else if (C.t >= MCAST) { M.cast = null; const W = SCHOOL === 'wind'; M.storm = { T, t: 0, n: 0, fin: false, used: new Set(), wind: W, ice: SCHOOL === 'ice', st: SCHOOL === 'storm', dur: W ? MOD.torDur + (MOD.eye ? 2 : 0) + 0.6 : SCHOOL === 'ice' ? 4.7 : SCHOOL === 'storm' ? 4.9 : 3.8 }; if (W) torStart(T); sfx.chgFull(); /* 招式名稱已經在上面的特寫橫條裡，中間就不再跳一次大字，免得疊在一起 */
       if (!T.boss) for (let i = 0; i < 2; i++) { const rg = new THREE.Mesh(mRingGeo, addMat(i ? '#ff7a2a' : '#fff2c8', { opacity: 1 })); rg.position.copy(T.c).setY(T.c.y + 0.16); scene.add(rg); M.fxs.push({ m: rg, t: 0, dur: 0.45 + i * 0.2, s0: MR * 0.2, s1: MR * 1.25, fade: 1, flat: true, delay: i * 0.08 }); } } } /* 陣成：地上閃一圈光 */
   if (M.cast || M.storm) { circA.material.map.rotation += dt * 0.5; circB.material.map.rotation -= dt * 1.3; circS.material.map.rotation += dt * 1.6; mBandA.material.map.offset.x += dt * 0.06; mBandB.material.map.offset.x -= dt * 0.14; mBandC.material.map.offset.x -= dt * 0.1; M.rigA += dt * 0.5; for (const p of mPils) { const a = p.userData.a - M.rigA, r = MR * 0.766; p.position.x = Math.cos(a) * r; p.position.z = Math.sin(a) * r; } }
   if (M.storm) { const S = M.storm, T = S.T; S.t += dt; const ax = new V3().crossVectors(T.pn, new V3(0, 1, 0)).normalize(), ay = new V3().crossVectors(ax, T.pn);
     const from = big => { const a = R() * PI * 2, r = big ? 0 : 1.5 + R() * 5; return T.pc.clone().addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r); }; /* 從天上的魔法陣裡飛出來 */
-    if (S.ice) blizStorm(S, dt); /* 冰系：下雪加冰柱，不砸隕石 */
-    while (!S.wind && !S.ice && S.n < MOD.metN && S.t >= S.n * 1.8 / MOD.metN) { let pt = null;
+    if (S.ice) blizStorm(S, dt); if (S.st) stUlt(S, dt); /* 冰系：下雪加冰柱，不砸隕石 */
+    while (!S.wind && !S.ice && !S.st && S.n < MOD.metN && S.t >= S.n * 1.8 / MOD.metN) { let pt = null;
       if (T.boss) pt = T.c.clone().add(new V3(rs() * 5, rs() * 5, rs() * 5));
       else { let best = null, bd = 1e9; for (const b of bots) { if (!b.on || b.dead || S.used.has(b)) continue; const d = Math.hypot(b.pos.x - T.c.x, b.pos.z - T.c.z); if (d < MR && d < bd) { bd = d; best = b; } } /* 範圍裡有敵人就優先砸他 */
         if (best && S.n % 3 !== 2) { S.used.add(best); pt = new V3(best.pos.x + rs(), 0, best.pos.z + rs()); } else { const a = S.n * 2.4 + R(), r = MR * Math.sqrt((S.n + 0.5) / MOD.metN) * 0.92 * (SCHOOL === 'ice' ? MOD.blizR : 1); pt = new V3(T.c.x + Math.cos(a) * r, 0, T.c.z + Math.sin(a) * r); } pt.y = heightAt(pt.x, pt.z); }
       mSpawn(from(false), { pt, boss: T.boss, uv: T.uv }, false); S.n++; }
-    if (!S.wind && !S.ice && !S.fin && S.t >= 2.0) { S.fin = true; mSpawn(from(true), { pt: T.c.clone(), boss: T.boss, uv: T.uv }, true); }
+    if (!S.wind && !S.ice && !S.st && !S.fin && S.t >= 2.0) { S.fin = true; mSpawn(from(true), { pt: T.c.clone(), boss: T.boss, uv: T.uv }, true); }
     if (!T.boss && R() < 0.7) { const a = R() * PI * 2, r = MR * Math.sqrt(R()), ICE = SCHOOL === 'ice', W = SCHOOL === 'wind'; fx(T.c.x + Math.cos(a) * r, T.c.y + 0.1, T.c.z + Math.sin(a) * r, 0, 2 + R() * 4, 0, 0.7, 0.3, 0.02, ICE ? FC.white : W ? FC.mint : FC.org, ICE ? FC.cyan : W ? FC.grn : FC.red, true); }
     const fade = S.t > S.dur - 0.7 ? Math.max(0, 1 - (S.t - S.dur + 0.7) / 0.7) : 1; circA.material.opacity = fade; circB.material.opacity = fade; mBeam.material.opacity = 0.35 * fade * (S.fin ? 1 + Math.sin(time * 40) * 0.5 : 1); mWall.material.opacity = 0.3 * fade; mBandA.material.opacity = 0.85 * fade; mBandB.material.opacity = 0.8 * fade; mBandC.material.opacity = 0.6 * fade; for (const p of mPils) p.material.opacity = 0.75 * fade * (0.8 + Math.sin(time * 14 + p.userData.a * 3) * 0.2); const pf = S.t > 1.7 && S.t < 3 ? 1.35 : 1; mSky.material.opacity = 0.8 * fade; mSky.scale.setScalar((34 + Math.sin(time * 9) * 3) * pf); circS.material.opacity = fade; circS.scale.setScalar(9.5 * (pf > 1 ? 1.15 : 1) * (0.2 + 0.8 * fade));
-    if (S.wind || S.ice) { const q = Math.max(0, 1 - S.t / 0.7); for (const p of mPils) p.material.opacity *= q; mBeam.material.opacity *= q; mWall.material.opacity *= q; mBandB.material.opacity *= q; mBandC.material.opacity *= q; if (S.wind) { mSky.material.opacity *= q; circS.material.opacity *= q; } } /* 風、冰：光柱很快收掉，把畫面讓給龍捲風和風雪 */
+    if (S.wind || S.ice || S.st) { const q = Math.max(0, 1 - S.t / 0.7); for (const p of mPils) p.material.opacity *= q; mBeam.material.opacity *= q; mWall.material.opacity *= q; mBandB.material.opacity *= q; mBandC.material.opacity *= q; if (S.wind || S.st) { mSky.material.opacity *= q; circS.material.opacity *= q; } } /* 風、冰：光柱很快收掉，把畫面讓給龍捲風和風雪 */
     if (S.t > S.dur) { M.storm = null; circA.visible = circB.visible = circS.visible = mBeam.visible = mWall.visible = mRig.visible = mSky.visible = false; if (time - M.said > 5 && LEVEL === 1 && !T.boss) iSay(INTERN.after); } }
   { const el = $('#mfire'); if (el) el.style.opacity = M.cast ? Math.min(0.5, M.cast.t * 0.6) : M.storm ? 0.5 * Math.max(0, Math.min(1, (M.storm.dur - M.storm.t) / 0.8)) : 0; }
   for (let i = M.mets.length - 1; i >= 0; i--) { const o = M.mets[i]; o.t += dt; const k = Math.min(1, o.t / o.T), I = o.I.pt; o.g.position.lerpVectors(o.S, I, k); o.rock.rotation.x += o.spin.x * dt; o.rock.rotation.y += o.spin.y * dt; o.rock.rotation.z += o.spin.z * dt;
@@ -3548,11 +3562,12 @@ applyChar();
 const SCHOOLS = {
   fire: { name: '火', icon: '🔥', ult: '隕石術', orb: '#ff8a3a', a1: '#ffb347', a2: '#ff6a1a', a3: '#fff0c8', fxA: '#ffe27a', fxB: '#ff6a1a', l: '火球術', r: '大火球', desc: '左鍵火球術、右鍵聚氣丟大火球，炸一大片；打中會燒', ultDesc: '隕石術：一片隕石砸下來', v: { pick: 'fire', ult: 'hellstorm', beam: 'burn' } },
   ice: { name: '冰', icon: '❄️', ult: '暴風雪', orb: '#9fe8ff', a1: '#c8f4ff', a2: '#5ac8ff', a3: '#ffffff', fxA: '#e6fbff', fxB: '#5ac8ff', l: '冰箭', r: '冰封球', desc: '左鍵冰箭又快又痛、右鍵聚氣丟冰封球，範圍內全部凍住；凍住的再打一下碎掉', ultDesc: '暴風雪：下大雪，冰柱從地上刺出來，全部凍住', v: { pick: 'ice', ult: 'blizzard', beam: 'freeze' } },
-  wind: { name: '風', icon: '🌪️', ult: '龍捲風', orb: '#8dffb0', a1: '#7dff9a', a2: '#3dff78', a3: '#d8ffe0', fxA: '#c9ffd8', fxB: '#7dff8a', l: '光彈', r: '魔法箭', desc: '左鍵光彈、右鍵聚氣魔法箭穿透一整排；擊退很強，敵人和桌椅被吹飛', ultDesc: '龍捲風：在範圍裡亂竄，碰到的全捲上天', v: { pick: 'wind', ult: 'tornado', beam: 'cyclone' } }
+  wind: { name: '風', icon: '🌪️', ult: '龍捲風', orb: '#8dffb0', a1: '#7dff9a', a2: '#3dff78', a3: '#d8ffe0', fxA: '#c9ffd8', fxB: '#7dff8a', l: '光彈', r: '魔法箭', desc: '左鍵光彈、右鍵聚氣魔法箭穿透一整排；擊退很強，敵人和桌椅被吹飛', ultDesc: '龍捲風：在範圍裡亂竄，碰到的全捲上天', v: { pick: 'wind', ult: 'tornado', beam: 'cyclone' } },
+  storm: { name: '電', icon: '⚡', ult: '暗雷風暴', orb: '#ffe14a', a1: '#fff3a0', a2: '#7fb8ff', a3: '#ffffff', fxA: '#fff3a0', fxB: '#7fb8ff', l: '金刃雷矢', r: '分岔雷流', desc: '左鍵金刃雷矢打中會跳電、右鍵聚氣分岔雷流貫穿一整排；一直被電的敵人會麻痺', ultDesc: '暗雷風暴：雷雲壓下來一記大雷，接著到處落雷', v: { pick: 'attack2', ult: 'attack3', beam: 'attack1' } }
 };
 var SCHOOL = 'fire'; try { const s = localStorage.getItem('bf-sch'); if (SCHOOLS[s]) SCHOOL = s; } catch (e) { }
 const SCH = () => SCHOOLS[SCHOOL];
-const MOD0 = () => ({ max: 100, regen: 1, cdK: 1, orbRate: 1, chg: 0.9, orb: 1, arrow: 1, beam: 1, ult: 1, spd: 1, burn: 1, burnDur: 3, burnBoom: false, metN: 9, chill: 1, frz: 2.5, shard: false, blizR: 1, knock: 1, split: false, torDur: 4.5, torR: 1, rain: false, splitB: false, fwall: false, sun: false, pierce: false, iwall: false, armor: false, zero: false, boom: false, vac: false, chainL: false, sky: false, decoy2: false, shield: false, reso: false });
+const MOD0 = () => ({ stCond: false, stOver: 0, stK: 1, stCloud: 1, stMag: false, stOrb: false, thor: false, gale: false, eye: false, bud: 1, max: 100, regen: 1, cdK: 1, orbRate: 1, chg: 0.9, orb: 1, arrow: 1, beam: 1, ult: 1, spd: 1, burn: 1, burnDur: 3, burnBoom: false, metN: 9, chill: 1, frz: 2.5, shard: false, blizR: 1, knock: 1, split: false, torDur: 4.5, torR: 1, rain: false, splitB: false, fwall: false, sun: false, pierce: false, iwall: false, armor: false, zero: false, boom: false, vac: false, chainL: false, sky: false, decoy2: false, shield: false, reso: false });
 var MOD = MOD0(); var UPG = { n: 0, need: 10, next: 10, took: {}, open: null, max: 10 };
 
 /* ---- 語音（Female RPG Voice Starter Pack，Cici Fyre，CC0）---- */
@@ -3567,11 +3582,11 @@ function schoolApply() {
   set(FC.grn, S.fxB); set(FC.mint, S.fxA); arCore.color.set(S.a3); arGlow.color.set(S.a2); arSpMat.color.set(S.a1); sigR.a.material.color.set(S.a2); sigR.b.material.color.set(S.a3);
   const cut = $('#mcut b'); if (cut) cut.textContent = S.ult; const cb = $('#mcast span'); if (cb) cb.textContent = S.ult + '・詠唱中'; const ft = $('#mtF'); if (ft) ft.childNodes[1].textContent = S.ult; { const l = $('#mtL'), r = $('#mtR'); if (l) l.childNodes[1].textContent = S.l || '光彈'; if (r) r.childNodes[1].textContent = S.r || '魔法箭'; }
   const ice = SCHOOL === 'ice'; rockMat.color.set(ice ? '#bfe8ff' : '#3a1c10'); rockMat.emissive.set(ice ? '#2a8fff' : '#ff4a12'); rockMat.emissiveIntensity = ice ? 0.9 : 1.6; tailMat.map = ice ? iceTailTex : tailTex; tailMat.needsUpdate = true;
-  const fire = $('#mfire'); if (fire) fire.style.background = ice ? 'radial-gradient(ellipse at center,transparent 38%,rgba(90,190,255,.55) 100%)' : SCHOOL === 'wind' ? 'radial-gradient(ellipse at center,transparent 40%,rgba(150,255,190,.45) 100%)' : '';
+  const fire = $('#mfire'); if (fire) fire.style.background = ice ? 'radial-gradient(ellipse at center,transparent 38%,rgba(90,190,255,.55) 100%)' : SCHOOL === 'wind' ? 'radial-gradient(ellipse at center,transparent 40%,rgba(150,255,190,.45) 100%)' : SCHOOL === 'storm' ? 'radial-gradient(ellipse at center,transparent 40%,rgba(140,190,255,.45) 100%)' : '';
   document.querySelectorAll('.sch button').forEach(b => b.classList.toggle('on', b.dataset.s === SCHOOL)); const sb = $('#mschool'); if (sb) sb.textContent = S.icon + ' ' + S.name + '系';
 }
 const iceTailTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, 'rgba(240,252,255,1)'); g.addColorStop(0.18, 'rgba(150,220,255,.9)'); g.addColorStop(0.5, 'rgba(60,140,255,.5)'); g.addColorStop(1, 'rgba(20,60,200,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const ULTCOL = { fire: ['#ff7a2a', '#ffd27a', '#ff5a2a', '#ff7a2a', '#ff9a3a', '#ffd27a', '#ff5a2a', '#ff6a2a', '#ffb050'], ice: ['#4fb8ff', '#c8f0ff', '#3a8cff', '#7fd0ff', '#9fe0ff', '#e0f8ff', '#5aa8ff', '#7fd0ff', '#c8f0ff'], wind: ['#5aff9a', '#d8ffe6', '#3ae08a', '#7dffb0', '#9fffc8', '#e0fff0', '#4ad890', '#7dffb0', '#c8ffe0'] };
+const ULTCOL = { fire: ['#ff7a2a', '#ffd27a', '#ff5a2a', '#ff7a2a', '#ff9a3a', '#ffd27a', '#ff5a2a', '#ff6a2a', '#ffb050'], ice: ['#4fb8ff', '#c8f0ff', '#3a8cff', '#7fd0ff', '#9fe0ff', '#e0f8ff', '#5aa8ff', '#7fd0ff', '#c8f0ff'], wind: ['#5aff9a', '#d8ffe6', '#3ae08a', '#7dffb0', '#9fffc8', '#e0fff0', '#4ad890', '#7dffb0', '#c8ffe0'], storm: ['#7fb8ff', '#fff3a0', '#5a8cff', '#9fd0ff', '#bfe0ff', '#fff6c8', '#6a9cff', '#9fd0ff', '#e0f0ff'] };
 
 /* ---- 選單：選流派（選學姊時才出現）---- */
 { const row = document.createElement('div'); row.className = 'sch'; row.innerHTML = '<span>學姊流派</span>' + Object.entries(SCHOOLS).map(([k, s]) => `<button type="button" data-s="${k}"><b>${s.icon} ${s.name}系</b><i>${s.desc}</i><i class="u">大招・${s.ultDesc}</i></button>`).join('');
@@ -3603,11 +3618,96 @@ const CARDS = [
   { id: 'torDur', s: 'wind', t: '颱風天', d: '龍捲風多持續 2 秒', f: () => MOD.torDur += 2 },
   { id: 'torR', s: 'wind', t: '超級氣旋', d: '龍捲風範圍 +30%', f: () => MOD.torR *= 1.3 }
 ];
+/* ---- 小跟班・學妹鴿：學姊的三選一卡。平常跟著射羽毛，每隔幾秒鎖定一隻（天上飛的優先）高速俯衝啄、旋身散羽、飛回來 ---- */
+var BUDRUN = 0; /* 掩護撤退：學姊加速剩幾秒（var 才不會在開場還沒跑到這行時出錯） */
+const INT = (() => { const L = new THREE.TextureLoader(), o = {}; for (const k of ['up', 'down', 'peck']) { o[k] = L.load('sp/in/in_' + k + '.png'); o[k].colorSpace = THREE.SRGBColorSpace; o[k].anisotropy = 4; } return o; })();
+const BUD = { list: [], geo: new THREE.PlaneGeometry(0.5, 0.49), fe: [], gh: [], ch: [], rings: [], mkK: 1.25, mkT: 6, sayCd: 0, said: {}, hp0: 100, crowdT: 0, src: false };
+{ /* 羽毛：兩片十字交叉的細長片，沿著飛的方向 */
+  const c = document.createElement('canvas'); c.width = 32; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(16, 64, 12, 58, 0, 0, PI * 2); x.fill(); x.strokeStyle = '#9aa8c0'; x.lineWidth = 3; x.beginPath(); x.moveTo(16, 8); x.lineTo(16, 124); x.stroke();
+  const tex = new THREE.CanvasTexture(c), g = new THREE.PlaneGeometry(0.11, 0.42); g.rotateX(-PI / 2);
+  for (let i = 0; i < 70; i++) { const grp = new THREE.Group(), mats = [new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }), null]; mats[1] = mats[0];
+    const a = new THREE.Mesh(g, mats[0]), b = new THREE.Mesh(g, mats[0]); b.rotation.z = PI / 2; grp.add(a, b); grp.visible = false; scene.add(grp); BUD.fe.push({ g: grp, mat: mats[0], on: false, v: new V3(), life: 0, dmg: 0, tgt: null, zap: false, wk: false }); }
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(BUD.geo, new THREE.MeshBasicMaterial({ map: INT.peck, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, color: '#bfe6ff' })); m.visible = false; scene.add(m); BUD.gh.push({ m, t: 0 }); }
+  const cc = document.createElement('canvas'); cc.width = cc.height = 128; const y = cc.getContext('2d'); y.strokeStyle = '#ff3a3a'; y.lineWidth = 7; y.shadowColor = '#ff0000'; y.shadowBlur = 8; y.beginPath(); y.arc(64, 64, 40, 0, PI * 2); y.stroke();
+  y.lineWidth = 8; for (const [a, b, c2, d] of [[64, 6, 64, 36], [64, 92, 64, 122], [6, 64, 36, 64], [92, 64, 122, 64]]) { y.beginPath(); y.moveTo(a, b); y.lineTo(c2, d); y.stroke(); } y.fillStyle = '#ff3a3a'; y.beginPath(); y.arc(64, 64, 6, 0, PI * 2); y.fill();
+  const ct = new THREE.CanvasTexture(cc); for (let i = 0; i < 4; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, depthTest: false, transparent: true, toneMapped: false })); s.renderOrder = 20; s.visible = false; scene.add(s); BUD.ch.push(s); }
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); m.rotation.x = -PI / 2; m.visible = false; scene.add(m); BUD.rings.push({ m, t: 9 }); }
+  const st = document.createElement('style'); st.textContent = '#budSay{position:absolute;left:18px;bottom:170px;display:flex;align-items:center;gap:10px;opacity:0;transform:translateX(-40px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:6}#budSay.on{opacity:1;transform:none}#budSay img{width:86px;height:77px;border-radius:50%;background:radial-gradient(#e6f3ff,#8fc0ff);border:3px solid #fff;box-shadow:0 3px 10px #0007;object-fit:cover}#budSay p{margin:0;background:#fff;color:#1d2433;font:800 16px "Noto Sans TC",sans-serif;padding:9px 14px;border-radius:14px;max-width:280px;box-shadow:0 3px 10px #0006;position:relative}#budSay p:before{content:"";position:absolute;left:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:#fff;border-left:0}#budSay b{display:block;font-size:12px;color:#4a7fc8}';
+  document.head.appendChild(st); const d = document.createElement('div'); d.id = 'budSay'; d.innerHTML = '<img src="sp/in/in_face.png" alt=""><p><b>學妹</b><span></span></p>'; $('.hud').appendChild(d); BUD.say = d; }
+const BUD_LINES = { summon: '學姊！學妹來報到了！我會好好表現的！', fly: '在天上飛很了不起喔？給我下來！', boss: '敢對學姊出手？你完蛋了！', low: '學姊快退後！這裡交給我！', lvl: '哇～學姊又變強了，好帥！', crowd: '人多了不起喔？一群雜魚！', bossDie: '學姊果然最強！我有幫上忙吧？' };
+function budSay(k, force) { if (!BUD.list.length || !mageOn()) return; if (UPG.open) { BUD.pend = k; return; } /* 選卡畫面開著先憋著，關掉再講 */ const now = performance.now() / 1000; if (!force && (BUD.sayCd > now || (BUD.said[k] || 0) > now)) return;
+  BUD.sayCd = now + 20; BUD.said[k] = now + 60; BUD.say.querySelector('span').textContent = BUD_LINES[k]; BUD.say.classList.add('on'); clearTimeout(BUD.sayTo); BUD.sayTo = setTimeout(() => BUD.say.classList.remove('on'), 2600);
+  if (ac) { const t = ac.currentTime; for (let i = 0; i < 4; i++) tone(t + i * 0.07, 0.05, 0.12, 1500 + R() * 700, 1900 + R() * 600, 'triangle'); } }
+function budH(b) { const T = b.K && TPK[b.K.id]; return (T ? T[2] : 1.7) * (b.g ? b.g.scale.y : 1); }
+function budC(b) { return new V3(b.pos.x, b.pos.y + budH(b) * 0.55, b.pos.z); }
+function budOk(b) { return b && b.on && !b.dead && !(b.rise > 0) && !(b.kk && b.kk[0] === 'kbrute'); }
+function budPri(b) { const S = b.K && b.K.mob; if (!S) return 0; return S.fly ? 3 : (S.boss || S.heavy || S.shield || S.necro) ? 2 : S.ranged ? 1 : 0; }
+function budPick(r, pri) { const P = player; let best = null, bs = -1e9; for (const b of bots) { if (!budOk(b)) continue; const d = Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z); if (d > r || b.pos.y - P.pos.y > 16 || P.pos.y - b.pos.y > 5) continue; const s = (pri ? budPri(b) * 100 : 0) - d; if (s > bs) { bs = s; best = b; } } return best; }
+function budAdd() { if (BUD.list.length) return; const m = new THREE.Mesh(BUD.geo, new THREE.MeshBasicMaterial({ map: INT.up, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false })); scene.add(m); const P = player;
+  BUD.list.push({ m, st: 'orbit', a: 0, t: 0, tgt: null, to: null, shotT: 1, cd: 3, stT: 0, ghT: 0, spin: 0, spun: 0, p: new V3(P.pos.x, P.pos.y + 2, P.pos.z), face: 1 });
+  fxSphere(new V3(P.pos.x, P.pos.y + 2, P.pos.z), 24, 3, 0.6, 0.2, 0.02, FC.white, FC.cyan, true, -1, 2); budSay('summon', true); }
+function budClear() { for (const o of BUD.list) scene.remove(o.m); BUD.list.length = 0; for (const f of BUD.fe) { f.on = false; f.g.visible = false; } for (const g of BUD.gh) g.m.visible = false; for (const s of BUD.ch) s.visible = false; BUD.say && BUD.say.classList.remove('on'); BUDRUN = 0; for (const b of bots) { b.budMk = 0; b.budSlT = 0; if (b.budDK0) { b.dK = b.budDK0; b.budDK0 = 0; } b.budWkT = 0; } }
+function budFeather(p, v, dmg, tgt, zap, wk) { const f = BUD.fe.find(q => !q.on); if (!f) return; f.on = true; f.g.visible = true; f.g.position.copy(p); f.v.copy(v); f.life = 0.55; f.dmg = dmg; f.tgt = tgt; f.zap = zap; f.wk = wk; f.mat.color.set(zap ? '#9fe8ff' : wk ? '#ffe9a8' : '#ffffff'); }
+function budHit(b, pt, dmg) { BUD.src = true; aoeHit(b, pt, dmg, undefined, player.pos, 0); BUD.src = false; stats.hits++; }
+function budRing(p) { const r = BUD.rings.find(q => q.t >= 0.4) || BUD.rings[0]; r.t = 0; r.m.position.copy(p); r.m.visible = true; }
+const BUD_KILLS = 25; /* 學姊擊殺數到這裡，學妹自己飛來加入（不用抽卡） */
+function budUpdate(dt) { const P = player, on = mageOn() && playing; BUDRUN = Math.max(0, BUDRUN - dt); if (on && !P.dead && !BUD.list.length && stats.kills >= BUD_KILLS) { budAdd(); UPG.took.bud = 1; }
+  for (const g of BUD.gh) if (g.m.visible) { g.t += dt; g.m.material.opacity = Math.max(0, 0.55 * (1 - g.t / 0.22)); if (g.t > 0.22) g.m.visible = false; }
+  for (const r of BUD.rings) if (r.m.visible) { r.t += dt; const k = r.t / 0.38; r.m.scale.setScalar(0.4 + k * 6.5); r.m.material.opacity = Math.max(0, 0.9 * (1 - k)); if (k >= 1) { r.m.visible = false; r.t = 9; } }
+  for (const f of BUD.fe) { if (!f.on) continue; f.life -= dt; if (!on || f.life <= 0) { f.on = false; f.g.visible = false; continue; }
+    if (f.tgt && budOk(f.tgt)) { const want = budC(f.tgt).sub(f.g.position).normalize().multiplyScalar(f.v.length()); f.v.lerp(want, Math.min(1, dt * 8)); }
+    f.g.position.addScaledVector(f.v, dt); f.g.lookAt(f.g.position.clone().add(f.v)); if (R() < 0.5) fx(f.g.position.x, f.g.position.y, f.g.position.z, 0, 0, 0, 0.18, 0.08, 0.01, f.zap ? FC.cyan : FC.white, FC.white, true);
+    for (const b of bots) { if (!budOk(b)) continue; const h = budH(b), rr = Math.max(0.55, h * 0.28), c = budC(b); if (Math.hypot(c.x - f.g.position.x, c.z - f.g.position.z) > rr || Math.abs(c.y - f.g.position.y) > h * 0.55 + 0.2) continue;
+      const boss = b.K.mob && (b.K.mob.boss || b.K.mob.heavy); budHit(b, f.g.position.clone(), f.dmg);
+      if (f.zap && !boss && R() < 0.25) { b.stunT = Math.max(b.stunT || 0, 1.2); fxSphere(c, 10, 2.5, 0.3, 0.12, 0.02, FC.cyan, FC.blue, true, 0, 1); }
+      if (f.wk) { b.budSlT = 3; b.budWkT = 4; if (!b.budDK0 && b.dK) { b.budDK0 = b.dK; b.dK *= b.K.mob && b.K.mob.boss ? 0.85 : 0.65; } }
+      fxSphere(f.g.position, 5, 2, 0.2, 0.1, 0.01, FC.white, FC.white, true, 0, 1); f.on = false; f.g.visible = false; break; } }
+  for (const b of bots) { if (b.dead || !b.on) { if (b.budDK0) b.budDK0 = 0; b.budMk = b.budWkT = b.budSlT = 0; continue; } if (b.budMk > 0) b.budMk -= dt; if (b.budSlT > 0) b.budSlT -= dt; if (b.budWkT > 0) { b.budWkT -= dt; if (b.budWkT <= 0 && b.budDK0) { b.dK = b.budDK0; b.budDK0 = 0; } } }
+  { let n = 0; const o = BUD.list[0], lock = o && o.st !== 'orbit' && o.st !== 'back' ? o.tgt : null; for (const b of bots) { if (n >= BUD.ch.length) break; if (!on || !budOk(b) || !(b.budMk > 0 || b === lock)) continue; const s = BUD.ch[n++], h = budH(b), k = b.budMk > 0 ? 1 : 1.6 - Math.min(0.6, (o.stT || 0) * 3);
+      s.visible = true; s.position.set(b.pos.x, b.pos.y + h + 0.55 + Math.max(0, h - 2) * 0.05, b.pos.z); s.scale.setScalar(Math.max(0.75, h * 0.32) * k * (1 + Math.sin(performance.now() / 120) * 0.06)); s.material.rotation += dt * (b.budMk > 0 ? 1.2 : 5); s.material.opacity = b.budMk > 0 && b.budMk < 1 ? (Math.sin(performance.now() / 60) > 0 ? 1 : 0.25) : 1; }
+    for (let i = n; i < BUD.ch.length; i++) BUD.ch[i].visible = false; }
+  if (!BUD.list.length) return; if (!on) { for (const o of BUD.list) o.m.visible = false; BUD.say.classList.remove('on'); return; }
+  if (BUD.pend && !UPG.open) { const k = BUD.pend; BUD.pend = null; budSay(k, true); } BUD.hp0 = Math.max(BUD.hp0, P.hp); if (!P.dead && P.hp < BUD.hp0 * 0.3) budSay('low');
+  BUD.crowdT -= dt; if (BUD.crowdT <= 0) { BUD.crowdT = 1; let n = 0; for (const b of bots) if (budOk(b) && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) < 9) n++; if (n >= 10) budSay('crowd'); }
+  const rate = 1 + 0.35 * (UPG.took.budRate || 0), dm = MOD.bud, zap = !!UPG.took.budZap, wk = !!UPG.took.budEvo;
+  for (const o of BUD.list) { o.m.visible = true; o.t += dt; const prev = o.p.clone(); o.a += dt * 1.1;
+    const home = new V3(-1.2, 0.48 + Math.sin(o.t * 2.6) * 0.1, -2.6).applyQuaternion(camera.quaternion).add(camera.position); /* 第一人稱：飛在畫面左上方，不擋準心也不躲在法杖後面 */ let tex = Math.sin(o.t * 15) > 0 ? INT.up : INT.down, sx = 1, sy = 1, rz = 0, look = null;
+    if (o.st === 'orbit') { o.p.lerp(home, Math.min(1, dt * 8)); if (!look) o.face = 1; if (P.dead) { o.m.material.map = tex; } else {
+        o.shotT -= dt; if (o.shotT <= 0) { const b = budPick(15, false); o.shotT = b ? 0.95 / rate : 0.3; if (b) { const c = budC(b), v = c.sub(o.p).normalize().multiplyScalar(19); budFeather(o.p.clone(), v, 7 * dm, b, false, false); look = b; if (ac) { const t = ac.currentTime; noise(t, 0.05, 0.08, 2500, 5000); } } }
+        o.cd -= dt; if (o.cd <= 0) { const b = budPick(22, true); if (b) { o.tgt = b; o.to = budC(b); o.st = 'aim'; o.stT = 0; if (ac) { const t = ac.currentTime; tone(t, 0.07, 0.2, 1700, 2600, 'triangle'); tone(t + 0.08, 0.09, 0.2, 2200, 3200, 'triangle'); } } else o.cd = 0.5; } } }
+    else if (o.st === 'aim') { o.stT += dt; if (budOk(o.tgt)) o.to = budC(o.tgt); const back = o.p.clone().sub(o.to).setY(0).normalize(); o.p.addScaledVector(back, dt * 2.5); o.p.y += dt * 2.2; tex = INT.up; look = o.to; sx = 0.9; sy = 1.1;
+      if (R() < 0.6) fx(o.p.x + rs() * 0.3, o.p.y + rs() * 0.3, o.p.z + rs() * 0.3, 0, 0.5, 0, 0.3, 0.12, 0.01, FC.cyan, FC.white, true);
+      if (o.stT >= 0.22) { o.st = 'dash'; o.stT = 0; if (ac) { const t = ac.currentTime; noise(t, 0.28, 0.32, 700, 5200); tone(t, 0.22, 0.12, 400, 1400, 'sawtooth'); } } }
+    else if (o.st === 'dash') { o.stT += dt; if (budOk(o.tgt)) o.to = budC(o.tgt); const d = o.to.clone().sub(o.p), L = d.length(), step = 36 * dt; tex = INT.peck; look = o.to; sx = 1.45; sy = 0.8;
+      o.ghT -= dt; if (o.ghT <= 0) { o.ghT = 0.022; const g = BUD.gh.find(q => !q.m.visible); if (g) { g.t = 0; g.m.visible = true; g.m.position.copy(o.p); g.m.quaternion.copy(o.m.quaternion); g.m.scale.copy(o.m.scale); } }
+      for (let k = 0; k < 3; k++) fx(o.p.x + rs() * 0.25, o.p.y + rs() * 0.25, o.p.z + rs() * 0.25, -d.x / (L || 1) * 6 + rs(), -d.y / (L || 1) * 6 + rs(), -d.z / (L || 1) * 6 + rs(), 0.22, 0.09, 0.01, FC.white, FC.cyan, true);
+      if (L <= step || o.stT > 1.2) { o.p.copy(o.to); const b = o.tgt; if (budOk(b)) { const boss = b.K.mob && b.K.mob.boss; budHit(b, o.to.clone(), 38 * dm); b.budMk = BUD.mkT; if (boss) budSay('boss'); }
+        fxSphere(o.to, 18, 5, 0.35, 0.22, 0.02, FC.white, FC.cyan, true, 0, 1.5); budRing(o.to); shake = Math.max(shake, 0.25); if (ac) { const t = ac.currentTime; noise(t, 0.08, 0.4, 3500, 1200); tone(t, 0.07, 0.3, 1300, 500, 'square'); }
+        o.st = 'spin'; o.stT = 0; o.spun = 0; } else o.p.addScaledVector(d, step / L); }
+    else if (o.st === 'spin') { o.stT += dt; o.spin = (o.spin || 0) + dt * 30; rz = o.spin; tex = INT.up; sx = sy = 1.15; const N = 16;
+      while (o.spun < N && o.stT >= o.spun * 0.028) { const a = o.spin * 0.55 + o.spun * PI * 2 / N; budFeather(o.p.clone(), new V3(Math.cos(a), rs() * 0.12, Math.sin(a)).multiplyScalar(21), 9 * dm, null, zap, wk); o.spun++; if (ac && o.spun % 4 === 1) noise(ac.currentTime, 0.06, 0.12, 3000, 6000); }
+      if (R() < 0.8) fx(o.p.x, o.p.y, o.p.z, rs() * 6, rs() * 2, rs() * 6, 0.3, 0.12, 0.01, FC.white, wk ? FC.yel : FC.cyan, true);
+      if (o.stT >= 0.48) { o.st = 'back'; o.spin = 0; if (o.tgt && o.tgt.dead && UPG.took.budChase) o.cd = 1.5; else if (!(o.cd > 0 && o.cd < 2)) o.cd = 8 / (1 + 0.15 * (UPG.took.budRate || 0)); } }
+    else { const d = home.clone().sub(o.p), L = d.length(); tex = Math.sin(o.t * 26) > 0 ? INT.up : INT.down; if (L < 0.5) { o.st = 'orbit'; if (UPG.took.budCover) { BUDRUN = 2.5; fxSphere(new V3(P.pos.x, P.pos.y + 0.3, P.pos.z), 14, 3, 0.4, 0.15, 0.02, FC.mint, FC.white, true, -1, 2); } } else o.p.addScaledVector(d, Math.min(1, 20 * dt / L)); }
+    o.m.material.map = tex; o.m.position.copy(o.p); o.m.quaternion.copy(camera.quaternion);
+    const inv = camera.quaternion.clone().invert(), mv = o.p.clone().sub(prev).applyQuaternion(inv); let fx2 = o.st === 'orbit' ? 0 : mv.x; if (look) { const lv = (look.isVector3 ? look : budC(look)).clone().sub(o.p).applyQuaternion(inv); fx2 = lv.x; if (o.st === 'dash' || o.st === 'aim') rz = Math.atan2(lv.y, Math.abs(lv.x)) * (lv.x >= 0 ? 1 : -1) * 0.8; }
+    if (Math.abs(fx2) > 0.002) o.face = fx2 >= 0 ? 1 : -1; if (rz) o.m.rotateZ(rz); o.big = (o.big || 1) + (Math.min(1.8, Math.max(1, o.p.distanceTo(camera.position) / 4)) - (o.big || 1)) * Math.min(1, dt * 7); /* 飛遠了放大一點，才看得到她在幹嘛 */ o.m.scale.set(o.face * sx * o.big, sy * o.big, 1); }
+}
+function budKilled(b) { const o = BUD.list[0]; if (!o) return; if (b.budMk > 0 && UPG.took.budChase && (o.st === 'orbit' || o.st === 'back')) o.cd = Math.min(o.cd, 1.5); const S = b.K && b.K.mob; if (S && S.boss) budSay('bossDie', true); else if (BUD.src && S && S.fly) budSay('fly'); }
+CARDS.push({ id: 'budRate', s: '*', t: '勤快學妹', d: '學妹射羽毛更快、突襲更頻繁', req: () => BUD.list.length > 0, f: () => { MOD.bud *= 1.1; } },
+  { id: 'budMark', s: '*', t: '弱點通報', d: '被標記的敵人受到的傷害從 +25% 變成 +50%，標記多 3 秒', once: true, req: () => BUD.list.length > 0, f: () => { BUD.mkK = 1.5; BUD.mkT = 9; } },
+  { id: 'budChase', s: '*', t: '追獵接力', d: '被標記的敵人死掉，學妹馬上準備下一次突襲', once: true, req: () => BUD.list.length > 0, f: () => {} },
+  { id: 'budZap', s: '*', t: '麻痺電羽', d: '散羽帶電，有機率讓小怪麻痺一下', once: true, req: () => BUD.list.length > 0, f: () => {} },
+  { id: 'budCover', s: '*', t: '掩護撤退', d: '學妹每次突襲完飛回來，妳跑速短暫 +30%', once: true, req: () => BUD.list.length > 0, f: () => {} },
+  { id: 'budEvo', s: '*', t: '督戰之羽', evo: true, once: true, d: '學妹進化！散羽會讓周圍敵人變慢、攻擊變弱（頭目只弱一點）', req: () => BUD.list.length > 0 && ['budRate', 'budMark', 'budChase', 'budZap', 'budCover'].filter(k => UPG.took[k]).length >= 3, f: () => { MOD.bud *= 1.2; } });
+{ const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); budUpdate(dt); }; const _mc = mageClear; mageClear = function () { _mc(); budClear(); }; const _ur = upgReset; upgReset = function () { _ur(); budClear(); BUD.mkK = 1.25; BUD.mkT = 6; };
+  const _db = damageBot; damageBot = function (b, sc, pt, d, tag, uv) { if (b && b.budMk > 0 && d > 0) d *= BUD.mkK; const was = b && b.dead, r = _db(b, sc, pt, d, tag, uv); if (b && !was && b.dead) budKilled(b); return r; };
+  const _up = upgPick; upgPick = function (i) { const c = UPG.open && UPG.open[i]; _up(i); if (c && c.id !== 'bud') budSay('lvl'); }; }
 { const d = document.createElement('div'); d.id = 'upg'; d.innerHTML = '<h3></h3><div class="cards"></div><p>按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 選一張（也可以直接點）</p>'; $('.hud').appendChild(d);
   const s = document.createElement('div'); s.id = 'mschool'; $('#mbar').prepend(s); const p = document.createElement('div'); p.id = 'mupg'; p.innerHTML = '<b></b>'; $('#mbar').appendChild(p); }
 function upgOpen() {
   const pool = CARDS.filter(c => (c.s === '*' || c.s === SCHOOL) && !(c.once && UPG.took[c.id]) && (UPG.took[c.id] || 0) < 3 && (!c.req || c.req()) && (!c.lv || c.lv === LEVEL)), pick = [];
-  const own = pool.filter(c => c.s === SCHOOL), evo = own.filter(c => c.evo); if (evo.length) pick.push(evo[0]); else if (own.length) pick.push(own.splice((R() * own.length) | 0, 1)[0]); /* 進化卡條件到了就一定會出現 */ /* 至少一張是自己流派的 */
+  const own = pool.filter(c => c.s === SCHOOL), evo = own.filter(c => c.evo).concat(pool.filter(c => c.evo && c.s === '*')); if (evo.length) pick.push(evo[0]); else if (own.length) pick.push(own.splice((R() * own.length) | 0, 1)[0]); /* 進化卡條件到了就一定會出現 */ /* 至少一張是自己流派的 */
   const rest = pool.filter(c => !pick.includes(c)); while (pick.length < 3 && rest.length) pick.push(rest.splice((R() * rest.length) | 0, 1)[0]);
   pick.sort(() => R() - 0.5); UPG.open = pick; player.fire = false; player.ads = false; MAGE.chg = 0; if (MAGE.q) mageBeamStop();
   const S = SCH(), box = $('#upg'); box.querySelector('h3').textContent = `${S.icon} ${S.name}系 強化 ${UPG.n + 1} / ${UPG.max}`;
@@ -3620,7 +3720,7 @@ addEventListener('keydown', e => { if (!UPG.open) return; const k = { Digit1: 0,
 
 /* ==MUT-BEGIN== 技能突變：三選一會出現的新招式（火牆、冰牆、真空吸引……）和要先拿兩張才會出現的「進化」 */
 var MUT = { zones: [], bolts: [], rainN: 0, armorCd: 0, shield: 0, stillT: 0, lp: null, chainT: -9, inChain: false, skyT: 0, resoT: 0 };
-const MUT_FIRE = ['rain', 'splitB', 'fwall'], MUT_ICE = ['pierce', 'iwall', 'armor'], MUT_WIND = ['boom', 'vac', 'chainL'];
+const MUT_FIRE = ['rain', 'splitB', 'fwall'], MUT_ICE = ['pierce', 'iwall', 'armor'], MUT_WIND = ['boom', 'vac', 'gale'];
 const mutN = ids => ids.filter(id => UPG.took[id]).length;
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#upg .cards button.evo{border-color:#ffd86a;box-shadow:0 0 18px #ffd86a99}' }));
 CARDS.push(
@@ -3640,6 +3740,94 @@ CARDS.push(
   { id: 'shield', s: '*', t: '月光護盾', d: '站著不動 2 秒，得到一層擋 40 傷害的護盾', once: true, f: () => MOD.shield = true },
   { id: 'reso', s: '*', lv: 6, t: '水晶共鳴', d: '站在水晶旁邊（12 公尺內）魔力回復加倍', once: true, f: () => MOD.reso = true }
 );
+/* ==STORM-BEGIN== 學姊第四系：電系。特效來自 00GameDevs（@00vchannel，MIT 授權，見 vfx.js 開頭） */
+const STV = { arrows: [], arcs: [], strikes: [], beam: null, dl: null, ready: false, orbs: [] };
+function stAcq(list, mk) { let it = list.find(q => !q.busy); if (!it) { if (list.length >= 14) { it = list[0]; } else { it = { fx: mk() }; scene.add(it.fx.group); list.push(it); } } it.busy = true; it.t = 0; it.life = 9; it.orb = null; it.hitDone = false; it.stopT = 0; it.fx.reset(); it.fx.group.visible = true; it.fx.group.scale.setScalar(1); it.fx.group.position.set(0, 0, 0); it.fx.group.quaternion.identity(); return it; }
+function stInit() { if (STV.ready || !window.VFX) return; STV.ready = true;
+  const mkA = () => VFX.make('electric-magic-arrow-strike', { size: 0.42, speed: 2, density: 0.5 }), mkC = () => VFX.make('arc-ray', { color: '#8cc4ff', size: 0.7, quantity: 3, density: 0.4 }), mkS = () => VFX.make('thunder-strike', { color: '#8fd0ff', size: 1, density: 0.5 });
+  for (let i = 0; i < 6; i++) { const a = { fx: mkA() }, c = { fx: mkC() }, s = { fx: mkS() }; for (const [l, q] of [[STV.arrows, a], [STV.arcs, c], [STV.strikes, s]]) { scene.add(q.fx.group); q.fx.group.visible = false; l.push(q); } }
+  STV.beam = { fx: VFX.make('continuous-beam', { color: '#9fdcff', size: 1.6, density: 0.6 }) }; scene.add(STV.beam.fx.group); STV.beam.fx.group.visible = false;
+  STV.dl = { fx: VFX.make('dark-lightning', { size: 2, speed: 1.4, theme: 'cyan', quality: 'medium' }) }; scene.add(STV.dl.fx.group); STV.dl.fx.group.visible = false;
+  try { /* 先把著色器編好，第一次放招才不會卡一下 */ const all = [...STV.arrows, ...STV.arcs, ...STV.strikes, STV.beam, STV.dl], p = new V3(); camera.getWorldPosition(p); const d = new V3(); camera.getWorldDirection(d); for (const q of all) { q.fx.group.visible = true; q.fx.group.position.copy(p).addScaledVector(d, 6); }
+    renderer.compile(scene, camera); for (const q of all) { q.fx.group.visible = false; q.fx.group.position.set(0, -500, 0); } } catch (e) { } }
+function stArc(a, b, life, q) { const it = stAcq(STV.arcs, () => VFX.make('arc-ray', { color: '#8cc4ff', size: 0.7, quantity: 3, density: 0.4 })); it.fx.setOptions({ quantity: q || 3, size: 0.7 }); it.fx.setEndpoints(a.clone(), b.clone()); it.life = life || 0.28; return it; }
+function stStrike(pt, sc, col) { const it = stAcq(STV.strikes, () => VFX.make('thunder-strike', { color: '#8fd0ff' })); it.fx.setOptions({ color: col || '#8fd0ff' }); it.fx.group.position.copy(pt); it.fx.group.scale.setScalar(sc || 2.4); it.life = 3; return it; }
+function stC(b) { return new V3(b.pos.x, (typeof botAlt === 'function' ? botAlt(b) : b.pos.y) + 1, b.pos.z); }
+function stNear(p, r, skip) { let best = null, bd = r; for (const b of bots) { if (!b.on || b.dead || (skip && skip.has(b))) continue; const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (d < bd && Math.abs(b.pos.y + 1 - p.y) < 6) { bd = d; best = b; } } return best; }
+sfx.stZap = (v) => { if (!ac) return; const t = ac.currentTime; v = v || 1; noise(t, 0.09, 0.22 * v, 7000, 2000, 'highpass'); tone(t, 0.07, 0.1 * v, 2400, 600, 'sawtooth'); };
+sfx.stBolt = (v) => { if (!ac) return; const t = ac.currentTime; v = v || 1; noise(t, 0.05, 0.5 * v, 9000, 3000, 'highpass'); tone(t, 0.6, 0.45 * v, 120, 30, 'sine'); noise(t + 0.03, 0.9, 0.35 * v, 1500, 80); };
+/* 感電：一直被電會累積，滿了麻痺；頭目只會頓一下；麻痺完 2.5 秒內不會再被麻痺 */
+function stShock(b, amt) { if (!b || b.dead || !b.on) return; if (b.shkT > 0) { if (MOD.stMag && !(b.magCd > time)) stMag(b); return; } if (b.shkImm > time) return; b.shk = (b.shk || 0) + amt * MOD.stK;
+  if (b.shk >= 100) { b.shk = 0; const big = (b.K.mob && (b.K.mob.boss || b.K.mob.heavy)) || (b.kk && (b.kk[0] === 'kbrute' || b.kk[0] === 'kboss')); b.shkT = big ? 0.35 : 1.3 + MOD.stOver; b.stunT = Math.max(b.stunT || 0, b.shkT); b.shkImm = time + b.shkT + 2.5; pop(big ? '電到頓了一下' : '麻痺了！', 'ammo'); const c = stC(b); fxSphere(c, 16, 4, 0.35, 0.15, 0.02, FC.white, FC.yel, true, 0, 2); sfxAt(c, () => sfx.stZap(1)); } }
+function stMag(b) { b.magCd = time + 0.9; const c = stC(b); fxSphere(c, 22, 6, 0.3, 0.2, 0.02, FC.yel, FC.cyan, true, 0, 2); arRing(c, new V3(0, 1, 0), 3.4, '#fff3a0'); sfxAt(c, () => sfx.stZap(1.3));
+  for (const o of bots) { if (o === b || !o.on || o.dead) continue; const d = Math.hypot(o.pos.x - c.x, o.pos.z - c.z); if (d < 3.2) { aoeHit(o, stC(o), 30, '磁暴', null, 0); stShock(o, 35); } } }
+/* 左鍵：金刃雷矢。打中再跳電 */
+function stOrbFx(ob) { if (!STV.ready) return; const it = stAcq(STV.arrows, () => VFX.make('electric-magic-arrow-strike', { size: 0.42, speed: 2 })); it.fx.update(0.65); it.orb = ob; it.life = 9; ob.stFx = it; }
+function stOrbBoom(o, pt, st) { const it = o.stFx; if (it && !it.hitDone) { it.hitDone = true; try { it.fx.hit(pt.clone()); } catch (e) { } it.life = 1.6; }
+  const b0 = st && st.h && st.h.object.userData.bot; let from = pt.clone(), seen = new Set(b0 ? [b0] : []), n = 1 + (MOD.stCond ? 1 : 0);
+  if (b0) stShock(b0, 40); for (let i = 0; i < n; i++) { const nb = stNear(from, 7, seen); if (!nb) break; seen.add(nb); const c = stC(nb); stArc(from, c, 0.25, 2); aoeHit(nb, c, 38 * MOD.orb, '跳電', null, 0); stShock(nb, 30); from = c; }
+  sfxAt(pt, () => sfx.stZap(1)); }
+/* 右鍵：分岔雷流。瞬間打出去，穿過整排，打到的地方再分岔 */
+function stFork(c) { const cost = Math.round(8 + 14 * c); if (MAGE.mana < cost) return noMana(cost); MAGE.mana -= cost; MAGE.regenT = 1; stats.shots++;
+  const dir = new V3(); camera.getWorldDirection(dir); const o = new V3(); camera.getWorldPosition(o); const from = new V3(); stTip.getWorldPosition(from);
+  mRay.set(o, dir); mRay.far = 34; let len = 34, bossH = null; for (const h of mRay.intersectObjects(shootTargets(), false)) { const u = h.object.userData; if (u.bot || u.civ || u.pug || u.gal || u.bk || u.kind === 'flyer') continue; if (u.boss) { if (!bossOpaque(h)) continue; bossH = h; } len = h.distance; break; }
+  const end = o.clone().addScaledVector(dir, len), rad = 0.8 + 0.7 * c, dmg = (55 + 150 * c) * MOD.arrow, hit = new Set(); let last = end;
+  for (const b of bots) { if (!b.on || b.dead) continue; const p = stC(b), bx = p.x - o.x, by = p.y - o.y, bz = p.z - o.z, t = Math.max(0, Math.min(len, bx * dir.x + by * dir.y + bz * dir.z)), ex = bx - dir.x * t, ey = by - dir.y * t, ez = bz - dir.z * t; if (ex * ex + ey * ey * 0.4 + ez * ez < rad * rad) { hit.add(b); aoeHit(b, p, dmg, '分岔雷流', null, 0); stShock(b, 45 + 40 * c); fxSphere(p, 10, 4, 0.3, 0.2, 0.02, FC.white, FC.cyan, true, 0, 2); } }
+  if (hit.size) { stats.hits++; let far = null, fd = -1; for (const b of hit) { const d = b.pos.distanceTo(o); if (d > fd) { fd = d; far = b; } } last = stC(far); }
+  if (bossH && BOSS.on) { bossHit('sprite', bossH.point, dmg, bossH.uv); }
+  const it = stArc(from, end, 0.32 + 0.15 * c, 2 + Math.round(5 * c)); it.fx.setOptions({ size: 0.8 + 0.9 * c, quantity: 2 + Math.round(5 * c) });
+  const nf = Math.round(c * 2) + (MOD.stCond ? 2 : 0); for (let i = 0; i < nf; i++) { const nb = stNear(last, 8, hit); if (!nb) break; hit.add(nb); const p = stC(nb); stArc(last, p, 0.3, 2); aoeHit(nb, p, dmg * 0.5, '分岔', null, 0); stShock(nb, 35); }
+  if (MOD.stOrb) STV.orbs.push({ p: last.clone(), t: 0, z: 0, s: (() => { const s = new THREE.Sprite(glowMat('#bfe4ff')); s.scale.setScalar(1.1); s.position.copy(last); scene.add(s); return s; })() });
+  fxSphere(end, 14 + 16 * c, 5 + 4 * c, 0.35, 0.25, 0.02, FC.white, FC.cyan, true, 0, 2); arRing(end, dir.clone().negate(), 1 + 2 * c, '#cfe8ff'); shake = Math.max(shake, 0.2 + 0.4 * c); P_kick(0.6 + c); mFlash(0.15 + 0.25 * c, '#cfe8ff'); sfx.stBolt(0.5 + 0.5 * c); }
+function P_kick(k) { player.kick = Math.max(player.kick, k); }
+/* 大招：暗雷風暴（雷雲落下一記大雷），之後雷雲繼續隨機劈人；進化版最後一道天雷 */
+function stUlt(S, dt) { const T = S.T, M2 = MR * MOD.stCloud; if (!S.dl0) { S.dl0 = true; S.hitT = 1.52 / 1.4; S.bolts = 0; S.nb = 6 + (MOD.stCloud > 1 ? 4 : 0); S.used = new Set(); S.thor = false; if (STV.dl) { const g = STV.dl.fx.group; STV.dl.fx.reset(); g.visible = true; g.position.copy(T.c); g.scale.setScalar(M2 / 4.6); } }
+  if (STV.dl && STV.dl.fx.group.visible) { STV.dl.fx.update(dt); if (STV.dl.fx.finished) STV.dl.fx.group.visible = false; }
+  if (!S.imp && S.t >= S.hitT) { S.imp = true; shake = Math.max(shake, 1.2); mFlash(0.7, '#d8f0ff'); sfx.stBolt(1.6); sfx.mboom(0.9, true);
+    if (T.boss) { if (BOSS.on) bossHit('sprite', T.c, 260 * MOD.ult, T.uv); } else for (const b of bots) { if (!b.on || b.dead) continue; const d = Math.hypot(b.pos.x - T.c.x, b.pos.z - T.c.z); if (d < M2) { aoeHit(b, stC(b), (150 - 70 * d / M2) * MOD.ult, '暗雷風暴', null, 0); stShock(b, 120); } } }
+  const span = S.dur - 0.9 - (S.hitT + 0.3);
+  while (S.imp && S.bolts < S.nb && S.t >= S.hitT + 0.3 + span * S.bolts / S.nb) { let pt; const b = T.boss ? null : (() => { let best = null, bd = 1e9; for (const o of bots) { if (!o.on || o.dead || S.used.has(o)) continue; const d = Math.hypot(o.pos.x - T.c.x, o.pos.z - T.c.z); if (d < M2 && d + R() * 4 < bd) { bd = d + R() * 4; best = o; } } return best; })();
+    if (b) { S.used.add(b); pt = new V3(b.pos.x, heightAt(b.pos.x, b.pos.z), b.pos.z); } else { const a = R() * PI * 2, r = M2 * Math.sqrt(R()) * 0.9; pt = new V3(T.c.x + Math.cos(a) * r, 0, T.c.z + Math.sin(a) * r); pt.y = heightAt(pt.x, pt.z); if (T.boss) pt = T.c.clone().add(new V3(rs() * 3, 0, rs() * 3)); }
+    stStrike(pt, 2.4); S.bolts++; const P0 = pt; setTimeout(() => { if (!M_alive()) return; if (T.boss) { if (BOSS.on) bossHit('sprite', T.c, 60 * MOD.ult, T.uv); } else for (const o of bots) { if (!o.on || o.dead) continue; const d = Math.hypot(o.pos.x - P0.x, o.pos.z - P0.z); if (d < 2.8) { aoeHit(o, stC(o), 75 * MOD.ult, '落雷', null, 0); stShock(o, 60); } } shake = Math.max(shake, 0.45); sfxAt(P0, () => sfx.stBolt(0.9)); }, 110); }
+  if (MOD.thor && !S.thor && S.t >= S.dur - 0.75) { S.thor = true; let best = null, hp = -1; if (!T.boss) for (const o of bots) { if (!o.on || o.dead) continue; if (Math.hypot(o.pos.x - T.c.x, o.pos.z - T.c.z) < M2 && o.hp > hp) { hp = o.hp; best = o; } }
+    const pt = best ? new V3(best.pos.x, heightAt(best.pos.x, best.pos.z), best.pos.z) : T.c.clone(); stStrike(pt, 5.5, '#fff1a8'); setTimeout(() => { if (!M_alive()) return; shake = Math.max(shake, 1.4); mFlash(0.9, '#fff6d0'); sfx.stBolt(2); sfx.mboom(1, true); pop('雷神降臨！', 'ten');
+      if (T.boss) { if (BOSS.on) bossHit('sprite', T.c, 400 * MOD.ult, T.uv); } else for (const o of bots) { if (!o.on || o.dead) continue; const d = Math.hypot(o.pos.x - pt.x, o.pos.z - pt.z); if (d < 5) aoeHit(o, stC(o), 340 * MOD.ult * (1 - d / 8), '雷神降臨', null, 0); if (Math.hypot(o.pos.x - T.c.x, o.pos.z - T.c.z) < M2) { o.shkImm = 0; stShock(o, 200); } } arRing(pt, new V3(0, 1, 0), 12, '#fff3a0'); }, 130); } }
+function M_alive() { return playing && mageOn(); }
+/* Q：光束砲的電系版，外面纏一條繞絲光束，終點會自己跳電到旁邊的敵人 */
+function stBeamUpdate(dt) { const q = MAGE.q, B = STV.beam; if (!B) return; const on = SCHOOL === 'storm' && q && q.st === 'fire';
+  if (on) { const from = new V3(); stTip.getWorldPosition(from); if (!B.on) { B.on = true; B.fx.reset(); B.fx.group.visible = true; B.fx.group.position.set(0, 0, 0); B.jt = 0; } B.fx.setEndpoints(from, q.end.clone());
+    B.jt -= dt; if (B.jt <= 0) { B.jt = 0.3; let a = q.end.clone(); const seen = new Set(); for (let i = 0; i < 2 + (MOD.stCond ? 1 : 0); i++) { const nb = stNear(a, 6.5, seen); if (!nb) break; seen.add(nb); const c = stC(nb); stArc(a, c, 0.22, 2); aoeHit(nb, c, 22 * MOD.beam, '電流', null, 0); stShock(nb, 25); a = c; } } }
+  else if (B.on) { B.on = false; B.fx.stop(); }
+  if (B.fx.group.visible) { B.fx.update(dt); if (!B.on && B.fx.finished) B.fx.group.visible = false; } }
+/* 每一格：特效更新、麻痺火花、球狀閃電、風系的疾風護身 */
+function stUpdate(dt) { const P = player;
+  if (STV.ready) { for (const l of [STV.arrows, STV.arcs, STV.strikes]) for (const it of l) { if (!it.busy) continue; it.t += dt;
+      if (it.orb) { const o = it.orb; if (MAGE.orbs.includes(o) && !it.hitDone) { if (!o.stuck) { const d = o.v.clone().normalize(); it.fx.group.quaternion.setFromUnitVectors(new V3(1, 0, 0), d); it.fx.group.position.copy(o.m.position).addScaledVector(d, -0.7); } } else if (!it.hitDone) { it.hitDone = true; it.fx.stop(); it.life = 1.5; it.t = 0; } }
+      if (!it.stopT && it.life < 9 && it.t >= it.life && !it.orb) { it.stopT = 1; try { it.fx.stop(); } catch (e) { } }
+      it.fx.update(dt); if (it.fx.finished || it.t > it.life + 3) { it.busy = false; it.orb = null; it.fx.group.visible = false; } }
+    stBeamUpdate(dt); }
+  for (const b of bots) { if (!(b.shkT > 0)) continue; b.shkT -= dt; if (b.dead || !b.on) { b.shkT = 0; continue; } b.stunT = Math.max(b.stunT || 0, 0.05); if (R() < 0.5) { const c = stC(b); fx(c.x + rs() * 0.5, c.y + rs() * 0.9, c.z + rs() * 0.5, rs() * 2, rs() * 2, rs() * 2, 0.15, 0.18, 0.02, FC.white, R() < 0.5 ? FC.yel : FC.cyan, true); }
+    if (b.mat && SCHOOL === 'storm') b.mat.color.set(Math.sin(time * 50) > 0 ? '#fff6a0' : botTint); if (b.shkT <= 0 && b.mat) b.mat.color.set(botTint); }
+  for (let i = STV.orbs.length - 1; i >= 0; i--) { const o = STV.orbs[i]; o.t += dt; o.z -= dt; o.s.scale.setScalar(1 + Math.sin(time * 30) * 0.15); if (o.z <= 0) { o.z = 0.4; const nb = stNear(o.p, 6); if (nb) { const c = stC(nb); stArc(o.p, c, 0.2, 2); aoeHit(nb, c, 24 * MOD.arrow, '球狀閃電', null, 0); stShock(nb, 25); sfxAt(o.p, () => sfx.stZap(0.6)); } }
+    if (o.t > 3 || !mageOn()) { scene.remove(o.s); STV.orbs.splice(i, 1); } }
+  if (SCHOOL === 'wind' && MOD.gale && mageOn() && !P.dead) { MAGE.galeT = (MAGE.galeT || 0) - dt; if (MAGE.galeT <= 0) { let n = 0; for (const b of bots) { if (!b.on || b.dead) continue; const d = Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z); if (d < 3.6 && Math.abs(b.pos.y - P.pos.y) < 3) { n++; aoeHit(b, stC(b), 25, '疾風護身', P.pos, 1.6); } }
+      if (n) { MAGE.galeT = 3; arRing(new V3(P.pos.x, P.pos.y + 0.3, P.pos.z), new V3(0, 1, 0), 4.2, '#c9ffd8'); fxSphere(new V3(P.pos.x, P.pos.y + 0.6, P.pos.z), 24, 7, 0.4, 0.3, 0.05, FC.mint, FC.white, false, 0, 2); sfx.mpop(); } else MAGE.galeT = 0.3; } } }
+function stClear() { for (const l of [STV.arrows, STV.arcs, STV.strikes]) for (const it of l) { it.busy = false; it.orb = null; it.fx.group.visible = false; } if (STV.beam) { STV.beam.on = false; STV.beam.fx.group.visible = false; } if (STV.dl) STV.dl.fx.group.visible = false; for (const o of STV.orbs) scene.remove(o.s); STV.orbs.length = 0; for (const b of bots) { if (b.shkT > 0 && b.mat) b.mat.color.set(botTint); b.shkT = 0; b.shk = 0; } }
+const MUT_STORM = ['chainL', 'stMag', 'stOrb'];
+CARDS.push(
+  { id: 'stCond', s: 'storm', t: '導電體', d: '左鍵多跳 1 隻、右鍵多分岔 2 道、光束多跳 1 隻', once: true, f: () => MOD.stCond = true },
+  { id: 'stOver', s: 'storm', t: '過載', d: '麻痺時間 +0.8 秒', f: () => MOD.stOver += 0.8 },
+  { id: 'stK', s: 'storm', t: '高壓電', d: '感電累積 +50%，更快麻痺', f: () => MOD.stK *= 1.5 },
+  { id: 'stCloud', s: 'storm', t: '雷雲擴散', d: '暗雷風暴範圍 +30%、多劈 4 道落雷', once: true, f: () => MOD.stCloud = 1.3 },
+  { id: 'stMag', s: 'storm', t: '磁暴', d: '打到已經麻痺的敵人，會炸出一圈電，把旁邊的也電麻', once: true, f: () => MOD.stMag = true },
+  { id: 'stOrb', s: 'storm', t: '球狀閃電', d: '右鍵打完，終點留下一顆電球 3 秒，一直電旁邊的敵人', once: true, f: () => MOD.stOrb = true },
+  { id: 'thor', s: 'storm', t: '★ 雷神降臨', d: '進化：暗雷風暴最後一道超粗天雷劈在最硬的那隻身上，範圍內全部麻痺', once: true, evo: true, req: () => mutN(MUT_STORM) >= 2, f: () => MOD.thor = true },
+  { id: 'gale', s: 'wind', t: '疾風護身', d: '敵人靠太近，身邊自動颳一陣風把他們吹開（3 秒一次）', once: true, f: () => MOD.gale = true },
+  { id: 'eye', s: 'wind', t: '★ 颶風之眼', d: '進化：龍捲風再大 40%、多轉 2 秒，結束時把捲上去的敵人重重摔下（傷害 ×2）', once: true, evo: true, req: () => mutN(MUT_WIND) >= 2, f: () => MOD.eye = true });
+{ const c = CARDS.find(c => c.id === 'chainL'); if (c) c.s = 'storm'; const k = CARDS.find(c => c.id === 'sky'); if (k) k.s = 'none'; }
+{ const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); stUpdate(dt); }; const _mc = mageClear; mageClear = function () { _mc(); stClear(); };
+  const _sa = schoolApply; schoolApply = function () { _sa(); if (SCHOOL === 'storm') stInit(); }; }
+/* ==STORM-END== */
 sfx.zap = (v) => { if (!ac) return; const t = ac.currentTime; noise(t, 0.12, 0.26 * (v || 1), 5200, 900, 'highpass'); noise(t + 0.06, 0.16, 0.16 * (v || 1), 3200, 500, 'highpass'); tone(t, 0.1, 0.12 * (v || 1), 1900, 240, 'sawtooth'); tone(t, 0.22, 0.1 * (v || 1), 160, 60, 'square'); }; /* 劈啪一聲：尖的雜音＋往下掉的鋸齒音＋一點低頻 */
 { const d = document.createElement('div'); d.id = 'mmut'; d.style.cssText = 'font:700 13px/1 system-ui,sans-serif;color:#e9dcff;text-shadow:0 1px 3px #000;margin-left:8px;white-space:nowrap'; $('#mbar').appendChild(d); }
 function mutHud() { const s = MUT.shield > 0 ? '🛡 ' + Math.ceil(MUT.shield) : ''; const el = $('#mmut'); if (el && el.textContent !== s) el.textContent = s; }
@@ -3798,6 +3986,7 @@ function schoolHit(b, pw, from) { // pw：這一下有多強（0～2）；from�
   if (SCHOOL === 'fire') { b.burnT = MOD.burnDur; b.burnPw = Math.max(b.burnPw || 0, pw); }
   else if (SCHOOL === 'ice') { if (b.frozenT > 0) return; b.chill = (b.chill || 0) + 34 * pw * MOD.chill; if (b.chill >= 100) { if (freezeBot(b, MOD.frz)) { pop('凍住了！', 'ammo'); fxSphere(new V3(b.pos.x, b.pos.y + 1, b.pos.z), 18, 3, 0.6, 0.25, 0.02, FC.white, FC.cyan, true, 3, 2); } else b.chill = 99; } } /* 剛解凍的 2 秒內凍不住，只會變慢 */
   else if (SCHOOL === 'wind' && from) { const dx = b.pos.x - from.x, dz = b.pos.z - from.z, d = Math.hypot(dx, dz) || 1, k = 7 * pw * MOD.knock; b.kb = new V3(dx / d * k, 0, dz / d * k); b.stunT = Math.max(b.stunT || 0, 0.35); mutChain(b, pw); }
+  else if (SCHOOL === 'storm') { stShock(b, 32 * pw); mutChain(b, pw); }
 }
 function frozenMul(b) { if (SCHOOL !== 'ice' || !b || !(b.frozenT > 0)) return 1; b.shatter = true; return 2; } // 凍住的敵人受到兩倍傷害
 
@@ -3810,7 +3999,7 @@ function schoolUpdate(dt) {
     if (b.burnT > 0) { b.burnT -= dt; b.burnTick = (b.burnTick || 0) - dt; const p = b.pos; if (R() < 0.7) fx(p.x + rs() * 0.35, p.y + 0.4 + R() * 1.3, p.z + rs() * 0.35, rs() * 0.3, 1.6 + R(), rs() * 0.3, 0.45, 0.45, 0.05, FC.yel, FC.red, true);
       if (b.burnTick <= 0 && !b.dead) { b.burnTick = 0.5; damageBot(b, 0, new V3(p.x, p.y + 1, p.z), 9 * MOD.burn * (0.6 + 0.4 * (b.burnPw || 1)), '燒死'); stats.hits--; if (b.dead && MOD.burnBoom) burnBoom(b); } if (b.dead && b.burnT > 0.3) b.burnT = 0.3; }
     frzTick(b, dt); if (b.chill > 0 && !(b.frozenT > 0)) b.chill = Math.max(0, b.chill - 18 * dt);
-    b.slowK = b.frozenT > 0 ? 0 : 1 - Math.min(0.7, (b.chill || 0) / 130);
+    b.slowK = (b.frozenT > 0 ? 0 : 1 - Math.min(0.7, (b.chill || 0) / 130)) * (b.budSlT > 0 ? 0.55 : 1);
     if (b.frozenT > 0) { b.frozenT -= dt; b.stunT = Math.max(b.stunT, 0.05); b.tilt.rotation.z = 0; b.mat.color.set('#8fdcff'); if (R() < 0.15) fx(b.pos.x + rs() * 0.4, b.pos.y + R() * 1.8, b.pos.z + rs() * 0.4, 0, 0.3, 0, 0.8, 0.15, 0.02, FC.white, FC.cyan, true);
       if (b.frozenT <= 0 || b.dead) { b.frozenT = 0; b.mat.color.set(botTint); if (b.dead && b.shatter) shatter(b); } }
     else if (b.chill > 0) b.mat.color.set(new THREE.Color(botTint).lerp(new THREE.Color('#9fdcff'), Math.min(1, b.chill / 100)));
@@ -3832,8 +4021,8 @@ var TOR = { g: null, on: false };
   for (const [rt, rb, h, col, op, sp] of [[4.6, 0.7, 17, '#f4fff8', 0.8, 3.2], [6.2, 1.4, 19, '#7fcf9a', 0.55, -2.2], [7.8, 2.4, 20, '#5e7f6c', 0.4, 1.6]]) { const t = tt.clone(); t.needsUpdate = true; t.repeat.set(2, 2);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 36, 8, true).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ color: col, map: t, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false })); /* 一般混色：大白天也看得到灰綠色的漏斗 */ g.add(m); TOR.layers.push({ m, sp, op }); }
   const base = new THREE.Mesh(new THREE.RingGeometry(1, 5.5, 48).rotateX(-PI / 2), addMat('#c8ffd8', { opacity: 0.4, map: tt })); base.position.y = 0.15; g.add(base); TOR.base = base; }
-function torStart(T) { const g = TOR.g; TOR.on = true; TOR.t = 0; TOR.dur = MOD.torDur; TOR.R = 4.4 * MOD.torR; TOR.W = MR; TOR.c = T.c.clone(); TOR.c0 = T.c.clone(); TOR.wp = null; TOR.wpT = 0; TOR.v = new V3(); TOR.tick = 0; TOR.kick = 0; TOR.boss = T.boss ? T : null; TOR.civ = [];
-  g.visible = true; g.position.copy(T.c); g.scale.setScalar(0.01); sfx.mboom(0.6, true); sfx.torWind(MOD.torDur); shake = Math.max(shake, 0.6); }
+function torStart(T) { const g = TOR.g; TOR.on = true; TOR.t = 0; TOR.dur = MOD.torDur; TOR.R = 7 * MOD.torR * (MOD.eye ? 1.4 : 1); TOR.dur += MOD.eye ? 2 : 0; TOR.K = TOR.R / 4.4; /* 龍捲風放大：原本 4.4 公尺太小 */ TOR.W = MR; TOR.c = T.c.clone(); TOR.c0 = T.c.clone(); TOR.wp = null; TOR.wpT = 0; TOR.v = new V3(); TOR.tick = 0; TOR.kick = 0; TOR.boss = T.boss ? T : null; TOR.civ = [];
+  g.visible = true; g.position.copy(T.c); g.scale.setScalar(0.01); if (window.VFX && !TOR.vx) { try { TOR.vx = VFX.make('wind-vortex', { size: 2, density: 1, color: '#c8f2e2' }); scene.add(TOR.vx.group); } catch (e) { TOR.vx = null; } } if (TOR.vx) { TOR.vx.reset(); TOR.vx.group.visible = true; } /* 捲葉風旋：00GameDevs 的特效 */ sfx.mboom(0.6, true); sfx.torWind(MOD.torDur); shake = Math.max(shake, 0.6); }
 sfx.torWind = d => { if (!ac) return; const t = ac.currentTime; noise(t, d + 0.5, 0.4, 500, 900, 'bandpass'); noise(t, d + 0.5, 0.22, 180, 260); tone(t, d + 0.5, 0.08, 70, 95, 'sawtooth'); };
 function torFree(b, fling) { const T = b.tor; if (!T) return; b.tor = null; if (b.dead) { b.pos.y += T.h; b.torLift = 0; const tx = -Math.sin(T.a), tz = Math.cos(T.a); b.fv.set(tx * 11 + Math.cos(T.a) * 7, 4 + R() * 4, tz * 11 + Math.sin(T.a) * 7); b.fspin *= 2; } } /* 被捲著的敵人掛掉：從半空中甩出去 */
 function torUpdate(dt) {
@@ -3844,12 +4033,12 @@ function torUpdate(dt) {
       const ox = wx - TOR.c0.x, oz = wz - TOR.c0.z, od = Math.hypot(ox, oz); if (od > TOR.W) { wx = TOR.c0.x + ox / od * TOR.W; wz = TOR.c0.z + oz / od * TOR.W; } TOR.wp = new V3(wx, 0, wz); TOR.wpT = 1.4 + R() * 0.8; }
     const dx = TOR.wp.x - c.x, dz = TOR.wp.z - c.z, dl = Math.hypot(dx, dz) || 1, sp = 9; TOR.v.x += (dx / dl * sp - TOR.v.x) * Math.min(1, dt * 3); TOR.v.z += (dz / dl * sp - TOR.v.z) * Math.min(1, dt * 3);
     c.x += (TOR.v.x - dz / dl * Math.sin(t * 3.1) * 3) * dt; c.z += (TOR.v.z + dx / dl * Math.sin(t * 3.1) * 3) * dt; c.y = heightAt(c.x, c.z); }
-  g.position.copy(c); g.scale.set(Math.max(0.01, k) * MOD.torR, 0.3 + 0.7 * k, Math.max(0.01, k) * MOD.torR); g.rotation.z = -TOR.v.x * 0.022 + Math.sin(t * 2.3) * 0.05; g.rotation.x = TOR.v.z * 0.022 + Math.cos(t * 1.9) * 0.05; /* 漏斗往前進的方向傾斜、左右晃 */
-  TOR.layers.forEach((l, i) => { l.m.rotation.y += dt * l.sp * 2.4; l.m.material.map.offset.y += dt * (0.6 + i * 0.3); l.m.material.opacity = l.op * k; }); TOR.base.rotation.y -= dt * 5; TOR.base.material.opacity = 0.45 * k;
-  for (let i = 0; i < 6; i++) { const a = R() * PI * 2, h = R() * 16, r = (0.8 + h * 0.4) * MOD.torR; fx(c.x + Math.cos(a) * r, c.y + h, c.z + Math.sin(a) * r, -Math.sin(a) * 9, 3, Math.cos(a) * 9, 0.5, 0.5 + h * 0.06, 0.1, i % 2 ? FC.dust : FC.mint, FC.smoke, false, 0.5); } /* 捲起來的塵土 */
+  g.position.copy(c); g.scale.set(Math.max(0.01, k) * TOR.K, (0.3 + 0.7 * k) * Math.sqrt(TOR.K), Math.max(0.01, k) * TOR.K); g.rotation.z = -TOR.v.x * 0.022 + Math.sin(t * 2.3) * 0.05; g.rotation.x = TOR.v.z * 0.022 + Math.cos(t * 1.9) * 0.05; /* 漏斗往前進的方向傾斜、左右晃 */
+  TOR.layers.forEach((l, i) => { l.m.rotation.y += dt * l.sp * 2.4; l.m.material.map.offset.y += dt * (0.6 + i * 0.3); l.m.material.opacity = l.op * k * (TOR.vx ? 0.45 : 1); }); if (TOR.vx) { const v = TOR.vx.group, s0 = TOR.R / 1.6 * Math.max(0.05, k); v.position.copy(c); v.scale.set(s0, s0 * 2.2, s0); v.rotation.y -= dt * 1.5; TOR.vx.update(dt); } TOR.base.rotation.y -= dt * 5; TOR.base.material.opacity = 0.45 * k;
+  for (let i = 0; i < 6; i++) { const a = R() * PI * 2, h = R() * 16, r = (0.8 + h * 0.4) * TOR.K; fx(c.x + Math.cos(a) * r, c.y + h, c.z + Math.sin(a) * r, -Math.sin(a) * 9, 3, Math.cos(a) * 9, 0.5, 0.5 + h * 0.06, 0.1, i % 2 ? FC.dust : FC.mint, FC.smoke, false, 0.5); } /* 捲起來的塵土 */
   shake = Math.max(shake, 0.12 + 0.3 * Math.max(0, 1 - Math.hypot(player.pos.x - c.x, player.pos.z - c.z) / 30));
   TOR.tick -= dt; const tick = TOR.tick <= 0; if (tick) TOR.tick = 0.3; if (MOD.sky && !TOR.boss) mutSky(dt, c);
-  const orbit = (T) => { T.a += T.sp * dt; T.h += (T.hT - T.h) * Math.min(1, dt * 1.7); T.r += ((0.9 + 0.26 * T.h) * MOD.torR - T.r) * Math.min(1, dt * 3.5); return [c.x + Math.cos(T.a) * T.r, c.z + Math.sin(T.a) * T.r]; }; /* 被捲住的東西：繞著漏斗轉、越轉越高 */
+  const orbit = (T) => { T.a += T.sp * dt; T.h += (T.hT - T.h) * Math.min(1, dt * 1.7); T.r += ((0.9 + 0.26 * T.h) * TOR.K - T.r) * Math.min(1, dt * 3.5); return [c.x + Math.cos(T.a) * T.r, c.z + Math.sin(T.a) * T.r]; }; /* 被捲住的東西：繞著漏斗轉、越轉越高 */
   const grab = (px, pz) => { const d = Math.hypot(px - c.x, pz - c.z); return d < R0 ? { a: Math.atan2(pz - c.z, px - c.x), r: d, h: 0, hT: 2.5 + R() * 6, sp: 3.6 + R() * 2.4, ph: R() * 6 } : null; };
   if (TOR.boss) { if (tick && BOSS.on) { bossHit('sprite', TOR.boss.c, 90 * MOD.ult, TOR.boss.uv); stats.hits--; } }
   else { for (const b of bots) { if (!b.on) continue; if (!b.tor && !b.dead) { const T = grab(b.pos.x, b.pos.z); if (T) { b.tor = T; pop('捲上去了！', 'ammo'); } } const T = b.tor; if (!T) continue; if (b.dead) { torFree(b); continue; }
@@ -3860,12 +4049,12 @@ function torUpdate(dt) {
       if (tick) for (const d of pugs) if (d.pos && Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R0) pugHit(d, new V3(d.pos.x, 0.4, d.pos.z)); } }
   TOR.kick -= dt; if (TOR.kick <= 0) { TOR.kick = 0.35; mKickProps(c, R0 * 0.9); }
   for (const m of flyers) { if (!m.parent || !m.parent.visible) continue; const dx = m.position.x - c.x, dz = m.position.z - c.z, d = Math.hypot(dx, dz) || 0.01; if (d > R0 * 1.4) continue; const f = m.userData.fly; f.rest = false; f.v.x += (-dz / d * 30 - dx / d * 16) * dt + TOR.v.x * dt * 2; f.v.z += (dx / d * 30 - dz / d * 16) * dt + TOR.v.z * dt * 2; f.v.y = Math.max(f.v.y, m.position.y < 8 ? 8 : 1.5); } /* 桌椅、桶子一起捲上天轉 */
-  if (TOR.t >= TOR.dur) { TOR.on = false; g.visible = false; /* 結束：全部甩出去 */
-    for (const b of bots) { const T = b.tor; if (!T) continue; b.tor = null; if (!b.on || b.dead) continue; aoeHit(b, new V3(b.pos.x, b.pos.y + 1 + T.h, b.pos.z), 110 * MOD.ult, '龍捲風', null, 0); if (b.dead) { b.pos.y += T.h; b.torLift = 0; b.fv.set(Math.cos(T.a) * 16, 6 + R() * 5, Math.sin(T.a) * 16); b.fspin *= 2; } }
+  if (TOR.t >= TOR.dur) { TOR.on = false; g.visible = false; if (TOR.vx) TOR.vx.group.visible = false; /* 結束：全部甩出去 */
+    for (const b of bots) { const T = b.tor; if (!T) continue; b.tor = null; if (!b.on || b.dead) continue; aoeHit(b, new V3(b.pos.x, b.pos.y + 1 + T.h, b.pos.z), 110 * MOD.ult * (MOD.eye ? 2 : 1), '龍捲風', null, 0); if (b.dead) { b.pos.y += T.h; b.torLift = 0; b.fv.set(Math.cos(T.a) * 16, 6 + R() * 5, Math.sin(T.a) * 16); b.fspin *= 2; } }
     for (const cv of TOR.civ) { if (cv.state !== 'tor') continue; const T = cv.tor; cv.tor = null; cv.state = 'fly'; cv.fv = new V3(Math.cos(T.a) * 9, 4, Math.sin(T.a) * 9); cv.fs = 8; } TOR.civ.length = 0;
     fxSphere(c.clone().setY(c.y + 2), 50, 14, 0.8, 0.5, 0.05, FC.mint, FC.dust, false, 2, 1.2); sfx.mboom(0.7, false); shake = Math.max(shake, 0.8); for (const m of flyers) { if (!m.parent || Math.hypot(m.position.x - c.x, m.position.z - c.z) > R0 * 1.6) continue; const f = m.userData.fly, dx = m.position.x - c.x, dz = m.position.z - c.z, d = Math.hypot(dx, dz) || 1; f.v.set(dx / d * 18, 6, dz / d * 18); } }
 }
-function torClear() { if (!TOR) return; TOR.on = false; if (TOR.g) TOR.g.visible = false; for (const b of bots) { b.tor = null; b.torLift = 0; } if (TOR.civ) { for (const cv of TOR.civ) if (cv.state === 'tor') { cv.state = 'fly'; cv.fv = new V3(0, 0, 0); cv.fs = 0; cv.tor = null; } TOR.civ.length = 0; } iceClear(); }
+function torClear() { if (!TOR) return; TOR.on = false; if (TOR.g) TOR.g.visible = false; if (TOR.vx) TOR.vx.group.visible = false; for (const b of bots) { b.tor = null; b.torLift = 0; } if (TOR.civ) { for (const cv of TOR.civ) if (cv.state === 'tor') { cv.state = 'fly'; cv.fv = new V3(0, 0, 0); cv.fs = 0; cv.tor = null; } TOR.civ.length = 0; } iceClear(); }
 
 /* ---- 冰系大招：暴風雪（整片下大雪，冰柱一根根從地上刺出來，最後中間一大叢；被刺到直接凍住）---- */
 const ICE = { spikes: [] }; MAGE.ice = ICE; MAGE.civs = civs;
