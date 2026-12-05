@@ -4967,7 +4967,8 @@ function dsAt(root, p) { let o = root; for (const i of p) { o = o && o.children[
 function dsGun2() { if (DS.p2) return DS.p2; const path = dsPath(pMuzzle, pistol), g = pistol.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); camera.add(g);
   DS.p2 = g; DS.m2 = dsAt(g, path); if (DS.m2) for (const c of [...DS.m2.children]) if (c.isGroup) DS.m2.remove(c); DS.f2 = flash.clone(true); DS.f2.position.copy(flash.position); DS.f2.visible = false; if (DS.m2) DS.m2.add(DS.f2); g.visible = false; return g; }
 function dsGun2Sync(dt) { const g = DS.p2; if (!g) return; const on = dsOn() && pistol.visible && !player.dead && !(DS.roll); g.visible = on; if (!on) return;
-  g.position.set(-pistol.position.x, pistol.position.y, pistol.position.z + DS.k2 * 0.04); g.rotation.set(pistol.rotation.x + DS.k2 * 0.25, -pistol.rotation.y, -pistol.rotation.z); g.scale.copy(pistol.scale); DS.k2 = Math.max(0, DS.k2 - dt * 10);
+  DS.rl = (DS.rl || 0) + ((player.reload > 0 ? 1 : 0) - (DS.rl || 0)) * Math.min(1, dt * 12); /* 換彈匣時左手那把放低、往外收，才不會跟右手卡在一起 */
+  g.position.set(-Math.abs(pistol.position.x) - 0.05 - DS.rl * 0.06, pistol.position.y - DS.rl * 0.16, pistol.position.z + DS.k2 * 0.04 + DS.rl * 0.04); g.rotation.set(pistol.rotation.x + DS.k2 * 0.25 - DS.rl * 0.5, -pistol.rotation.y - DS.rl * 0.3, -pistol.rotation.z + DS.rl * 0.4); g.scale.copy(pistol.scale); DS.k2 = Math.max(0, DS.k2 - dt * 10);
   if (DS.f2) { DS.f2.visible = DS.f2T > 0; DS.f2T -= dt; } }
 /* 左手開槍：把手槍暫時移到左邊借原本的開槍流程，打完再放回去 */
 function dsLeft(fn) { const x = pistol.position.x, ry = pistol.rotation.y, k = player.kick; pistol.position.x = -x; pistol.rotation.y = -ry; pistol.updateMatrixWorld(true); try { return fn(); } finally { pistol.position.x = x; pistol.rotation.y = ry; pistol.updateMatrixWorld(true); player.kick = k; flash.visible = false; DS.k2 = 1; DS.f2T = 0.05; if (DS.f2) { DS.f2.rotation.z = R() * PI; DS.f2.scale.setScalar(0.9 + R() * 0.5); } } }
@@ -5059,11 +5060,11 @@ CARDS.push(
 { const _uk = upgKey; upgKey = function () { return dsOn() ? 'ds' : _uk(); };
   const _ps = playerShoot; playerShoot = function () { if (!dsOn() || weapon !== 1 || DS.roll) return _ps(); const left = DS.side = !DS.side;
     DS.inShot = true; const r = left && DS.p2 ? dsLeft(_ps) : _ps(); DS.inShot = false; if (DS.ultT > 0) player.ammo = WEAP[1].mag;
-    player.cd *= 0.55 * (MOD.dsRate || 1) * (DS.buffT > 0 ? 0.67 : 1) * (DS.ultT > 0 ? 0.5 : 1); return r; };
+    player.cd *= 0.78 * (MOD.dsRate || 1) * (DS.buffT > 0 ? 0.67 : 1) * (DS.ultT > 0 ? 0.5 : 1); return r; };
   const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (!dsOn() || !b || b.dead) return _db(b, sc, point, dmg, tag, uv);
     if (DS.inShot && sc === 10) dmg *= MOD.dsHead || 1; if (DS.inShot && MOD.dsBoom && ++DS.nShot % 6 === 0) { const p = point.clone(); XT.push({ t: 0.01, fn: () => { for (const o of bots) { if (!dsNear(o)) continue; const [c] = samC(o); if (c.distanceTo(p) < 2.8) aoeHit(o, c, 40, '爆裂彈', null, 0); } fxSphere(p, 16, 4, 0.3, 0.4, 0.05, FC.yel, FC.red, true, 0, 1); sfxAt(p, () => sfx.boom && sfx.boom()); } }); }
     const r = _db(b, sc, point, dmg, tag, uv);
-    if (DS.ultT <= 0 && time > DS.noGain && tag !== '燃燒彈' && tag !== '跳彈' && tag !== '爆裂彈' && tag !== '封鎖線') DS.ult = Math.min(100, DS.ult + Math.min(dmg, 100) * 0.02 * (MOD.dsUlt || 1));
+    if (DS.ultT <= 0 && time > DS.noGain && tag !== '燃燒彈' && tag !== '跳彈' && tag !== '爆裂彈' && tag !== '封鎖線') DS.ult = Math.min(100, DS.ult + Math.min(dmg, 100) * 0.034 * (MOD.dsUlt || 1)); /* 單發比較低，所以每點傷害給的能量比刑事鴿多 */
     if (DS.inShot) { if (MOD.dsFire && !b.dead) b.dsBurn = { t: 3, k: 0.5 }; if (MOD.dsRico || DS.ultT > 0) { let best = null, bd = 7; for (const o of bots) { if (o === b || !dsNear(o)) continue; const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; best = o; } } if (best) { const [c] = samC(best); tracer(point.clone(), c, 0.05); DS.inShot = false; _db(best, 5, c, dmg * 0.6, '跳彈'); DS.inShot = true; } } }
     return r; };
   const _tm = tpMobUpdate; tpMobUpdate = function (dt) { return _tm(dt * dsSlowK()); }; /* 子彈時間：怪物變慢動作 */
@@ -5084,6 +5085,42 @@ CARDS.push(
   try { if (localStorage.getItem('bf-char') === 'ds') { CHAR = 'ds'; applyChar(); } } catch (e) { } }
 window.__ds = { DS, ult: () => dsUlt(), roll: () => dsRoll(), tape: () => dsTape(), fan: () => dsFanStart(), ray: () => { const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const rc = new THREE.Raycaster(o, d, 0, 60); return [o.y.toFixed(2), d.y.toFixed(3), rc.intersectObjects(shootTargets(), false).slice(0, 4).map(h => (h.object.userData.bot ? 'BOT' : h.object.name || h.object.type) + '@' + h.distance.toFixed(1)).join(' ')]; } }; /* 測試用 */
 /* ==DS-END== */
+/* ==MENU-BEGIN== 選單改成三步：點一下進入 → 選關卡 → 選角色（這關不能選角色就直接開始）。
+   暫停、考完回到選單時，直接停在「選角色／繼續」那一步，可以按「← 換關卡」回去。 */
+const MENU_CHR = [0, 1, 6, 7], MENU_OPT = [4], MENU_MP = { 1: '夜市對戰', 6: '月神殿合作' }, MENU_MPURL = 'https://jackywu945.github.io/paper-shooter/coop/';
+function menuLvName(n) { const b = document.querySelector('.lv button[data-l="' + n + '"]'); return b ? b.querySelector('b').textContent : ''; }
+function menuStage(n) { document.body.classList.toggle('ms2', n === 2); document.body.classList.toggle('ms3', n === 3); if (n === 3) menuS3(); }
+function menuS3() { const chr = MENU_CHR.includes(LEVEL) && !MOB.on; document.body.classList.toggle('ms3nochr', !chr);
+  const sel = $('#msel'); if (sel) sel.innerHTML = '關卡：<b>' + menuLvName(LEVEL) + '</b>' + (chr ? '　選一個角色出發' : '');
+  const mp = $('#mmp'); if (mp) { const m = MENU_MP[LEVEL]; mp.hidden = !m || !!window.__coopSite; if (m) mp.innerHTML = '👥 找朋友一起玩<small>' + m + '・多人連線版</small>'; } }
+function menuPick(n) { if (playing || window.__coopSite) return; const direct = !MENU_CHR.includes(n) && !MENU_OPT.includes(n);
+  if (direct && sceneReady() && !$('#go').disabled) { menuStage(3); $('#go').click(); return; } /* 這關只有刑事鴿：直接開始（要在這次點擊裡開，滑鼠才鎖得住） */
+  menuStage(3); }
+{ const st = document.createElement('style'); st.textContent =
+    'body.ms2 #menu .chr,body.ms2 #menu .sch,body.ms2 #menu .phorow,body.ms2 #go,body.ms2 #mback,body.ms2 #mmp,body.ms2 #msel,body.ms2 #ms{display:none!important}' +
+    'body.ms3 #menu .lvt,body.ms3 #menu .lv,body.ms3 #mlvtip{display:none!important}body.ms3.ms3nochr #menu .chr,body.ms3.ms3nochr #menu .sch{display:none!important}' +
+    '#menu .mpgo{display:none!important}' +
+    'body.ms3 #bQ,body.ms3 #bAud{display:none!important}' +
+    'body.ms2 #menu .lv{display:grid;grid-template-columns:repeat(4,minmax(0,172px));gap:14px;max-width:none}body.ms2 #menu .lv button{width:auto}body.ms2 #menu .lvt{font-size:22px;margin-top:10px}' +
+    'body.ms2 #menu .mm{order:9;margin-top:16px}body.ms2 #menu .mm button{font-size:14px;padding:6px 14px;min-height:0}' +
+    '.lv button{position:relative}.lv button .mptag{position:absolute;top:10px;right:10px;padding:2px 8px;border-radius:999px;background:#3be07f;color:#06210f;font:900 12px "Noto Sans TC",sans-serif;box-shadow:0 2px 0 #0c6b39}' +
+    '#msel{margin:6px 0 4px;font-size:18px;color:#f7efdc;text-shadow:0 2px 0 #1a1d30}#msel b{color:#ffd84a;font-size:24px}' +
+    '#mback{order:-1}#mmp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 18px;border-radius:14px;background:#3be07f;color:#06210f;font-weight:900;font-size:18px;text-decoration:none;border:3px solid #1a1d30;box-shadow:0 5px 0 #1a1d30}#mmp small{font-size:12px;font-weight:700}#mmp[hidden]{display:none!important}' +
+    '#mlvtip{margin:2px 0 6px;font-size:14px;color:#f7efdccc}';
+  document.head.appendChild(st);
+  const mm = $('#menu .mm'), go = $('#go'); const back = document.createElement('button'); back.type = 'button'; back.className = 'ghost'; back.id = 'mback'; back.textContent = '← 換關卡'; back.onclick = () => { sfx.click(); menuStage(2); }; mm.insertBefore(back, go);
+  const mp = document.createElement('a'); mp.id = 'mmp'; mp.href = MENU_MPURL; mp.target = '_blank'; mp.rel = 'noopener'; mp.hidden = true; go.after(mp);
+  const sel = document.createElement('div'); sel.id = 'msel'; mm.before(sel);
+  const tip = document.createElement('div'); tip.id = 'mlvtip'; tip.textContent = '有 👥 的關卡可以找朋友一起玩（點進去會有多人連線的入口）'; $('#menu .lv').after(tip);
+  for (const k in MENU_MP) { const b = document.querySelector('.lv button[data-l="' + k + '"]'); if (b) { const t = document.createElement('span'); t.className = 'mptag'; t.textContent = '👥 可多人'; b.appendChild(t); } }
+  document.querySelectorAll('.lv button').forEach(b => b.addEventListener('click', () => menuPick(+b.dataset.l)));
+  const lvt = $('#menu .lvt'); if (lvt && lvt.firstChild && lvt.firstChild.nodeType === 3) lvt.firstChild.textContent = '選擇關卡 ';
+  menuStage(2);
+  /* 選單再打開（暫停、考完、死掉回選單）：停在「繼續／選角色」那一步 */
+  new MutationObserver(() => { if (!$('#menu').hidden && !window.__coopSite && (stats.shots || stats.kills || stats.deaths || go.textContent !== '開始遊戲')) menuStage(3); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
+  const _sl = setLevel; setLevel = function (n) { const r = _sl.apply(this, arguments); if (document.body.classList.contains('ms3')) menuS3(); return r; }; }
+/* ==MENU-END== */
+
 
 
 
@@ -8085,8 +8122,7 @@ function coopSetMode(m) {
   _rd(); if (!$('#pvproom') || !PVP.on) return;
   let mb = $('#pvprMode'); if (!mb) { mb = document.createElement('div'); mb.id = 'pvprMode'; mb.className = 'pvrow'; mb.style.cssText = 'margin:2px 0 10px'; $('#pvprS').after(mb); }
   const co = PVP.mode === 'coop';
-  mb.innerHTML = '<span style="font-size:14px;opacity:.8">模式：</span>' + [['vs', '🏮 夜市對戰', '分兩隊互打，最多 3v3'], ['coop', '🌙 月神殿合作', '大家一隊守水晶，最多 4 人']].map(([k, t, d]) => `<button type="button" data-m="${k}" class="${PVP.mode === k ? '' : 'pvbsub'}" ${PVP.host ? '' : 'disabled'} title="${d}">${t}</button>`).join('') + (PVP.host ? '' : '<span style="font-size:13px;opacity:.7">（房主決定）</span>');
-  mb.querySelectorAll('button').forEach(b => b.onclick = () => coopSetMode(b.dataset.m)); { const n = Object.keys(PVP.pl).length, cb = mb.querySelector('[data-m="coop"]'); if (cb && PVP.mode !== 'coop' && n > 4) { cb.disabled = true; cb.title = '房間超過 4 人，不能換月神殿'; cb.style.opacity = '.45'; } }
+  mb.innerHTML = '<span style="font-size:15px">模式：<b style="color:#ffd84a">' + (co ? '🌙 月神殿合作（大家一隊守水晶，最多 4 人）' : '🏮 夜市對戰（分兩隊互打，最多 3v3）') + '</b></span><span style="font-size:13px;opacity:.7;margin-left:8px">想玩別的模式：離開房間、重新開房</span>'; /* 一間房只玩一種模式 */
   const prim = $('#pvprPrim'); prim.style.display = co ? 'none' : ''; if (prim.previousElementSibling) prim.previousElementSibling.style.display = co ? 'none' : '';
   const chl = $('#pvprChars').previousElementSibling; if (chl) chl.textContent = co ? '選角色（可以重複）' : '選角色（同一隊不能重複，被隊友選走的會變灰）';
   let sc = $('#pvprSch'); if (!sc) { sc = document.createElement('div'); sc.id = 'pvprSch'; sc.className = 'pvrow'; sc.style.cssText = 'margin:0 0 8px;font-size:14px'; $('#pvprChars').after(sc); }
@@ -8415,6 +8451,21 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
   for (const a of document.querySelectorAll('.mpgo')) a.remove(); /* 已經在多人版：拿掉標題的多人連線入口 */
   for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; d.title = '版本 2026-12-06'; { const v = document.createElement('span'); v.textContent = ' 12/06'; v.style.cssText = 'opacity:.6;font-size:.75em;margin-left:.3em'; d.appendChild(v); } lg.appendChild(d); }
   const fix = () => { const h = document.querySelector('#pvpbox h3'); if (h) h.textContent = '多人連線（夜市對戰・月神殿合作）'; else setTimeout(fix, 300); }; fix(); }
+/* 多人版選單：點一下進入 → 選模式（夜市對戰／月神殿合作）→ 打名字開房間（或輸入房號加入）。一間房只玩一種模式 */
+window.__coopSite = true; PVP.want = null;
+{ const st = document.createElement('style'); st.textContent = '#go,#mmp,#mback{display:none!important}body.ms2 #pvpbox{display:none!important}#cmode{display:none;gap:14px;flex-wrap:wrap;margin:10px 0 6px}body.ms2 #cmode{display:flex}' +
+    '#cmode button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:250px;padding:14px 16px;background:#f7efdc;color:#1a1d30;border:3px solid #1a1d30;border-radius:14px;box-shadow:0 5px 0 #1a1d30;text-align:left;cursor:pointer}#cmode button b{font-size:22px;font-weight:900}#cmode button i{font-style:normal;font-size:14px;color:#5e584a}#cmode button:hover{transform:translateY(-3px)}#cmode .cjoin{width:auto;justify-content:center;background:#ffffffcc}' +
+    '#cback{display:none}body.ms3 #cback{display:inline-block;margin:0 0 8px}body.ms3.cjoinonly #pvpHost,body.ms3.cjoinonly #pvpHost+span{display:none!important}body.ms3:not(.cjoinonly) #pvpCode,body.ms3:not(.cjoinonly) #pvpJoin,body.ms3:not(.cjoinonly) #pvpHost+span{display:none!important}';
+  document.head.appendChild(st);
+  const cm = document.createElement('div'); cm.id = 'cmode'; cm.innerHTML = '<button type="button" data-m="vs"><b>🏮 夜市對戰</b><i>分兩隊互打，最多 3v3</i></button><button type="button" data-m="coop"><b>🌙 月神殿合作</b><i>大家一隊守水晶，最多 4 人</i></button><button type="button" class="cjoin" data-m="join"><b style="font-size:17px">🔑 朋友已經開房了？輸入房號加入</b></button>';
+  const lv = document.querySelector('#menu .lv'); lv.parentNode.insertBefore(cm, lv);
+  const pick = m => { sfx.click(); PVP.want = m === 'join' ? null : m; document.body.classList.toggle('cjoinonly', m === 'join'); menuStage(3); const sel = $('#msel'); if (sel) sel.innerHTML = m === 'join' ? '<b>加入朋友的房間</b>　輸入朋友給你的 4 位數房號' : '模式：<b>' + (m === 'coop' ? '🌙 月神殿合作' : '🏮 夜市對戰') + '</b>　打好名字就可以開房間'; };
+  cm.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.m));
+  const fx2 = () => { const box = $('#pvpbox'); if (!box) return setTimeout(fx2, 300); if (!$('#cback')) { const bk = document.createElement('button'); bk.type = 'button'; bk.id = 'cback'; bk.className = 'ghost'; bk.textContent = '← 換模式'; bk.onclick = () => { sfx.click(); menuStage(2); }; box.prepend(bk); } }; fx2();
+  const lvt = document.querySelector('#menu .lvt'); if (lvt) { lvt.style.setProperty('display', 'block', 'important'); lvt.textContent = '選擇模式'; } const tip = $('#mlvtip'); if (tip) tip.remove();
+  { const ru = new MutationObserver(() => { if (document.body.classList.contains('ms3') && lvt) lvt.style.setProperty('display', 'none', 'important'); else if (lvt) lvt.style.setProperty('display', 'block', 'important'); }); ru.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+  menuStage(2);
+  const _pe = pvpEnter; pvpEnter = function () { _pe(); if (PVP.host && PVP.want && PVP.want !== PVP.mode) coopSetMode(PVP.want); }; }
 
 /* ==PVP-END== */
 requestAnimationFrame(frame);
