@@ -326,7 +326,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
       <button type="button" data-l="3"><img src="ui/lv3.jpg" alt=""><b>頂樓狙擊</b><i>夜晚・只有一把狙擊槍</i></button>
       <button type="button" data-l="4"><img src="ui/lv4.jpg" alt=""><b>警察靶場</b><i>室內・限時十發算分數</i></button>
       <button type="button" data-l="5"><img src="ui/lv5.jpg" alt=""><b>KK 園區</b><i>夜晚・攻堅・四層樓</i></button>
-      <button type="button" data-l="6"><img src="ui/lv6.jpg" alt=""><b>月神殿</b><i>四個角色・守護水晶</i></button>
+      <button type="button" data-l="6"><img src="ui/lv6.jpg" alt=""><b>月神殿</b><i>五個角色・守護水晶</i></button>
       <button type="button" data-l="7"><img src="ui/lv7.jpg" alt=""><b>異世界單線戰</b><i>試作・推塔・小兵・金幣商店</i></button>
     </div>
     <div class="note" id="mn" hidden></div>
@@ -351,7 +351,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
     </ul><button type="button" id="kClose">知道了</button></div></div>
   <div class="kpanel" id="thxP" hidden><div class="kcard thx"><h2>感謝名單</h2>
     <p>這款遊戲用到不少創作者無償分享的素材，謝謝他們！</p>
-    <h3>魔法特效</h3><ul><li><b>00GameDevs（@00vchannel）</b>：金刃雷矢、分岔雷流、繞絲光束、渦雷落擊、暗雷風暴、捲葉風旋、蒼刃迴斬、扇形劍氣、蒼刃連爆、一瞬千斬、星焰爆破、揚塵震波、熔脈地裂、炎紋灼地 ── MIT 授權，<a href="https://00gamedevs.com/" target="_blank" rel="noopener">00gamedevs.com</a></li></ul>
+    <h3>魔法特效</h3><ul><li><b>00GameDevs（@00vchannel）</b>：金刃雷矢、分岔雷流、繞絲光束、渦雷落擊、暗雷風暴、捲葉風旋、蒼刃迴斬、扇形劍氣、蒼刃連爆、一瞬千斬、星焰爆破、揚塵震波、熔脈地裂、炎紋灼地、星穹箭雨、超時空流星箭 ── MIT 授權，<a href="https://00gamedevs.com/" target="_blank" rel="noopener">00gamedevs.com</a></li></ul>
     <h3>場景物件</h3><ul><li><b>00GameDevs（@00vchannel）</b>：水彩樹、圓冠樹、松樹、稜角岩、石拱門、木柵欄、木箱、木桶、寶箱、草叢、花叢（異世界單線戰的場景） ── MIT 授權</li></ul>
     <h3>3D 道具（CC0）</h3><ul><li><b>Poly Haven</b>：辦公桌、舊電視、盆栽、冷氣室外機、監視器、配電箱、發電機、鐵架、保全燈、瓦斯桶、塑膠籃、垃圾袋、板凳、油桶</li>
       <li><b>John Carlo</b>：M4 步槍、玻璃茶几　<b>abd3d</b>：辦公椅　<b>Rohma Ansari</b>：筆電　<b>dleon3D León</b>：沙發　<b>Free poly</b>：檔案櫃　<b>Vavrinec Foltan</b>：鐵床　<b>Zoltán Péter Fáth</b>：鐵絲網　<b>ReWork3D</b>：衛星天線　<b>Kin Chen</b>：折疊桌　<b>Roy aka RGB_V1 Guerra</b>：遊戲機　<b>LensError Error</b>：棧板　<b>Salman Ramezani</b>：腳踏車</li>
@@ -1356,7 +1356,7 @@ function dropAmmo(x, z) { const g = new THREE.Group(), m = new THREE.Mesh(ammoGe
 function updateDrops(dt) {
   const P = player;
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.life -= dt; d.m.position.y = 0.55 + Math.sin(time * 3 + i) * 0.08; d.m.rotation.y = Math.atan2(camera.position.x - d.g.position.x, camera.position.z - d.g.position.z) + Math.sin(time * 2.5 + i) * 0.35; /* 一直面向你、輕輕左右擺，字才不會反過來 */ if (d.life < 4) d.g.visible = Math.sin(time * 16) > -0.3; /* 快消失前會閃 */
-    if (!P.dead && Math.hypot(P.pos.x - d.g.position.x, P.pos.z - d.g.position.z) < 1.4) { if (tigerOn()) tigerPick(d.g.position); else if (tankOn()) tankPick(d.g.position); else if (samOn()) samPick(d.g.position); else if (mageOn()) magePick(d.g.position); else { WEAP[2].reserve += d.n; pop('步槍彈 +' + d.n, 'ammo'); } sfx.pick(); scene.remove(d.g); drops.splice(i, 1); } /* 學姊撿到的是魔力：補魔、縮短冷卻 */
+    if (!P.dead && Math.hypot(P.pos.x - d.g.position.x, P.pos.z - d.g.position.z) < 1.4) { if (owlOn()) owlPick(d.g.position); else if (tigerOn()) tigerPick(d.g.position); else if (tankOn()) tankPick(d.g.position); else if (samOn()) samPick(d.g.position); else if (mageOn()) magePick(d.g.position); else { WEAP[2].reserve += d.n; pop('步槍彈 +' + d.n, 'ammo'); } sfx.pick(); scene.remove(d.g); drops.splice(i, 1); } /* 學姊撿到的是魔力：補魔、縮短冷卻 */
     else if (d.life <= 0) { scene.remove(d.g); drops.splice(i, 1); } }
 }
 
@@ -2712,7 +2712,7 @@ function update(dt) {
   if (P.pos.y <= gy) { P.pos.y = gy; P.vel.y = 0; P.onGround = true; } else P.onGround = P.pos.y - gy < 0.05;
   // 瞄準
   P.adsT += ((P.ads && !sprinting && P.reload <= 0 && !(LEVEL === 4 && (RNG.draw || 0) < 1) ? 1 : 0) - P.adsT) * Math.min(1, dt * 12); /* 靶場：槍拔出來才能瞄準 */
-  camera.fov = weapon === 4 ? 75 + (SNP.zf - 75) * snEz(P.adsT * 1.25) + P.kick * (1.6 - 1.3 * P.adsT) : 75 - (weapon === 1 ? 20 : weapon === 5 ? 13 : weapon === 6 ? 0 : weapon === 7 ? 9 : weapon === 8 ? 0 : 30) * P.adsT + P.kick * 1.6; camera.updateProjectionMatrix();
+  camera.fov = weapon === 4 ? 75 + (SNP.zf - 75) * snEz(P.adsT * 1.25) + P.kick * (1.6 - 1.3 * P.adsT) : 75 - (weapon === 1 ? 20 : weapon === 5 ? 13 : weapon === 6 ? 0 : weapon === 7 ? 9 : weapon === 8 ? 0 : weapon === 9 ? 10 : 30) * P.adsT + P.kick * 1.6; camera.updateProjectionMatrix();
   // 射擊
   P.cd -= dt; P.heat = Math.max(0, P.heat - dt * 0.05);
   if (P.reload > 0) { P.reload -= dt; if (P.reload <= 0) { const w = WEAP[weapon]; P.reload = 0; if ((weapon === 2 || (weapon === 4 && LEVEL === 5))) { const n = Math.min(w.mag - P.ammo, w.reserve); P.ammo += n; w.reserve -= n; } else P.ammo = w.mag; } } // 手槍子彈無限，步槍要靠撿的
@@ -2886,7 +2886,7 @@ function updateHud(dt) {
   hurtT -= dt; ui.vig.style.opacity = Math.max(hurtT * 1.6, P.hp < 35 && !P.dead ? 0.35 + Math.sin(time * 5) * 0.1 : 0);
   ui.hpv.textContent = Math.max(0, Math.ceil(P.hp)); ui.hpb.style.width = Math.max(0, P.hp) + '%'; ui.hp.classList.toggle('low', P.hp < 35);
   ui.am.textContent = P.ammo; ui.res.textContent = weapon === 2 ? '/ ' + WEAP[2].reserve : weapon === 4 && LEVEL === 5 ? '/ ' + WEAP[4].reserve : '/ ∞'; ui.ammo.style.visibility = weapon === 3 ? 'hidden' : 'visible'; wingEl.style.visibility = P.dead ? 'hidden' : 'visible';
-  okT -= dt; { const mg = heroOn(), want = tigerOn() ? (P.dead ? 'sp/hh_ko.png' : 'sp/hh_ava.png') : tankOn() ? (P.dead ? 'sp/tk_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/tk_hit.png' : 'sp/tk_ava.png') : samOn() ? 'sp/rn_ava.png' : mg ? (P.dead ? 'sp/mg_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/mg_hit.png' : okT > 0 ? 'sp/mg_ok.png' : 'sp/mg_idle.png') : P.dead ? 'sp/pg_ko.png' : stinkT > 0.25 ? 'sp/pg_hit.png' : okT > 0 ? 'sp/pg_ok.png' : 'pigeon.png'; /* 學姊有自己的大頭照 */ if (avaEl.dataset.s !== want) { avaEl.dataset.s = want; avaEl.src = want; } } ui.ammo.classList.toggle('empty', P.ammo <= (weapon === 1 ? 3 : weapon === 4 ? 1 : 5));
+  okT -= dt; { const mg = heroOn(), want = owlOn() ? (P.dead ? 'sp/om_ko.png' : 'sp/om_ava.png') : tigerOn() ? (P.dead ? 'sp/hh_ko.png' : 'sp/hh_ava.png') : tankOn() ? (P.dead ? 'sp/tk_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/tk_hit.png' : 'sp/tk_ava.png') : samOn() ? 'sp/rn_ava.png' : mg ? (P.dead ? 'sp/mg_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/mg_hit.png' : okT > 0 ? 'sp/mg_ok.png' : 'sp/mg_idle.png') : P.dead ? 'sp/pg_ko.png' : stinkT > 0.25 ? 'sp/pg_hit.png' : okT > 0 ? 'sp/pg_ok.png' : 'pigeon.png'; /* 學姊有自己的大頭照 */ if (avaEl.dataset.s !== want) { avaEl.dataset.s = want; avaEl.src = want; } } ui.ammo.classList.toggle('empty', P.ammo <= (weapon === 1 ? 3 : weapon === 4 ? 1 : 5));
   ui.rl.textContent = weapon === 3 || LEVEL === 4 ? '' : P.reload > 0 ? '換彈匣中…' : (P.ammo === 0 ? (weapon === 2 && WEAP[2].reserve <= 0 ? '步槍沒子彈了，打倒敵人會掉彈藥' : '按 R 換彈匣') : '');
   drawRadar();
   ui.kills.textContent = stats.kills; ui.deaths.textContent = stats.score; headsEl.textContent = stats.heads;
@@ -3036,7 +3036,7 @@ var CHAR = 'pig'; try { const c0 = localStorage.getItem('bf-char'); if (c0 === '
 var MAGE = { mana: 100, max: 100, regenT: 0, chg: 0, full: false, eCd: 0, fCd: 0, orbs: [], arrows: [], balls: [], decoy: null, kills: 0, said: 0, cast: null, storm: null, castK: 0, mets: [], fxs: [], lowT: 0 };
 const MCOST = { e: 25, f: 70 }, MCD = { e: 10, f: 25 };
 WEAP[5] = { name: '月亮法杖', mag: 0, ammo: 0, cd: 0.3, dmg: 70, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.15 };
-function mageOn() { return ((CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger')) && !(typeof MOB !== 'undefined' && MOB.on); } /* 月神殿固定用學姊 */
+function mageOn() { return ((CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger' && CHAR !== 'owl')) && !(typeof MOB !== 'undefined' && MOB.on); } /* 月神殿固定用學姊 */
 function mageBlock(n) { return (mageOn() && n !== 5) || (samOn() && n !== 6); } // 學姊只能拿法杖
 
 /* ---- 共用的光點貼圖 ---- */
@@ -3561,7 +3561,7 @@ const SAY_MG = [ /* 學姊的台詞 */
   ['水晶交給我守。', '今晚月亮很圓，適合打怪。', '學妹，站我後面。', '骨龍來了也不怕。', '撐越久越強，我也是。', '水晶碎了就要寫報告⋯⋯']
 ];
 function applyChar() { // 換角色、換關卡時呼叫
-  const on = mageOn(), sm = samOn(); document.body.classList.toggle('mage', on); document.body.classList.toggle('sam', sm); document.body.classList.toggle('pickmage', (CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger')); document.body.classList.toggle('nochar', LEVEL >= 2 && LEVEL !== 6 && LEVEL !== 7); document.body.classList.toggle('lv6pick', LEVEL === 6); /* 射擊考核、頂樓狙擊、靶場、KK 園區：固定刑事鴿 */ document.body.classList.toggle('lvrange', LEVEL === 4); /* 靶場不分角色：選單上不顯示選角色、選流派 */ document.querySelectorAll('.chr button').forEach(b => b.classList.toggle('on', b.dataset.c === (LEVEL === 6 && CHAR === 'pig' ? 'mage' : CHAR))); mageClear();
+  const on = mageOn(), sm = samOn(); document.body.classList.toggle('mage', on); document.body.classList.toggle('sam', sm); document.body.classList.toggle('pickmage', (CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger' && CHAR !== 'owl')); document.body.classList.toggle('nochar', LEVEL >= 2 && LEVEL !== 6 && LEVEL !== 7); document.body.classList.toggle('lv6pick', LEVEL === 6); /* 射擊考核、頂樓狙擊、靶場、KK 園區：固定刑事鴿 */ document.body.classList.toggle('lvrange', LEVEL === 4); /* 靶場不分角色：選單上不顯示選角色、選流派 */ document.querySelectorAll('.chr button').forEach(b => b.classList.toggle('on', b.dataset.c === (LEVEL === 6 && CHAR === 'pig' ? 'mage' : CHAR))); mageClear();
   const smp = CHAR === 'sam' && ((LEVEL <= 1 || LEVEL === 7) || LEVEL === 6), mg = (CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || LEVEL === 6, hero = $('#hero'); if (hero) { hero.src = smp ? 'sp/rn_idle.png' : mg ? 'sp/mg_idle.png' : 'pigeon.png'; hero.alt = smp ? '武士學姊' : mg ? '學姊' : '刑事鴿'; } { const ci = $('#mcut img'); if (ci) ci.src = smp ? 'sp/rn_slash.png' : 'sp/mg_ult.png'; const cb = $('#mcut b'); if (cb && !smp) try { cb.textContent = SCH().ult; } catch (e) { } } const bub = $('.herobox .bubble'); if (bub) { const L = smp ? SAY_SM : (mg ? SAY_MG : SAY_PG)[LEVEL] || ['又要加班了⋯⋯']; let t; do t = L[(R() * L.length) | 0]; while (L.length > 1 && t === bub.textContent); bub.textContent = t; } /* 每次換關卡，右邊角色隨機換一句吐槽 */
   if (on) { if (weapon !== 5) setWeapon(5, true); MAGE.mana = MAGE.max; MAGE.eCd = MAGE.fCd = 0; } else if (sm) { if (SAM) { if (weapon !== 6) setWeapon(6, true); samReset(); samInit(); } } else if (weapon === 5 || weapon === 6) { setWeapon(1, true); }
   if (!on) staff.visible = false; if (!sm && SAM) katRoot.visible = false; ammoMat.color.set(on || sm ? '#6fdcff' : '#ffffff'); /* 學姊場上的補給箱變成藍色的，代表魔力 */
@@ -4512,6 +4512,151 @@ const SAY_HU = ['想被抓花臉的，排隊。', '我脾氣很好，只是爪�
   try { if (localStorage.getItem('bf-char') === 'tiger') { CHAR = 'tiger'; applyChar(); } } catch (e) { } }
 window.__tg = { TG, tgRoot, tgHand, TGP }; /* 測試用 */
 /* ==TIGER-END== */
+/* ==OWL-BEGIN== 第五個角色：梟（白色貓頭鷹弓箭手，精靈王子風、臉呆萌）。遠程：精準點殺＋箭雨控場。
+   第一人稱只有一把橫拿的銀白長弓（Blender 做的 nm/bow.json，箭也在裡面），弓橫在畫面下方不擋視線；弓弦用程式畫，拉弓時弓臂會彎。
+   左鍵 速射；右鍵 按住拉滿弓（貫穿、爆頭加倍）；Q 星穹箭雨；E 後翻冰矢；F 流星審判。能量是「專注」。
+   箭雨和流星箭的特效來自 00GameDevs（@00vchannel，MIT 授權，見 vfx.js 開頭）。 */
+WEAP[9] = { name: '星月長弓', mag: 0, ammo: 0, cd: 0.42, dmg: 48, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.15 };
+var OWCD = { q: 10, e: 6, f: 35 }, OWCOST = { r: 12, rc: 14, q: 30, e: 12, f: 60 };
+var OW = { fo: 70, max: 100, d: 0, raise: 0, raiseT: 0, s: null, chg: null, twang: 0, nockT: 0, sky: 0, qCd: 0, eCd: 0, fCd: 0, arrows: [], zones: [], flip: null, said: -9, gainT: 0, ready: false, req: false, vfx: null };
+function owlOn() { return CHAR === 'owl' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
+
+/* ---------- 弓（第一人稱）：模型＋程式畫的弓弦；箭是模型裡 AR 開頭的零件 ---------- */
+const owRoot = new THREE.Group(); owRoot.visible = false; camera.add(owRoot);
+function owlInit() { if (OW.req) return; OW.req = true; if (typeof kLoad === 'function') kLoad();
+  fetch('nm/bow.json').then(r => r.json()).then(j => { const K = hamBuild(j, katEnv()), g = K.g, ar = new THREE.Group(), flex = [[], []]; OW.J = j;
+    for (const o of [...g.children]) { if (!o.isMesh) continue; o.castShadow = false; o.renderOrder = 2; if (o.name.startsWith('AR')) { ar.add(o); continue; } const m = /^([UL])(limb|line|tip|nock)/.exec(o.name); if (m) flex[m[1] === 'U' ? 0 : 1].push(o); }
+    const sm = new THREE.MeshBasicMaterial({ color: '#ffe9a8', toneMapped: false, fog: false }), seg = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0014, 1, 6), sm); m.frustumCulled = false; m.renderOrder = 2; g.add(m); return m; };
+    OW.st = [seg(), seg()]; OW.flex = flex; OW.g = g; OW.ar = ar; g.add(ar); owRoot.add(g);
+    const gl = new THREE.Sprite(glowMat('#ffd36a')); gl.scale.setScalar(0.001); gl.position.z = -(j.alen || 0.76); gl.renderOrder = 6; ar.add(gl); OW.glow = gl;
+    OW.proto = ar; OW.ready = true; owSet(0); }); }
+const OW_AX = -0.014, OW_AY = 0.082;
+function owSet(d) { const j = OW.J; if (!j) return; const th = 0.17 * d, tips = [], X1 = new V3(1, 0, 0), up = new V3(0, 1, 0);
+  for (const s of [0, 1]) { const sy = s ? -1 : 1, p = new V3(0, j.piv[0] * sy, j.piv[1]), qn = new THREE.Quaternion().setFromAxisAngle(X1, th * sy); for (const o of OW.flex[s]) { o.quaternion.copy(qn); o.position.copy(p).sub(p.clone().applyQuaternion(qn)); } tips.push(new V3(0, j.tip[0] * sy, j.tip[1]).sub(p).applyQuaternion(qn).add(p)); }
+  const nz = (tips[0].z + tips[1].z) / 2 + 0.34 * d + (OW.twang > 0 ? Math.sin(time * 90) * 0.012 * OW.twang : 0), nock = new V3(OW_AX * Math.min(1, d * 3 + (OW.nockT > 0 ? 0 : 1)), OW_AY, nz);
+  for (const s of [0, 1]) { const a = tips[s], v = nock.clone().sub(a), l = v.length(); OW.st[s].position.copy(a).addScaledVector(v, 0.5); OW.st[s].scale.set(1, l, 1); OW.st[s].quaternion.setFromUnitVectors(up, v.normalize()); }
+  OW.ar.position.set(OW_AX, OW_AY, nz); }
+
+/* ---------- 小工具 ---------- */
+sfx.owDraw = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.16, 0.05, 90, 150, 'sawtooth'); };
+sfx.owShot = (v, heavy) => { if (!ac) return; const t = ac.currentTime; v = v || 1; tone(t, 0.16, 0.22 * v, heavy ? 180 : 260, 70, 'triangle'); noise(t, 0.1, 0.25 * v, 3000, 700); noise(t + 0.02, heavy ? 0.4 : 0.24, 0.16 * v, 6000, 1500, 'highpass'); if (heavy) tone(t, 0.3, 0.14 * v, 880, 1760, 'sine'); };
+sfx.owHit = (big) => { if (!ac) return; const t = ac.currentTime; noise(t, 0.06, 0.4, 2500, 400); tone(t, 0.1, 0.22, big ? 160 : 220, 60, 'square'); tone(t, 0.22, 0.1, 1320, 1760, 'sine'); };
+sfx.owRain = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.5, 0.12, 660, 1320, 'sine'); for (let k = 0; k < 9; k++) noise(t + 0.5 + k * 0.11, 0.1, 0.14, 5000, 1200, 'highpass'); };
+sfx.owBoom = (v) => { if (!ac) return; const t = ac.currentTime; v = v || 1; tone(t, 0.6, 0.5 * v, 110, 35, 'sine'); noise(t, 0.7, 0.4 * v, 1800, 100); };
+function owNoFo(n) { if (time - OW.said > 0.9) { OW.said = time; pop('專注不夠（要 ' + n + '）', 'neg'); if (ac) tone(ac.currentTime, 0.1, 0.12, 200, 150, 'square'); } }
+function owGain(n) { OW.fo = Math.min(OW.max, OW.fo + n); OW.gainT = 0.25; }
+function owBig(b) { return !!(b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct)); }
+function owSpark(p, big, ice) { fxSphere(p, big ? 18 : 9, big ? 7 : 5, 0.3, 0.24, 0.02, FC.white, ice ? FC.cyan : FC.yel, true, 0, 2); burst(p, ice ? ['#ffffff', '#bfeaff', '#6fd0ff'] : ['#ffffff', '#ffe9a8', '#ffc24a'], big ? 10 : 6, 4); }
+/* 以某一點為圓心的一圈（箭雨從天上下來，飛的也打得到） */
+function owRing(p, RR, dmg, tag, stun, kbK) { let n = 0; for (const b of bots) { if (!b.on || b.dead || b.rise > 0 || b.hide) continue; const [c, h] = samC(b), dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz); if (l - (b.lst ? b.lst.r : 0.3) > RR || Math.abs(botAlt(b) - p.y) > 14) continue;
+    aoeHit(b, c, dmg * (0.9 + R() * 0.2), tag, null, 0); n++; owSpark(c, false); if (!owBig(b) && !b.dead) { if (kbK) b.kb = new V3(dx / (l || 1) * kbK, 0, dz / (l || 1) * kbK); if (stun) b.stunT = Math.max(b.stunT || 0, stun); } }
+  return n; }
+/* 準心指的地面（箭雨、流星要落在哪）：準心附近有敵人就落在他腳下 */
+function owAim(rng) { const P = player, o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); mRay.set(o, d); mRay.far = rng; const h = mRay.intersectObjects([...coverMeshes], false)[0]; let lim = h ? h.distance : rng, p = null, best = 3.2;
+  for (const b of bots) { if (!b.on || b.dead || b.hide) continue; const [c] = samC(b), vx = c.x - o.x, vy = c.y - o.y, vz = c.z - o.z, al = vx * d.x + vy * d.y + vz * d.z; if (al < 2 || al > lim + 2) continue; const lat = Math.hypot(vx - d.x * al, vy - d.y * al, vz - d.z * al); if (lat < best) { best = lat; p = new V3(b.pos.x, 0, b.pos.z); } }
+  if (!p) { if (h) p = h.point.clone(); else { const t = d.y < -0.03 ? Math.min(rng, (P.pos.y - o.y) / d.y) : rng; p = o.clone().addScaledVector(d, t); } }
+  const rr = Math.hypot(p.x, p.z), mx = arenaR - 1.5; if (rr > mx) { p.x *= mx / rr; p.z *= mx / rr; } p.y = heightAt(p.x, p.z); return p; }
+
+/* ---------- 射出去的箭：真的箭（跟弓上那支同一個模型）飛出去，帶金色光尾 ---------- */
+function owArrow(dir, from, o) { const g = OW.proto.clone(); g.visible = true; g.traverse(m => { if (m.isSprite) { m.material = m.material.clone(); m.scale.setScalar(o.ice ? 0.7 : 0.35 + 0.5 * (o.c || 0)); m.material.opacity = 0.9; if (o.ice) m.material.color.set('#8fdcff'); } m.renderOrder = 3; }); g.scale.setScalar(o.sc || 1.5); g.position.copy(from); g.quaternion.setFromUnitVectors(new V3(0, 0, -1), dir); scene.add(g);
+  const A = Object.assign({ g, d: dir.clone(), dist: 0, far: 70, spd: 78, dmg: 0, r: 0.35, pierce: 0, hit: new Set(), c: 0, sr: 0 }, o); OW.arrows.push(A); return A; }
+function owShoot(c, heavy, extra) { const P = player, o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); mRay.set(o, d); mRay.far = 75; const h = mRay.intersectObjects([...coverMeshes], false)[0], far = h ? h.distance : 75;
+  const from = OW.ar.localToWorld(new V3(0, 0, -0.5)), tgt = o.clone().addScaledVector(d, far), dir = tgt.clone().sub(from).normalize();
+  const A = owArrow(dir, from, Object.assign(heavy ? { far: from.distanceTo(tgt), spd: 105, dmg: 70 + 150 * c, r: 0.5 + 0.3 * c, pierce: 1 + Math.round(3 * c), c, heavy: true } : { far: from.distanceTo(tgt), dmg: WEAP[9].dmg, r: 0.36 }, extra || {}));
+  OW.d = 0; OW.twang = 1; OW.nockT = heavy ? 0.3 : 0.2; OW.raiseT = 1.3; P.kick = Math.max(P.kick, heavy ? 1.0 + 1.2 * c : 0.5); P.recoil += heavy ? 0.02 + 0.03 * c : 0.008; shake = Math.max(shake, heavy ? 0.2 + 0.3 * c : 0.08); stats.shots++; sfx.owShot(heavy ? 0.8 + 0.4 * c : 0.8, heavy);
+  if (heavy && typeof arRing === 'function') arRing(from.clone().addScaledVector(dir, 2.5), dir, 0.25 + 0.3 * c, '#ffe9a8'); if (heavy && c >= 1) pop('滿弓！', 'ten'); return A; }
+function owArrowsUpdate(dt) { for (let i = OW.arrows.length - 1; i >= 0; i--) { const A = OW.arrows[i], p = A.g.position, old = p.clone(), st = Math.min(A.spd * dt, A.far - A.dist + 0.01); p.addScaledVector(A.d, st); A.dist += st; let dead = A.dist >= A.far, wall = dead;
+    if (A.dmg > 0) { for (const b of bots) { if (!b.on || b.dead || A.hit.has(b) || b.rise > 0 || b.hide) continue; const [c, h] = samC(b), rad = (b.lst ? b.lst.r : Math.max(0.4, h * 0.22)) + A.r, vx = c.x - old.x, vy = c.y - old.y, vz = c.z - old.z, tt = Math.max(0, Math.min(st, vx * A.d.x + vy * A.d.y + vz * A.d.z)), qx = old.x + A.d.x * tt, qy = old.y + A.d.y * tt, qz = old.z + A.d.z * tt;
+        if (Math.hypot(qx - c.x, qz - c.z) > rad || Math.abs(qy - c.y) > h * 0.5 + A.r) continue; A.hit.add(b); const pt = new V3(qx, qy, qz), head = !A.ice && !owBig(b) && qy > c.y + h * 0.2, dmg = A.dmg * (head ? 1.6 : 1);
+        aoeHit(b, pt, dmg, A.ice ? '冰矢' : head ? '爆頭' : A.heavy ? '滿弓' : '速射', null, 0); stats.hits++; owSpark(pt, A.heavy || head, A.ice); sfxAt(pt, () => sfx.owHit(A.heavy || head)); owGain(A.heavy ? 3 : head ? 7 : 4); if (head) pop('爆頭！', 'ten');
+        if (!owBig(b) && !b.dead) { if (A.heavy) { b.kb = new V3(A.d.x * (2 + 3 * A.c), 0, A.d.z * (2 + 3 * A.c)); b.stunT = Math.max(b.stunT || 0, 0.15 + 0.3 * A.c); } else b.kb = new V3(A.d.x * 0.8, 0, A.d.z * 0.8); }
+        if (A.ice) { owIce(pt); dead = true; wall = false; break; } if (A.pierce-- <= 0) { dead = true; wall = false; p.copy(pt); break; } }
+      if (!dead && A.sr < 2) { const n = samRays(old, A.d, [0], st + 0.3, A.dmg); if (n) { A.sr += n; stats.hits++; owSpark(p, false, A.ice); if (!A.heavy) { dead = true; wall = false; } } } }
+    const k = A.ice ? FC.cyan : FC.yel; for (let j = 0; j < (A.heavy ? 3 : 2); j++) { const q = old.clone().lerp(p, R()); fx(q.x + rs() * 0.05, q.y + rs() * 0.05, q.z + rs() * 0.05, 0, 0, 0, 0.22 + 0.2 * A.c, 0.1 + 0.12 * A.c, 0.01, FC.white, k, true); }
+    if (dead) { if (wall && A.dmg > 0) { owSpark(p, A.heavy, A.ice); if (A.ice) owIce(p.clone()); } scene.remove(A.g); A.g.traverse(m => { if (m.isSprite) m.material.dispose(); }); OW.arrows.splice(i, 1); } } }
+function owIce(pt) { const g = pt.clone(); g.y = Math.max(heightAt(g.x, g.z), g.y - 1.2); let n = 0; for (const b of bots) { if (!b.on || b.dead || b.hide) continue; const [c] = samC(b); if (Math.hypot(c.x - pt.x, c.z - pt.z) > 3.2 || Math.abs(c.y - pt.y) > 4) continue; n++; if (!owBig(b)) { b.stunT = Math.max(b.stunT || 0, 1.6); if (typeof showStars === 'function') showStars(b, true, true); } aoeHit(b, c, 30, '冰封', null, 0); }
+  fxSphere(pt, 26, 6, 0.5, 0.3, 0.03, FC.white, FC.cyan, true, 0, 2); if (typeof arRing === 'function') arRing(g.clone().setY(g.y + 0.3), new V3(0, 1, 0), 3.2, '#9fe4ff'); sfxAt(pt, () => { if (ac) { const t = ac.currentTime; noise(t, 0.25, 0.3, 9000, 3000, 'highpass'); tone(t, 0.3, 0.14, 1800, 900, 'sine'); } }); if (n) pop('冰封 ' + n, 'ammo'); }
+
+/* ---------- 左鍵：速射 ---------- */
+function owlShot() { const P = player; if (!owlOn() || !OW.ready || OW.chg || OW.flip || OW.s) { P.cd = 0.05; return; } OW.s = { t: 0, shot: false }; P.cd = WEAP[9].cd; P.ammo = 1; OW.raiseT = 1.3; }
+/* 往天上射一箭（箭雨、流星的起手式，只有畫面） */
+function owSkyShot() { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), from = OW.ar.localToWorld(new V3(0, 0, -0.5)), dir = new V3(f.x * 0.45, 0.9, f.z * 0.45).normalize(); owArrow(dir, from, { far: 60, spd: 90, c: 1, sc: 2 }); OW.sky = 0.5; OW.d = 0; OW.twang = 1; OW.nockT = 0.35; OW.raiseT = 1.5; P.kick = Math.max(P.kick, 1.2); sfx.owShot(1, true); }
+
+/* ---------- Q：星穹箭雨。準心指的地方下一陣箭雨，最後一支巨箭落下 ---------- */
+function owVfxInit() { if (OW.vfx || !window.VFX) return; try { const mk = (id, o) => { const f = VFX.make(id, o); f.group.visible = false; scene.add(f.group); return f; }; OW.vfx = { rain: mk('celestial-arrow-rain', { speed: 1.5 }), met: mk('hyperdimensional-meteor-arrow', { speed: 1.5, size: 1.25 }) };
+    const p = new V3(), d = new V3(); camera.getWorldPosition(p); camera.getWorldDirection(d); for (const k in OW.vfx) { const g = OW.vfx[k].group; g.visible = true; g.position.copy(p).addScaledVector(d, 12); OW.vfx[k].update(1.2); } renderer.compile(scene, camera); for (const k in OW.vfx) { OW.vfx[k].reset(); OW.vfx[k].group.visible = false; } } catch (e) { OW.vfx = OW.vfx || {}; } }
+function owZone(kind, p) { owVfxInit(); const f = OW.vfx && OW.vfx[kind]; for (const z of OW.zones) if (z.kind === kind) z.t = 99; if (f) { f.reset(); f.group.position.copy(p); f.group.rotation.y = player.yaw; f.group.visible = true; }
+  OW.zones.push(kind === 'rain' ? { kind, p, t: 0, f, dur: 3.1, tick: 0.55, end: 1.62, gap: 0.21, dmg: 22, R: 5.4, big: 1.68, done: false } : { kind, p, t: 0, f, dur: 5.1, tick: 1.0, end: 3.75, gap: 0.3, dmg: 44, R: 8.2, big: 3.8, done: false }); }
+function owlQ() { const P = player; if (!owlOn() || !OW.ready || P.dead || OW.flip) return; if (OW.qCd > 0) { pop('星穹箭雨冷卻中 ' + Math.ceil(OW.qCd) + ' 秒', 'neg'); return; } if (OW.fo < OWCOST.q) return owNoFo(OWCOST.q);
+  OW.fo -= OWCOST.q; OW.qCd = OWCD.q; OW.chg = null; OW.s = null; P.ads = false; owSkyShot(); owZone('rain', owAim(34)); sfx.owRain(); pop('星穹箭雨', 'ten'); }
+function owZonesUpdate(dt) { for (let i = OW.zones.length - 1; i >= 0; i--) { const z = OW.zones[i]; z.t += dt; if (z.f && z.t < 90) z.f.update(dt); const met = z.kind === 'met';
+    while (z.t >= z.tick && z.tick <= z.end) { z.tick += z.gap; const n = owRing(z.p, z.R, z.dmg, met ? '流星審判' : '星穹箭雨', met ? 0.25 : 0.12, 0); if (n) { owGain(met ? 0 : 1); sfxAt(z.p, () => sfx.owHit(met)); } if (met) { sfxAt(z.p, () => sfx.owBoom(0.5)); if (z.p.distanceTo(player.pos) < 30) shake = Math.max(shake, 0.25); }
+      if (!z.f) for (let k = 0; k < 6; k++) { const a = R() * 6.28, r = R() * z.R; fx(z.p.x + Math.cos(a) * r, z.p.y + 6, z.p.z + Math.sin(a) * r, 0, -30, 0, 0.22, 0.25, 0.05, FC.white, FC.yel, true); } }
+    if (!z.done && z.t >= z.big && z.t < 90) { z.done = true; const n = owRing(z.p, z.R, met ? 160 : 130, met ? '流星審判' : '星穹箭雨', met ? 1.6 : 1.0, met ? 9 : 6); sfxAt(z.p, () => sfx.owBoom(1)); if (z.p.distanceTo(player.pos) < 36) shake = Math.max(shake, met ? 1.0 : 0.6); fxSphere(z.p.clone().setY(z.p.y + 0.6), 30, 9, 0.5, 0.4, 0.03, FC.white, FC.yel, true, 0, 2); if (typeof arRing === 'function') arRing(z.p.clone().setY(z.p.y + 0.3), new V3(0, 1, 0), z.R, '#ffe9a8'); for (const b of bots) if (b.on && !b.dead && b.stunT > 0.8 && typeof showStars === 'function') showStars(b, true, true); if (n) pop((met ? '流星審判！' : '巨箭落下！') + '命中 ' + n, 'ten'); }
+    if (z.t >= z.dur) { if (z.f && z.t < 90) z.f.group.visible = false; OW.zones.splice(i, 1); } } }
+
+/* ---------- E：後翻冰矢。往後翻一大步拉開距離，同時往前射一支冰矢：打到的地方一圈敵人被冰住 ---------- */
+function owlE() { const P = player; if (!owlOn() || !OW.ready || P.dead || OW.flip) return; if (OW.eCd > 0) { pop('後翻冰矢冷卻中 ' + Math.ceil(OW.eCd) + ' 秒', 'neg'); return; } if (OW.fo < OWCOST.e) return owNoFo(OWCOST.e);
+  const o = new V3(); camera.getWorldPosition(o); const f = new V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)); let dist = 7.5;
+  for (const y of [o.y - 0.2, P.pos.y + 0.5]) { mRay.set(new V3(o.x, y, o.z), f); mRay.far = dist + 0.8; const h = mRay.intersectObjects([...coverMeshes], false)[0]; if (h) dist = Math.min(dist, Math.max(0.3, h.distance - 0.9)); }
+  const to = new V3(P.pos.x + f.x * dist, 0, P.pos.z + f.z * dist), rr = Math.hypot(to.x, to.z), lim = arenaR - 2; if (rr > lim) { to.x *= lim / rr; to.z *= lim / rr; } pushOut(to, 0.5, 0); to.y = heightAt(to.x, to.z);
+  OW.fo -= OWCOST.e; OW.eCd = OWCD.e; OW.chg = null; OW.s = null; P.ads = false; owShoot(0, false, { ice: true, dmg: 55, r: 0.6, spd: 70, sc: 1.8 }); OW.flip = { t: 0, from: P.pos.clone(), to, dur: 0.3, peak: 1.1, f };
+  if (ac) { const t = ac.currentTime; noise(t, 0.3, 0.3, 500, 2600, 'bandpass'); } fxSphere(P.pos.clone().setY(P.pos.y + 0.2), 12, 5, 0.5, 0.4, 0.15, FC.dust, FC.dust, false, 0.3, 1, 1, 0.5); }
+function owFlipUpdate(dt) { const D = OW.flip, P = player; if (!D) return; D.t += dt; if (P.dead) { OW.flip = null; return; } const u = Math.min(1, D.t / D.dur), e = u * (2 - u); P.pos.x = D.from.x + (D.to.x - D.from.x) * e; P.pos.z = D.from.z + (D.to.z - D.from.z) * e; P.pos.y = D.from.y + (D.to.y - D.from.y) * u + Math.sin(PI * u) * D.peak; P.vel.set(0, 0, 0); P.onGround = false;
+  fx(P.pos.x + rs() * 0.4, P.pos.y + 0.4 + R() * 0.8, P.pos.z + rs() * 0.4, 0, 0.5, 0, 0.3, 0.12, 0.02, FC.white, FC.white, true); if (u >= 1) { P.pos.copy(D.to); P.onGround = true; OW.flip = null; } }
+
+/* ---------- F：流星審判。對準心指的一大片降下成串流星箭，連續轟炸，最後一記大爆炸 ---------- */
+function owlF() { const P = player; if (!owlOn() || !OW.ready || P.dead || OW.flip) return; if (OW.fCd > 0) { pop('流星審判冷卻中 ' + Math.ceil(OW.fCd) + ' 秒', 'neg'); return; } if (OW.fo < OWCOST.f) return owNoFo(OWCOST.f);
+  OW.fo -= OWCOST.f; OW.fCd = OWCD.f; OW.chg = null; OW.s = null; P.ads = false; owSkyShot(); owZone('met', owAim(40)); sfx.owBoom(0.7); sfx.owRain(); mFlash(0.25, '#ffe9a8'); shake = Math.max(shake, 0.4);
+  const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/om_ult.png'; cut.querySelector('b').textContent = '流星審判'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
+
+function owlPick(p) { OW.fo = Math.min(OW.max, OW.fo + 40); OW.qCd = Math.max(0, OW.qCd - 2); OW.eCd = Math.max(0, OW.eCd - 2); pop('專注 +40・冷卻 -2 秒', 'ammo'); fxSphere(new V3(p.x, p.y + 0.6, p.z), 14, 3, 0.5, 0.2, 0.02, FC.white, FC.yel, true, -2, 2); }
+function owlReset() { for (const A of OW.arrows) scene.remove(A.g); OW.arrows.length = 0; for (const z of OW.zones) if (z.f) z.f.group.visible = false; OW.zones.length = 0; Object.assign(OW, { fo: 70, d: 0, raise: 0, raiseT: 0, s: null, chg: null, twang: 0, nockT: 0, sky: 0, qCd: 0, eCd: 0, fCd: 0, flip: null }); }
+addEventListener('keydown', e => { if (!playing || !owlOn() || e.repeat || player.dead || UPG.open) return; if (e.code === 'KeyQ') owlQ(); if (e.code === 'KeyE') owlE(); if (e.code === 'KeyF') owlF(); });
+
+/* ---------- 每一格 ---------- */
+const OWP = { rest: [-0.03, -0.315, -0.5, -84], aim: [-0.077, -0.215, -0.56, -78] };
+function owlUpdate(dt) { const P = player, on = owlOn(); owZonesUpdate(dt); if (OW.ready) owArrowsUpdate(dt); if (!on) { owRoot.visible = false; return; }
+  P.ammo = 1; owRoot.visible = OW.ready && !P.dead && playing && weapon === 9; OW.qCd = Math.max(0, OW.qCd - dt); OW.eCd = Math.max(0, OW.eCd - dt); OW.fCd = Math.max(0, OW.fCd - dt); OW.gainT -= dt; if (!OW.chg) OW.fo = Math.min(OW.max, OW.fo + 6 * dt); owFlipUpdate(dt); if (!OW.ready) return;
+  let dT = 0, kd = 16;
+  if (OW.s) { const S = OW.s; S.t += dt; OW.raiseT = 1.3; if (S.t < 0.15) { dT = 0.72; kd = 30; if (!S.snd) { S.snd = true; sfx.owDraw(); } } else if (!S.shot) { S.shot = true; if (!P.dead) owShoot(0, false); } if (S.t > 0.34) OW.s = null; }
+  if (P.ads && !OW.chg) { if (OW.flip || P.dead || OW.s) P.ads = OW.s ? P.ads : false; else if (OW.fo < OWCOST.r) { P.ads = false; owNoFo(OWCOST.r); } else { OW.chg = { t: 0, c: 0 }; sfx.owDraw(); } }
+  if (OW.chg) { const C = OW.chg; C.t += dt; C.c = Math.max(0, Math.min(1, (C.t - 0.12) / 0.85, (OW.fo - OWCOST.r) / OWCOST.rc)); dT = 0.4 + 0.6 * C.c; kd = 14; OW.raiseT = 1.3;
+    if (C.c >= 1 && !C.full) { C.full = true; if (ac) { const a0 = ac.currentTime; tone(a0, 0.12, 0.14, 990, 1480, 'triangle'); tone(a0 + 0.08, 0.2, 0.1, 1480, 1480, 'triangle'); } }
+    if (!P.ads || P.dead) { OW.chg = null; if (!P.dead && C.t > 0.1) { OW.fo = Math.max(0, OW.fo - (OWCOST.r + OWCOST.rc * C.c)); owShoot(C.c, true); } } }
+  OW.d += (dT - OW.d) * (1 - Math.exp(-dt * kd)); OW.twang = Math.max(0, OW.twang - dt * 5); OW.nockT = Math.max(0, OW.nockT - dt); OW.sky = Math.max(0, OW.sky - dt); OW.raiseT -= dt;
+  OW.raise += ((OW.raiseT > 0 ? 1 : 0) - OW.raise) * (1 - Math.exp(-dt * (OW.raiseT > 0 ? 18 : 5)));
+  const a = OWP.rest, b = OWP.aim, r = OW.raise, t = time, tr = OW.chg ? 0.0025 * OW.chg.c : 0, g = OW.g;
+  g.position.set(a[0] + (b[0] - a[0]) * r - P.swayX * 0.6 + Math.sin(P.bob) * 0.006 + rs() * tr, a[1] + (b[1] - a[1]) * r + P.swayY * 0.6 + Math.abs(Math.cos(P.bob)) * 0.012 + Math.sin(t * 1.7) * 0.004 + rs() * tr, a[2] + (b[2] - a[2]) * r + P.kick * 0.03 + OW.d * 0.03);
+  g.rotation.set(OW.sky * 1.1, 0, (a[3] + (b[3] - a[3]) * r) * PI / 180 + Math.sin(t * 1.3) * 0.01, 'ZYX');
+  owSet(OW.d); OW.ar.visible = OW.nockT <= 0.12; if (OW.nockT > 0 && OW.nockT <= 0.12) OW.ar.position.y -= OW.nockT * 1.6; /* 新的一支箭從下面滑上弦 */
+  const c = OW.chg ? OW.chg.c : 0; OW.glow.scale.setScalar(Math.max(0.001, c * 0.16 + (c >= 1 ? 0.02 * Math.sin(t * 30) : 0))); }
+function owlHud() { if (!owlOn()) return; { const g = $('#mchg'); if (g) { const c = OW.chg ? Math.max(0.03, OW.chg.c) : 0; g.style.opacity = OW.chg ? 1 : 0; const f = $('#mchgf'); if (f) f.style.strokeDashoffset = 150.8 * (1 - c); g.classList.toggle('full', !!(OW.chg && OW.chg.c >= 1)); g.classList.add('q'); } }
+  $('#oqb').style.width = (OW.fo / OW.max * 100) + '%'; $('#oqv').textContent = Math.floor(OW.fo); $('#obar').classList.toggle('gain', OW.gainT > 0);
+  const set = (id, cd, max, cost, rdy) => { const e = $(id); e.classList.toggle('cd', cd > 0); e.classList.toggle('no', OW.fo < cost); e.classList.toggle('ready', !!rdy); e.lastElementChild.style.width = Math.max(0, cd / max) * 100 + '%'; e.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; };
+  set('#otQ', OW.qCd, OWCD.q, OWCOST.q); set('#otE', OW.eCd, OWCD.e, OWCOST.e); set('#otF', OW.fCd, OWCD.f, OWCOST.f, OW.fCd <= 0 && OW.fo >= OWCOST.f); $('#otR').classList.toggle('no', OW.fo < OWCOST.r); }
+{ const d = document.createElement('div'); d.id = 'otools'; d.innerHTML = '<div id="obar"><div id="oname">🦉 梟</div><span>專注</span><div class="mb"><b id="oqb"></b></div><em id="oqv">70</em></div><div class="row"><div class="tl" id="otL"><kbd>左鍵</kbd>速射</div><div class="tl" id="otR"><kbd>右鍵</kbd>按住・拉滿弓<small>' + OWCOST.r + '+</small></div><div class="tl" id="otQ"><kbd>Q</kbd>星穹箭雨<small>' + OWCOST.q + '</small><i></i></div><div class="tl" id="otE"><kbd>E</kbd>後翻冰矢<small>' + OWCOST.e + '</small><i></i></div><div class="tl" id="otF"><kbd>F</kbd>流星審判<small>' + OWCOST.f + '</small><i></i></div></div>'; $('.hud').appendChild(d);
+  const st = document.createElement('style'); st.textContent = '#otools{display:none;position:absolute;right:16px;bottom:14px;flex-direction:column;align-items:flex-end;gap:7px}body.owl #otools{display:flex}body.owl #tools,body.owl #ammo{display:none!important}#otools .row{display:flex;gap:8px}#otools .tl small{font-size:11px;font-weight:700;color:#ffe08a;margin-left:1px}#otools .tl.no{opacity:.5}' +
+    '#otools .tl.ready{background:#c9981acc;color:#fff;box-shadow:0 0 14px #ffd36a}#otools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
+    '#obar{display:flex;align-items:center;gap:10px;background:#000a;padding:6px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px #ffd36a66}#oname{font-size:13px;font-weight:700;color:#fff3c4}#obar span{font-size:14px;font-weight:700;color:#fff8e0}#obar em{font:900 26px/1 "Noto Sans TC",sans-serif;font-style:normal;color:#fff;min-width:46px;text-align:right}#obar .mb{position:relative;width:min(300px,30vw);height:15px;border-radius:8px;background:#1a1626;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3}#oqb{display:block;height:100%;width:70%;background:linear-gradient(90deg,#c98a1a,#fff0b0);transition:width .1s}#obar.gain{box-shadow:inset 0 0 0 2px #fff0b0,0 0 12px #ffd36a}';
+  document.head.appendChild(st); }
+/* ---------- 接到遊戲裡 ---------- */
+const SAY_OW = ['……嗯？輪到我了嗎。', '我在瞄準。不是在發呆。', '箭會自己找到路的。大概。', '請站好，這樣比較好射。', '今晚的星星，很適合下箭雨。', '咕。——抱歉，失禮了。'];
+{ const _mb = mageBlock; mageBlock = function (n) { return _mb(n) || (owlOn() && n !== 9) || (!owlOn() && n === 9); };
+  const _ps = playerShoot; playerShoot = function () { if (weapon === 9) return owlShot(); return _ps(); };
+  const _ac = applyChar; applyChar = function () { _ac(); const on = owlOn(); document.body.classList.toggle('owl', on); if (on) { if (weapon !== 9) setWeapon(9, true); owlReset(); owlInit(); setTimeout(owVfxInit, 1500); } else if (weapon === 9) setWeapon(1, true); if (!on) owRoot.visible = false;
+    if (CHAR === 'owl') { const ok = LEVEL <= 1 || LEVEL === 6, hero = $('#hero'); if (hero && ok) { hero.src = 'sp/om_idle.png'; hero.alt = '梟'; hero.style.height = '84%'; hero.style.marginTop = '16%'; } const bub = $('.herobox .bubble'); if (bub && ok) bub.textContent = SAY_OW[(R() * SAY_OW.length) | 0]; } };
+  const _ub = useBaton; useBaton = function () { if (owlOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (owlOn()) return; return _us(); };
+  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (owlOn() && OW.flip) return; /* 後翻的時候不會受傷 */ return _hp(dmg, by, sh); };
+  const _die = die; die = function (k) { _die(k); if (owlOn()) { const e = $('#deadov .ko'); if (e) e.src = 'sp/om_down.png'; OW.chg = null; OW.s = null; } };
+  const _sw = setWeapon; setWeapon = function (n, f) { _sw(n, f); if (weapon === 9) { const w = $('#wlab'); if (w) w.textContent = WEAP[9].name; } };
+  const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); owlUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); owlHud(); };
+  { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="owl"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'owl'; b.innerHTML = '<img src="ui/ch_owl.jpg" alt=""><b>梟</b><i>星月長弓・箭雨</i>'; row.appendChild(b);
+      b.addEventListener('click', () => { CHAR = 'owl'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 6) pop('梟目前只能玩草原、夜市和月神殿', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
+  try { if (localStorage.getItem('bf-char') === 'owl') { CHAR = 'owl'; applyChar(); } } catch (e) { } }
+window.__ow = { OW, owRoot, OWP, owlF: () => owlF(), owAim: r => owAim(r) }; /* 測試用 */
+/* ==OWL-END== */
+
 
 
 
@@ -6917,7 +7062,7 @@ const pvpNB = () => { const n = Object.keys(PVP.pl).length; return n > 4 ? 15 : 
 const PVP_SPAWN = [[[-27, -17, -PI / 2], [-27, 17, -PI / 2], [-28, 0, -PI / 2]], [[27, 17, PI / 2], [27, -17, PI / 2], [28, 0, PI / 2]]]; // 紅隊在西邊、藍隊在東邊
 const PVP_RESP = [[-27, -17], [27, 17], [-27, 17], [27, -17], [-28, 0], [28, 0], [-10, -17], [10, 17], [-10, 17], [10, -17]]; /* 重生點：挑離敵人最遠的 */
 const PVP_CH = { pig: { name: '刑事鴿', h: 1.9 * 480 / 470, ar: 537 / 480, full: 1 }, luo: { name: '羅東元', h: 1.9 * 480 / 470, ar: 313 / 480, full: 1 }, sis: { name: '學姊', h: 1.9 * 480 / 470, ar: 334 / 480, full: 1 }, spc: { name: '裝備鴿', h: 1.9 * 480 / 470, ar: 350 / 480, full: 1 } }; /* 大家一樣高（1.9 公尺），誰都不佔便宜 */
-Object.assign(PVP_CH, { mg: { name: '學姊', h: 1.9, ar: 682 / 900, coop: 1, src: 'sp/mg_idle.png', atk: 'sp/mg_ok.png', face: 'sp/mg_face.png', c: 'mage' }, sam: { name: '武士學姊', h: 1.9, ar: 478 / 900, coop: 1, src: 'sp/rn_idle.png', back: 'sp/rn_back.png', atk: 'sp/rn_iai.png', face: 'sp/rn_face_s.png', c: 'sam' }, tk: { name: '裝備鴿', h: 1.95, ar: 650 / 900, coop: 1, src: 'sp/tk_hold.png', atk: 'sp/tk_atk.png', prev: 'sp/tk_hold.png', face: 'sp/tk_ava.png', c: 'tank' }, hu: { name: '虎虎', h: 1.9, ar: 857 / 900, coop: 1, src: 'sp/hh_idle.png', atk: 'sp/hh_claw.png', face: 'sp/hh_ava.png', c: 'tiger' } }); /* 月神殿合作用的角色 */
+Object.assign(PVP_CH, { mg: { name: '學姊', h: 1.9, ar: 682 / 900, coop: 1, src: 'sp/mg_idle.png', atk: 'sp/mg_ok.png', face: 'sp/mg_face.png', c: 'mage' }, sam: { name: '武士學姊', h: 1.9, ar: 478 / 900, coop: 1, src: 'sp/rn_idle.png', back: 'sp/rn_back.png', atk: 'sp/rn_iai.png', face: 'sp/rn_face_s.png', c: 'sam' }, tk: { name: '裝備鴿', h: 1.95, ar: 650 / 900, coop: 1, src: 'sp/tk_hold.png', atk: 'sp/tk_atk.png', prev: 'sp/tk_hold.png', face: 'sp/tk_ava.png', c: 'tank' }, hu: { name: '虎虎', h: 1.9, ar: 857 / 900, coop: 1, src: 'sp/hh_idle.png', atk: 'sp/hh_claw.png', face: 'sp/hh_ava.png', c: 'tiger' }, ow: { name: '梟', h: 1.85, ar: 922 / 900, coop: 1, src: 'sp/om_idle.png', atk: 'sp/om_shot.png', face: 'sp/om_ava.png', c: 'owl' } }); /* 月神殿合作用的角色 */
 PVP.mode = 'vs'; /* vs：夜市對戰；coop：月神殿合作 */
 const pvpChars = () => Object.keys(PVP_CH).filter(ch => !!PVP_CH[ch].coop === (PVP.mode === 'coop'));
 const pvpFace = ch => PVP_CH[ch] && PVP_CH[ch].face ? PVP_CH[ch].face : 'pvp_' + ch + '_face.png';
@@ -7333,7 +7478,7 @@ function pvpAiMsg(id, d) { const ai = PVP.ais[id]; if (!ai) return; if (d.t === 
 function pvpAddAI(tm) {
   if (!PVP.host || PVP.ph !== 'lobby' || (PVP.mode !== 'coop' && pvpTeam(tm).length >= PVP_TEAM_MAX) || Object.keys(PVP.pl).length >= pvpMax()) return;
   const id = 'a' + (++PVP.aiN), used = Object.values(PVP.pl).map(p => p.n), nm = '🤖' + (PVP_AI_NAMES.find(n => !used.includes('🤖' + n)) || ('電腦' + PVP.aiN));
-  const ch = PVP.mode === 'coop' ? ['mg', 'sam', 'tk', 'hu'][PVP.aiN % 4] : pvpChars().find(c => !pvpTeam(tm).some(i => PVP.pl[i].ch === c)) || 'pig';
+  const ch = PVP.mode === 'coop' ? ['mg', 'sam', 'tk', 'hu', 'ow'][PVP.aiN % 5] : pvpChars().find(c => !pvpTeam(tm).some(i => PVP.pl[i].ch === c)) || 'pig';
   PVP.pl[id] = { n: nm, tm, ch, rdy: true, ai: 1, lv: PVP.aiLv || 2 }; PVP.ais[id] = { id, pos: new V3(), target: new V3(), yaw: 0, hp: 100, dead: false, deadT: 0, sc: 0, k: 0, m: 0, dc: 0, cv: 0, prot: 0, fireT: 0, seeT: 0, tgt: null, thinkT: 0, a: 0, sendT: 0, strafe: 1, strafeT: 0, navF: null, navFor: '' };
   pvpBcastLobby(); pvpSys(nm + ' 加入了（電腦）'); pvpRoomDraw();
 }
@@ -7501,7 +7646,7 @@ function coopSetMode(m) {
   const ids = Object.keys(PVP.pl);
   if (m === 'coop' && ids.length > 4) { pvpSys('現在房間有 ' + ids.length + ' 人（含電腦），月神殿最多 4 人，先請人離開或踢掉電腦才能換'); return; } /* 人數不對就不給換 */
   PVP.mode = m;
-  if (m === 'coop') { for (const id of ids.slice(4)) pvpKick(id); let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = 0; p.ch = p.ai ? ['mg', 'sam', 'tk', 'hu'][i++ % 4] : 'mg'; if (id !== 'h' && !p.ai) p.rdy = false; } }
+  if (m === 'coop') { for (const id of ids.slice(4)) pvpKick(id); let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = 0; p.ch = p.ai ? ['mg', 'sam', 'tk', 'hu', 'ow'][i++ % 5] : 'mg'; if (id !== 'h' && !p.ai) p.rdy = false; } }
   else { let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = i++ % 2; p.ch = 'pig'; if (id !== 'h' && !p.ai) p.rdy = false; } for (const t of [0, 1]) pvpTeam(t).forEach((id, k) => { PVP.pl[id].ch = pvpChars()[k % pvpChars().length]; }); }
   pvpBcastLobby(); pvpSys(m === 'coop' ? '房主改成「月神殿合作」：大家一隊，一起守水晶' : '房主改成「夜市對戰」'); pvpRoomDraw();
 }
@@ -7525,7 +7670,7 @@ function coopSetMode(m) {
   $('#pvprTeams').innerHTML = h + '</div>';
   $('#pvprTeams').querySelectorAll('button[data-ai]').forEach(b => b.onclick = () => pvpAddAI(0));
   $('#pvprTeams').querySelectorAll('button[data-kick]').forEach(b => b.onclick = () => pvpKick(b.dataset.kick));
-  $('#pvprTeams').querySelectorAll('button[data-aich]').forEach(b => b.onclick = () => { const p = PVP.pl[b.dataset.aich]; if (!p) return; const L = ['mg', 'sam', 'tk', 'hu']; p.ch = L[(L.indexOf(p.ch) + 1) % 4]; pvpBcastLobby(); pvpRoomDraw(); });
+  $('#pvprTeams').querySelectorAll('button[data-aich]').forEach(b => b.onclick = () => { const p = PVP.pl[b.dataset.aich]; if (!p) return; const L = ['mg', 'sam', 'tk', 'hu', 'ow']; p.ch = L[(L.indexOf(p.ch) + 1) % 5]; pvpBcastLobby(); pvpRoomDraw(); });
   const go = $('#pvprGo'), waiting = ids.filter(id => id !== 'h' && !PVP.pl[id].rdy).map(pvpName);
   $('#pvprS').textContent = PVP.host ? '你是房主。可以先補電腦隊友，或把房號給朋友；大家都準備好就能開始。' : '選好角色後按「準備」，等房主開始。';
   if (PVP.host) { go.textContent = '開始守護'; go.disabled = !pvpCanStart(); $('#pvprHint').textContent = waiting.length ? '還在等：' + waiting.join('、') : ids.length < 2 ? '一個人也能開，或先補電腦隊友' : '大家都準備好了！'; }
@@ -7660,7 +7805,7 @@ function coopStatSync(dt) { /* 其他人：凍住、暈、減速、擊退要告�
 /* ---------- 看得到隊友在出招 ---------- */
 const COOP_COL = { fire: '#ff7a1a', ice: '#8fdcff', wind: '#9affc0', storm: '#ffe14a' };
 function coopAim() { const dir = new V3(); camera.getWorldDirection(dir); ray.set(camera.position, dir); ray.far = 45; const h = ray.intersectObjects([terrainRef, ...coverMeshes, ...TP.mobs.filter(b => b.on && !b.dead).map(b => b.mesh)], false)[0]; return h ? h.point : camera.position.clone().addScaledVector(dir, 30); }
-function coopCast(k, big) { if (!coopOn() || PVP.ph !== 'play') return; const a = coopAim(), col = CHAR === 'mage' ? COOP_COL[SCHOOL] || '#ffd84a' : CHAR === 'sam' ? '#bfe8ff' : CHAR === 'tiger' ? '#7ff6ff' : '#ff8a3a';
+function coopCast(k, big) { if (!coopOn() || PVP.ph !== 'play') return; const a = coopAim(), col = CHAR === 'mage' ? COOP_COL[SCHOOL] || '#ffd84a' : CHAR === 'sam' ? '#bfe8ff' : CHAR === 'tiger' ? '#7ff6ff' : CHAR === 'owl' ? '#ffd36a' : '#ff8a3a';
   PVP.shotT = time; pvpSend({ t: 'cx', k, b: [pf2(a.x), pf2(a.y), pf2(a.z)], c: col, g: big ? 1 : 0 }); }
 const COOP_PROJ = [];
 function coopFx(from, d) { /* 別人（或電腦隊友）出招的樣子：魔法是一顆光球飛過去，近戰是一道刀光／火光 */
@@ -7678,6 +7823,7 @@ mageShoot = coopWrap(mageShoot, 'bolt'); mageBall = coopWrap(mageBall, 'ball', 1
 samSlash = coopWrap(samSlash, 'melee'); samQ = coopWrap(samQ, 'melee', 1); samF = coopWrap(samF, 'ult', 1); samDash = coopWrap(samDash, 'dash');
 tankSwing = coopWrap(tankSwing, 'melee'); tkThrow = coopWrap(tkThrow, 'throw', 1); tankF = coopWrap(tankF, 'ult', 1); tankE = coopWrap(tankE, 'dash');
 tigerSwing = coopWrap(tigerSwing, 'melee'); tgFire = coopWrap(tgFire, 'ball', 1); tigerQ = coopWrap(tigerQ, 'melee', 1); tigerF = coopWrap(tigerF, 'ult', 1); tigerE = coopWrap(tigerE, 'dash');
+owShoot = coopWrap(owShoot, 'bolt'); owlQ = coopWrap(owlQ, 'ball', 1); owlF = coopWrap(owlF, 'ult', 1); owlE = coopWrap(owlE, 'dash');
 
 /* ---------- 收到的東西 ---------- */
 { const _d2 = pvpData2; pvpData2 = function (d) {
@@ -7736,7 +7882,7 @@ function coopAiSpawn(ai, first) { const ids = Object.keys(PVP.pl), k = Math.max(
 function coopAiHurt(ai, d) { if (ai.dead || PVP.ph !== 'play') return; if (window.__hlog) console.log('AI hurt', ai.id, d, new Error().stack.split('\n').slice(2, 4).join(' | ').slice(0, 220)); const ch = (PVP.pl[ai.id] || {}).ch; ai.hp -= d * (ch === 'tk' ? (ai.blk > 0 ? 0.3 : 0.55) : 0.8); ai.hurtT = 3;
   if (ai.hp <= 0) { ai.dead = true; ai.dc++; ai.deadT = TP.wv.st === 'lost' ? 1e9 : Math.min(30, 4 + (ai.deaths++ || 0) * 4); feed(PVP.pl[ai.id].n + ' 倒下了', Math.ceil(ai.deadT) + ' 秒後在水晶旁復活'); pvpSend({ t: 'fd', a: PVP.pl[ai.id].n + ' 倒下了', b: '' }); } }
 /* 電腦隊友：普攻＋技能＋大招。傷害跟著怪的血量一起長，不會越打越刮痧 */
-const COOP_AI = { hu: { rng: 3.3, cd: 0.34, dmg: 30, sk: 5, ult: 24 }, mg: { rng: 14, cd: 0.42, dmg: 26, sk: 5.5, ult: 24 }, sam: { rng: 3.2, cd: 0.45, dmg: 36, sk: 6, ult: 24 }, tk: { rng: 3.3, cd: 0.75, dmg: 52, sk: 8, ult: 28 } };
+const COOP_AI = { ow: { rng: 16, cd: 0.5, dmg: 30, sk: 6, ult: 26 }, hu: { rng: 3.3, cd: 0.34, dmg: 30, sk: 5, ult: 24 }, mg: { rng: 14, cd: 0.42, dmg: 26, sk: 5.5, ult: 24 }, sam: { rng: 3.2, cd: 0.45, dmg: 36, sk: 6, ult: 24 }, tk: { rng: 3.3, cd: 0.75, dmg: 52, sk: 8, ult: 28 } };
 const coopWaveK = () => { const n = TP.wv.n; return 1 + 0.16 * n + 0.012 * n * n; };
 function coopAiHitMob(ai, b, d, kb, stun) { if (!b || !b.on || b.dead) return; const killed = coopMobHit(b, d * coopWaveK() * (COOP.hpK > 1 ? 1 + 0.25 * (COOP.hpK - 1) : 1), null, ai.pos); if (killed) { ai.k++; return; }
   if (kb && !b.K.mob.heavy) { const ex = b.pos.x - ai.pos.x, ez = b.pos.z - ai.pos.z, ed = Math.hypot(ex, ez) || 1; b.kb = new V3(ex / ed * kb, 0, ez / ed * kb); } if (stun) b.stunT = Math.max(b.stunT || 0, b.K.mob.boss ? 0.3 : stun); }
@@ -7749,7 +7895,7 @@ function coopAiPick(ai, p) { /* 先救水晶（貼著水晶敲的），再打飛
     let sc = da * 0.7 + dc * 0.8; if (dc < 6) sc -= 14; if (b.cTg === ai.id) sc -= 5; if (air && p.ch === 'mg') sc -= 6; if (b.K.mob.boss) sc -= 4; if (sc < bs) { bs = sc; best = b; } }
   return best; }
 function coopAiUpdate(dt) {
-  for (const id in PVP.ais) { const ai = PVP.ais[id], p0 = PVP.pl[id]; if (!p0) continue; const A = COOP_AI[p0.ch] || COOP_AI.mg, p = p0.ch === 'hu' ? Object.assign({}, p0, { ch: 'sam' }) : p0; /* 虎虎的電腦隊友：打法跟武士一樣（近戰、一直線的氣功波、連打大招） */ ai.a = Math.max(0, (ai.a || 0) - dt);
+  for (const id in PVP.ais) { const ai = PVP.ais[id], p0 = PVP.pl[id]; if (!p0) continue; const A = COOP_AI[p0.ch] || COOP_AI.mg, p = p0.ch === 'hu' ? Object.assign({}, p0, { ch: 'sam' }) : p0.ch === 'ow' ? Object.assign({}, p0, { ch: 'mg' }) : p0; /* 梟的電腦隊友：打法跟學姊一樣（遠程、範圍技、大範圍大招） */ /* 虎虎的電腦隊友：打法跟武士一樣（近戰、一直線的氣功波、連打大招） */ ai.a = Math.max(0, (ai.a || 0) - dt);
     if (ai.skT === undefined) { ai.skT = 3 + R() * 2; ai.ulT = 12 + R() * 6; } ai.skT -= dt; ai.ulT -= dt; ai.blk = Math.max(0, (ai.blk || 0) - dt); ai.hurtT = Math.max(0, (ai.hurtT || 0) - dt);
     if (ai.dead) { ai.deadT -= dt; if (ai.deadT <= 0 && TP.wv.st !== 'lost') { coopAiSpawn(ai, false); fxSphere(new V3(ai.pos.x, 1, ai.pos.z), 30, 7, 0.5, 0.4, 0.02, FC.white, FC.cyan, true, 0.4, 2); } }
     else {
@@ -7802,10 +7948,10 @@ function coopPreload(ch) {
   try { initAudio(); } catch (e) { }
   try { if (!TP.built) { tpBuild(); TP.built = true; } } catch (e) { }
   try { tpMobInit(); } catch (e) { }
-  try { if (C.c === 'sam') { samInit(); kLoad(); } if (C.c === 'tank') { tankInit(); tkLoad(); tkUfxInit(); } if (C.c === 'tiger') tigerInit(); } catch (e) { }
+  try { if (C.c === 'sam') { samInit(); kLoad(); } if (C.c === 'tank') { tankInit(); tkLoad(); tkUfxInit(); } if (C.c === 'tiger') tigerInit(); if (C.c === 'owl') { owlInit(); owVfxInit(); } } catch (e) { }
   const texs = () => { const L = []; for (const k of TPKEYS) { const K = KINDS[k]; if (!K) continue; for (const p in K.poses) if (K.poses[p] && K.poses[p].tex) L.push(K.poses[p].tex); } return [...new Set(L)]; };
   const step = () => {
-    const T = texs(), ok = T.filter(coopTexOk).length, mdl = C.c === 'tank' ? (TK.ready ? 1 : 0) : C.c === 'tiger' ? (TG.ready ? 1 : 0) : C.c === 'sam' ? (SAM.K ? 1 : 0) : 1, tot = T.length + 1, done = ok + mdl;
+    const T = texs(), ok = T.filter(coopTexOk).length, mdl = C.c === 'tank' ? (TK.ready ? 1 : 0) : C.c === 'tiger' ? (TG.ready ? 1 : 0) : C.c === 'owl' ? (OW.ready ? 1 : 0) : C.c === 'sam' ? (SAM.K ? 1 : 0) : 1, tot = T.length + 1, done = ok + mdl;
     COOP.pct = Math.round(done / Math.max(1, tot) * 100); coopLdUI();
     if ((done < tot && performance.now() - t0 < 30000) || !TP.built) { setTimeout(step, 250); return; }
     /* 讓顯示卡先把圖、特效都處理一次 */

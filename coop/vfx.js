@@ -22324,6 +22324,4929 @@ const defaultOptions = {"size":1,"speed":1};
 F['starblade-explosion'] = function (options = {}) { return createStarbladeExplosion(THREE,preset,{...defaultOptions,...options}); };
 
 })();
+(function () { var __vfxModule = (function(exports, three) {
+
+Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+//#region \0rolldown/runtime.js
+	var __create = Object.create;
+	var __defProp = Object.defineProperty;
+	var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+	var __getOwnPropNames = Object.getOwnPropertyNames;
+	var __getProtoOf = Object.getPrototypeOf;
+	var __hasOwnProp = Object.prototype.hasOwnProperty;
+	var __copyProps = (to, from, except, desc) => {
+		if (from && typeof from === "object" || typeof from === "function") {
+			for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+				key = keys[i];
+				if (!__hasOwnProp.call(to, key) && key !== except) {
+					__defProp(to, key, {
+						get: ((k) => from[k]).bind(null, key),
+						enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+					});
+				}
+			}
+		}
+		return to;
+	};
+	var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+		value: mod,
+		enumerable: true
+	}) : target, mod));
+
+//#endregion
+three = __toESM(three, 1);
+
+//#region src/effects/option-values.js
+/** @param {unknown} value @param {number} min @param {number} max @param {number} fallback */
+	function finiteRange(value, min, max, fallback) {
+		return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+	}
+
+//#endregion
+//#region src/effects/celestial-arrow-rain-runtime.js
+	const SEQUENCE_DURATION = 4.5;
+	const GIANT_IMPACT_TIME = 2.5;
+	/**
+	* Platform LOD presets balancing visual richness, draw-call count, and texture VRAM.
+	* - high:   Desktop / Console (~8.3 MB procedural texture VRAM)
+	* - medium: Mid-tier Desktop / Tablet (~8.1 MB VRAM, lighter particle pools)
+	* - low:    Mobile WebGL (~2.1 MB VRAM, lean geometry & particle counts)
+	*/
+	const QUALITY_PRESETS = {
+		high: {
+			label: "高 (桌面)",
+			textureSize: 512,
+			starSize: 256,
+			arrowCount: 110,
+			maxArrows: 180,
+			maxShockwaves: 200,
+			maxStars: 190,
+			maxDust: 140,
+			maxSparks: 280,
+			bloomEnabled: true
+		},
+		medium: {
+			label: "中 (平衡)",
+			textureSize: 512,
+			starSize: 128,
+			arrowCount: 80,
+			maxArrows: 120,
+			maxShockwaves: 130,
+			maxStars: 120,
+			maxDust: 84,
+			maxSparks: 160,
+			bloomEnabled: true
+		},
+		low: {
+			label: "低 (行動)",
+			textureSize: 256,
+			starSize: 128,
+			arrowCount: 50,
+			maxArrows: 80,
+			maxShockwaves: 85,
+			maxStars: 80,
+			maxDust: 44,
+			maxSparks: 88,
+			bloomEnabled: false
+		}
+	};
+	const THEMES = {
+		celestial: {
+			name: "星穹聖光",
+			accentCss: "#38bdf8",
+			accent2Css: "#fbbf24",
+			accentSoft: "rgba(56, 189, 248, 0.28)",
+			ink: 726576,
+			primary: 959977,
+			secondary: 16096779,
+			core: 14743551,
+			dustDark: 2503754,
+			dustLight: 8032944,
+			crackCore: 3718648,
+			crackEdge: 725538
+		},
+		crimson: {
+			name: "猩紅業火",
+			accentCss: "#f87171",
+			accent2Css: "#f59e0b",
+			accentSoft: "rgba(239, 68, 68, 0.30)",
+			ink: 2361613,
+			primary: 14427686,
+			secondary: 16347926,
+			core: 16771276,
+			dustDark: 3350564,
+			dustLight: 8542558,
+			crackCore: 16347926,
+			crackEdge: 1705992
+		},
+		astral: {
+			name: "星靈幻紫",
+			accentCss: "#c084fc",
+			accent2Css: "#f472b6",
+			accentSoft: "rgba(168, 85, 247, 0.30)",
+			ink: 1772334,
+			primary: 9647082,
+			secondary: 15485081,
+			core: 16246527,
+			dustDark: 2891842,
+			dustLight: 8152734,
+			crackCore: 15235577,
+			crackEdge: 1444132
+		},
+		emerald: {
+			name: "蒼翠風暴",
+			accentCss: "#34d399",
+			accent2Css: "#2dd4bf",
+			accentSoft: "rgba(16, 185, 129, 0.28)",
+			ink: 467996,
+			primary: 366185,
+			secondary: 3003583,
+			core: 14483189,
+			dustDark: 1979696,
+			dustLight: 6394246,
+			crackCore: 3462041,
+			crackEdge: 465429
+		}
+	};
+	const DEFAULT_CONFIG = {
+		"theme": "celestial",
+		"quality": "high",
+		"arrowCount": 110,
+		"radius": 5.2,
+		"slantDeg": 20,
+		"maxArrows": 180,
+		"maxShockwaves": 200,
+		"maxStars": 190,
+		"maxDust": 140,
+		"maxSparks": 280
+	};
+	/**
+	* Creates an isolated per-instance theme uniform bundle so multiple concurrent
+	* Arrow Rain casts can use independent color palettes without clobbering each other.
+	*/
+	function createThemeUniforms(themeOrKey = "celestial") {
+		const theme = typeof themeOrKey === "string" ? THEMES[themeOrKey] || THEMES.celestial : themeOrKey;
+		return {
+			ink: { value: new three.Color(theme.ink) },
+			primary: { value: new three.Color(theme.primary) },
+			secondary: { value: new three.Color(theme.secondary) },
+			core: { value: new three.Color(theme.core) },
+			dustDark: { value: new three.Color(theme.dustDark) },
+			dustLight: { value: new three.Color(theme.dustLight) },
+			crackCore: { value: new three.Color(theme.crackCore) },
+			crackEdge: { value: new three.Color(theme.crackEdge) }
+		};
+	}
+	function applyThemeToUniforms(themeU, themeOrKey) {
+		const theme = typeof themeOrKey === "string" ? THEMES[themeOrKey] || THEMES.celestial : themeOrKey;
+		themeU.ink.value.setHex(theme.ink);
+		themeU.primary.value.setHex(theme.primary);
+		themeU.secondary.value.setHex(theme.secondary);
+		themeU.core.value.setHex(theme.core);
+		themeU.dustDark.value.setHex(theme.dustDark);
+		themeU.dustLight.value.setHex(theme.dustLight);
+		themeU.crackCore.value.setHex(theme.crackCore);
+		themeU.crackEdge.value.setHex(theme.crackEdge);
+		return theme;
+	}
+	function mulberry32(seed) {
+		let a = seed >>> 0;
+		return function() {
+			a |= 0;
+			a = a + 1831565813 | 0;
+			let t = Math.imul(a ^ a >>> 15, 1 | a);
+			t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+			return ((t ^ t >>> 14) >>> 0) / 4294967296;
+		};
+	}
+	function clamp01(v) {
+		return v < 0 ? 0 : v > 1 ? 1 : v;
+	}
+	function smoothstep(edge0, edge1, x) {
+		const t = clamp01((x - edge0) / (edge1 - edge0));
+		return t * t * (3 - 2 * t);
+	}
+	function easeOutCubic(t) {
+		const c = clamp01(t);
+		return 1 - Math.pow(1 - c, 3);
+	}
+	function easeOutBack(t) {
+		const c = clamp01(t);
+		return 1 + 2.70158 * Math.pow(c - 1, 3) + 1.70158 * Math.pow(c - 1, 2);
+	}
+	function easeInCubic(t) {
+		const c = clamp01(t);
+		return c * c * c;
+	}
+	/**
+	* Creates a resolution-independent 2D canvas. Drawing proceeds in logical coordinates
+	* (default 1024x1024) while rasterizing directly into `pixelSize x pixelSize` for ~78% VRAM savings.
+	*/
+	function createCanvas2D(pixelSize, logicalSize = 1024) {
+		const canvas = document.createElement("canvas");
+		canvas.width = pixelSize;
+		canvas.height = pixelSize;
+		const ctx = canvas.getContext("2d");
+		const scale = pixelSize / logicalSize;
+		if (scale !== 1) ctx.scale(scale, scale);
+		return {
+			canvas,
+			ctx,
+			size: logicalSize,
+			half: logicalSize * .5,
+			pixelSize
+		};
+	}
+	function drawLayeredRunePath(ctx, drawFn, inkW, primaryW, coreW, isSecondary = false) {
+		ctx.lineCap = "round";
+		ctx.lineJoin = "round";
+		ctx.strokeStyle = "rgba(0, 0, 0, 1)";
+		ctx.lineWidth = inkW;
+		ctx.beginPath();
+		drawFn(ctx);
+		ctx.stroke();
+		ctx.strokeStyle = isSecondary ? "rgba(0, 40, 255, 1)" : "rgba(0, 255, 0, 1)";
+		ctx.lineWidth = primaryW;
+		ctx.beginPath();
+		drawFn(ctx);
+		ctx.stroke();
+		if (coreW > 0) {
+			ctx.strokeStyle = isSecondary ? "rgba(210, 80, 255, 1)" : "rgba(255, 255, 0, 1)";
+			ctx.lineWidth = coreW;
+			ctx.beginPath();
+			drawFn(ctx);
+			ctx.stroke();
+		}
+	}
+	function createSkyRingOuterTexture(pixelSize = 512, anisotropy = 4) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 1024);
+		ctx.clearRect(0, 0, size, size);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 456, 0, Math.PI * 2), 20, 11, 4, false);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 422, 0, Math.PI * 2), 14, 7, 2.5, true);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 366, 0, Math.PI * 2), 16, 8, 3, false);
+		for (let i = 0; i < 24; i++) {
+			const ang = i / 24 * Math.PI * 2;
+			ctx.save();
+			ctx.translate(half, half);
+			ctx.rotate(ang);
+			const type = i % 4;
+			drawLayeredRunePath(ctx, (c) => {
+				if (type === 0) {
+					c.moveTo(380, -9);
+					c.lineTo(410, 0);
+					c.lineTo(380, 9);
+					c.moveTo(392, -6);
+					c.lineTo(392, 6);
+				} else if (type === 1) {
+					c.moveTo(382, -8);
+					c.lineTo(408, 8);
+					c.moveTo(382, 8);
+					c.lineTo(408, -8);
+				} else if (type === 2) {
+					c.moveTo(380, 0);
+					c.lineTo(410, 0);
+					c.moveTo(395, -10);
+					c.lineTo(395, 10);
+				} else {
+					c.moveTo(382, -7);
+					c.lineTo(408, -7);
+					c.lineTo(395, 9);
+					c.closePath();
+				}
+			}, 9, 4.5, 1.8, i % 2 === 1);
+			ctx.restore();
+		}
+		for (let i = 0; i < 12; i++) {
+			const ang = i / 12 * Math.PI * 2;
+			ctx.save();
+			ctx.translate(half, half);
+			ctx.rotate(ang);
+			drawLayeredRunePath(ctx, (c) => {
+				c.moveTo(438, 0);
+				c.lineTo(456, -12);
+				c.lineTo(476, 0);
+				c.lineTo(456, 12);
+				c.closePath();
+			}, 10, 5, 2, true);
+			ctx.restore();
+		}
+		const tex = new three.CanvasTexture(canvas);
+		tex.anisotropy = anisotropy;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function createSkyRingMidTexture(pixelSize = 512, anisotropy = 4) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 1024);
+		ctx.clearRect(0, 0, size, size);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 344, 0, Math.PI * 2), 16, 8, 3, true);
+		for (let t = 0; t < 2; t++) {
+			const offset = t * Math.PI / 3;
+			drawLayeredRunePath(ctx, (c) => {
+				for (let i = 0; i <= 3; i++) {
+					const ang = offset + i * Math.PI * 2 / 3;
+					const x = half + Math.cos(ang) * 336;
+					const y = half + Math.sin(ang) * 336;
+					if (i === 0) c.moveTo(x, y);
+					else c.lineTo(x, y);
+				}
+			}, 18, 9, 3.2, t === 1);
+		}
+		for (let i = 0; i < 6; i++) {
+			const ang = i / 6 * Math.PI * 2;
+			const cx = half + Math.cos(ang) * 336;
+			const cy = half + Math.sin(ang) * 336;
+			drawLayeredRunePath(ctx, (c) => c.arc(cx, cy, 26, 0, Math.PI * 2), 11, 5.5, 2, false);
+		}
+		const tex = new three.CanvasTexture(canvas);
+		tex.anisotropy = anisotropy;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function createSkyRingInnerTexture(pixelSize = 512, anisotropy = 4) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 1024);
+		ctx.clearRect(0, 0, size, size);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 224, 0, Math.PI * 2), 15, 7.5, 2.5, false);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 138, 0, Math.PI * 2), 12, 6, 2, true);
+		drawLayeredRunePath(ctx, (c) => {
+			for (let i = 0; i <= 16; i++) {
+				const ang = i / 16 * Math.PI * 2;
+				const r = i % 2 === 0 ? 216 : 94;
+				const x = half + Math.cos(ang) * r;
+				const y = half + Math.sin(ang) * r;
+				if (i === 0) c.moveTo(x, y);
+				else c.lineTo(x, y);
+			}
+		}, 15, 7, 2.5, false);
+		drawLayeredRunePath(ctx, (c) => {
+			c.moveTo(half, half - 54);
+			c.lineTo(half + 54, half);
+			c.lineTo(half, half + 54);
+			c.lineTo(half - 54, half);
+			c.closePath();
+		}, 12, 6, 2.5, true);
+		const tex = new three.CanvasTexture(canvas);
+		tex.anisotropy = anisotropy;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function createGroundOuterTexture(pixelSize = 512, anisotropy = 4) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 1024);
+		ctx.clearRect(0, 0, size, size);
+		for (let i = 0; i < 4; i++) {
+			const a0 = i * Math.PI / 2 + .14;
+			const a1 = (i + 1) * Math.PI / 2 - .14;
+			drawLayeredRunePath(ctx, (c) => c.arc(half, half, 456, a0, a1), 22, 11, 3.8, false);
+		}
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 412, 0, Math.PI * 2), 12, 6, 2, true);
+		for (let i = 0; i < 8; i++) {
+			const ang = i / 8 * Math.PI * 2;
+			ctx.save();
+			ctx.translate(half, half);
+			ctx.rotate(ang);
+			drawLayeredRunePath(ctx, (c) => {
+				c.moveTo(476, -14);
+				c.lineTo(436, 0);
+				c.lineTo(476, 14);
+			}, 14, 7, 2.5, i % 2 === 0);
+			ctx.restore();
+		}
+		for (let i = 0; i < 32; i++) {
+			if (i % 4 === 0) continue;
+			const ang = i / 32 * Math.PI * 2;
+			ctx.save();
+			ctx.translate(half, half);
+			ctx.rotate(ang);
+			drawLayeredRunePath(ctx, (c) => {
+				c.moveTo(412, 0);
+				c.lineTo(434, 0);
+			}, 8, 3.5, 1, false);
+			ctx.restore();
+		}
+		const tex = new three.CanvasTexture(canvas);
+		tex.anisotropy = anisotropy;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function createGroundInnerTexture(pixelSize = 512, anisotropy = 4) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 1024);
+		ctx.clearRect(0, 0, size, size);
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 310, 0, Math.PI * 2), 14, 7, 2.2, false);
+		drawLayeredRunePath(ctx, (c) => {
+			for (let i = 0; i <= 8; i++) {
+				const ang = i / 8 * Math.PI * 2 + Math.PI / 8;
+				const x = half + Math.cos(ang) * 304;
+				const y = half + Math.sin(ang) * 304;
+				if (i === 0) c.moveTo(x, y);
+				else c.lineTo(x, y);
+			}
+		}, 14, 6.5, 2.2, true);
+		for (let i = 0; i < 4; i++) {
+			const ang = i * Math.PI / 2;
+			ctx.save();
+			ctx.translate(half, half);
+			ctx.rotate(ang);
+			drawLayeredRunePath(ctx, (c) => {
+				c.moveTo(95, 0);
+				c.lineTo(290, 0);
+			}, 12, 5.5, 2, false);
+			ctx.restore();
+		}
+		drawLayeredRunePath(ctx, (c) => c.arc(half, half, 86, 0, Math.PI * 2), 14, 7, 2.5, true);
+		const tex = new three.CanvasTexture(canvas);
+		tex.anisotropy = anisotropy;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function createGroundCrackDecalTexture(pixelSize = 512, anisotropy = 4) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 1024);
+		const rng = mulberry32(918273);
+		ctx.clearRect(0, 0, size, size);
+		const MAX_SAFE_R = size * .42;
+		const scorchGrad = ctx.createRadialGradient(half, half, 0, half, half, size * .24);
+		scorchGrad.addColorStop(0, "rgba(220, 255, 80, 0.92)");
+		scorchGrad.addColorStop(.28, "rgba(130, 230, 40, 0.72)");
+		scorchGrad.addColorStop(.62, "rgba(20, 150, 10, 0.34)");
+		scorchGrad.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+		ctx.fillStyle = scorchGrad;
+		ctx.beginPath();
+		ctx.arc(half, half, size * .24, 0, Math.PI * 2);
+		ctx.fill();
+		function fillTaperedCrack(points, startWidth, fillStyle) {
+			if (points.length < 2) return;
+			const left = [];
+			const right = [];
+			const n = points.length;
+			for (let i = 0; i < n; i++) {
+				const p = points[i];
+				const prev = points[Math.max(0, i - 1)];
+				const next = points[Math.min(n - 1, i + 1)];
+				let dx = next.x - prev.x;
+				let dy = next.y - prev.y;
+				const len = Math.hypot(dx, dy) || 1;
+				dx /= len;
+				dy /= len;
+				const nx = -dy;
+				const ny = dx;
+				const progress = i / (n - 1);
+				const w = startWidth * Math.pow(1 - progress, 1.35);
+				left.push({
+					x: p.x + nx * w,
+					y: p.y + ny * w
+				});
+				right.push({
+					x: p.x - nx * w,
+					y: p.y - ny * w
+				});
+			}
+			ctx.fillStyle = fillStyle;
+			ctx.beginPath();
+			ctx.moveTo(left[0].x, left[0].y);
+			for (let i = 1; i < n; i++) ctx.lineTo(left[i].x, left[i].y);
+			for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+			ctx.closePath();
+			ctx.fill();
+		}
+		function buildCrackBranch(startX, startY, baseAngle, targetDist, steps) {
+			const pts = [{
+				x: startX,
+				y: startY
+			}];
+			let curX = startX;
+			let curY = startY;
+			let ang = baseAngle;
+			const stepLen = targetDist / steps;
+			for (let s = 1; s <= steps; s++) {
+				ang += (rng() - .5) * .42;
+				let nx = curX + Math.cos(ang) * stepLen;
+				let ny = curY + Math.sin(ang) * stepLen;
+				const rFromCenter = Math.hypot(nx - half, ny - half);
+				if (rFromCenter > MAX_SAFE_R) {
+					const scale = MAX_SAFE_R / rFromCenter;
+					nx = half + (nx - half) * scale;
+					ny = half + (ny - half) * scale;
+					pts.push({
+						x: nx,
+						y: ny
+					});
+					break;
+				}
+				curX = nx;
+				curY = ny;
+				pts.push({
+					x: curX,
+					y: curY
+				});
+			}
+			return pts;
+		}
+		const mainCracks = [];
+		const subCracks = [];
+		const numMain = 16;
+		for (let i = 0; i < numMain; i++) {
+			const angle = i / numMain * Math.PI * 2 + (rng() - .5) * .24;
+			const organicLen = size * (.18 + rng() * .22);
+			const steps = 8 + Math.floor(rng() * 5);
+			const startOffset = 8 + rng() * 14;
+			const pts = buildCrackBranch(half + Math.cos(angle) * startOffset, half + Math.sin(angle) * startOffset, angle, organicLen, steps);
+			const baseW = 7.5 + rng() * 5.5;
+			mainCracks.push({
+				pts,
+				baseW
+			});
+			const forkCount = rng() > .35 ? 2 : 1;
+			for (let f = 0; f < forkCount; f++) {
+				const origin = pts[Math.min(pts.length - 2, Math.max(2, Math.floor(pts.length * (.28 + rng() * .42))))];
+				const forkAngle = angle + (f % 2 === 0 ? 1 : -1) * (.35 + rng() * .55);
+				const forkLen = organicLen * (.26 + rng() * .28);
+				const subPts = buildCrackBranch(origin.x, origin.y, forkAngle, forkLen, 5);
+				subCracks.push({
+					pts: subPts,
+					baseW: baseW * (.45 + rng() * .15)
+				});
+			}
+		}
+		mainCracks.forEach(({ pts, baseW }) => fillTaperedCrack(pts, baseW * 1.45, "rgba(0, 235, 30, 0.94)"));
+		subCracks.forEach(({ pts, baseW }) => fillTaperedCrack(pts, baseW * 1.35, "rgba(0, 215, 25, 0.88)"));
+		mainCracks.forEach(({ pts, baseW }) => fillTaperedCrack(pts, baseW * .52, "rgba(255, 120, 255, 0.98)"));
+		subCracks.forEach(({ pts, baseW }) => fillTaperedCrack(pts, baseW * .42, "rgba(235, 90, 220, 0.92)"));
+		for (let i = 0; i < 42; i++) {
+			const ang = rng() * Math.PI * 2;
+			const dist = size * (.06 + rng() * .2);
+			const cx = half + Math.cos(ang) * dist;
+			const cy = half + Math.sin(ang) * dist;
+			const chipR = 3 + rng() * 6;
+			ctx.fillStyle = "rgba(0, 200, 140, 0.78)";
+			ctx.beginPath();
+			for (let v = 0; v < 5; v++) {
+				const va = v / 5 * Math.PI * 2 + rng() * .5;
+				const vr = chipR * (.6 + rng() * .5);
+				const px = cx + Math.cos(va) * vr;
+				const py = cy + Math.sin(va) * vr;
+				if (v === 0) ctx.moveTo(px, py);
+				else ctx.lineTo(px, py);
+			}
+			ctx.closePath();
+			ctx.fill();
+		}
+		const tex = new three.CanvasTexture(canvas);
+		tex.anisotropy = anisotropy;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function createStarburstTexture(pixelSize = 256) {
+		const { canvas, ctx, size, half } = createCanvas2D(pixelSize, 512);
+		ctx.clearRect(0, 0, size, size);
+		const halo = ctx.createRadialGradient(half, half, 0, half, half, half * .48);
+		halo.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+		halo.addColorStop(.35, "rgba(255, 255, 255, 0.35)");
+		halo.addColorStop(1, "rgba(255, 255, 255, 0.0)");
+		ctx.fillStyle = halo;
+		ctx.fillRect(0, 0, size, size);
+		function drawSpike(angle, length, width) {
+			ctx.save();
+			ctx.translate(half, half);
+			ctx.rotate(angle);
+			const g = ctx.createLinearGradient(0, -length, 0, length);
+			g.addColorStop(0, "rgba(255,255,255,0)");
+			g.addColorStop(.5, "rgba(255,255,255,0.95)");
+			g.addColorStop(1, "rgba(255,255,255,0)");
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.moveTo(0, -length);
+			ctx.lineTo(width, 0);
+			ctx.lineTo(0, length);
+			ctx.lineTo(-width, 0);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		}
+		drawSpike(0, half * .92, 18);
+		drawSpike(Math.PI * .5, half * .92, 18);
+		drawSpike(Math.PI * .25, half * .52, 10);
+		drawSpike(-Math.PI * .25, half * .52, 10);
+		const tex = new three.CanvasTexture(canvas);
+		tex.generateMipmaps = false;
+		tex.minFilter = three.LinearFilter;
+		tex.needsUpdate = true;
+		return tex;
+	}
+	function mergeArrowParts(parts) {
+		let totalVerts = 0;
+		const normalized = parts.map(({ geo, partId }) => {
+			const g = geo.index ? geo.toNonIndexed() : geo.clone();
+			if (!g.attributes.normal) g.computeVertexNormals();
+			totalVerts += g.attributes.position.count;
+			return {
+				g,
+				partId
+			};
+		});
+		const positions = new Float32Array(totalVerts * 3);
+		const normals = new Float32Array(totalVerts * 3);
+		const partIds = new Float32Array(totalVerts);
+		let offset = 0;
+		for (const { g, partId } of normalized) {
+			const count = g.attributes.position.count;
+			positions.set(g.attributes.position.array, offset * 3);
+			normals.set(g.attributes.normal.array, offset * 3);
+			partIds.fill(partId, offset, offset + count);
+			offset += count;
+			g.dispose();
+		}
+		const merged = new three.BufferGeometry();
+		merged.setAttribute("position", new three.BufferAttribute(positions, 3));
+		merged.setAttribute("normal", new three.BufferAttribute(normals, 3));
+		merged.setAttribute("aPartId", new three.BufferAttribute(partIds, 1));
+		merged.computeBoundingSphere();
+		return merged;
+	}
+	function createStylizedArrowGeometry(includeCrossguard = false) {
+		const parts = [];
+		const headGeo = new three.ConeGeometry(.135, .62, 4, 1);
+		headGeo.rotateX(Math.PI);
+		headGeo.translate(0, -.05, 0);
+		parts.push({
+			geo: headGeo,
+			partId: 1
+		});
+		const headBack = new three.ConeGeometry(.135, .22, 4, 1);
+		headBack.translate(0, .37, 0);
+		parts.push({
+			geo: headBack,
+			partId: 1
+		});
+		const shaftGeo = new three.CylinderGeometry(.032, .046, 1.66, 6, 1);
+		shaftGeo.translate(0, 1.08, 0);
+		parts.push({
+			geo: shaftGeo,
+			partId: 0
+		});
+		const collarGeo = new three.CylinderGeometry(.072, .072, .08, 6, 1);
+		collarGeo.translate(0, .44, 0);
+		parts.push({
+			geo: collarGeo,
+			partId: 2
+		});
+		if (includeCrossguard) for (let side = -1; side <= 1; side += 2) {
+			const wing = new three.BoxGeometry(.46, .09, .045);
+			wing.rotateZ(side * .42);
+			wing.translate(side * .24, .56, 0);
+			parts.push({
+				geo: wing,
+				partId: 2
+			});
+		}
+		for (let i = 0; i < 3; i++) {
+			const ang = i / 3 * Math.PI * 2;
+			const fin = new three.BoxGeometry(.018, .52, .16);
+			const pos = fin.attributes.position;
+			for (let v = 0; v < pos.count; v++) {
+				const y = pos.getY(v);
+				if (pos.getZ(v) > 0) pos.setY(v, y + .18);
+			}
+			fin.computeVertexNormals();
+			fin.translate(0, 1.62, .09);
+			fin.rotateY(ang);
+			parts.push({
+				geo: fin,
+				partId: 2
+			});
+		}
+		return mergeArrowParts(parts);
+	}
+	function createCrossTrailGeometry() {
+		const p1 = new three.PlaneGeometry(.24, 1, 1, 1);
+		p1.translate(0, .5, 0);
+		const p2 = new three.PlaneGeometry(.24, 1, 1, 1);
+		p2.rotateY(Math.PI * .5);
+		p2.translate(0, .5, 0);
+		const g1 = p1.toNonIndexed();
+		const g2 = p2.toNonIndexed();
+		const c1 = g1.attributes.position.count;
+		const total = c1 + g2.attributes.position.count;
+		const pos = new Float32Array(total * 3);
+		const uv = new Float32Array(total * 2);
+		pos.set(g1.attributes.position.array, 0);
+		pos.set(g2.attributes.position.array, c1 * 3);
+		uv.set(g1.attributes.uv.array, 0);
+		uv.set(g2.attributes.uv.array, c1 * 2);
+		g1.dispose();
+		g2.dispose();
+		p1.dispose();
+		p2.dispose();
+		const merged = new three.BufferGeometry();
+		merged.setAttribute("position", new three.BufferAttribute(pos, 3));
+		merged.setAttribute("uv", new three.BufferAttribute(uv, 2));
+		merged.computeBoundingSphere();
+		return merged;
+	}
+	function createHelicalRibbonGeometry(radiusBottom, radiusTop, height, turns, width, phaseOffset) {
+		const segs = 44;
+		const positions = [];
+		const uvs = [];
+		const indices = [];
+		for (let i = 0; i <= segs; i++) {
+			const u = i / segs;
+			const y = u * height;
+			const r = three.MathUtils.lerp(radiusBottom, radiusTop, u);
+			const angle = phaseOffset + u * Math.PI * 2 * turns;
+			const w = width * Math.sin(u * Math.PI);
+			const cx = Math.cos(angle) * r;
+			const cz = Math.sin(angle) * r;
+			positions.push(cx, y - w * .5, cz);
+			positions.push(cx, y + w * .5, cz);
+			uvs.push(u, 0);
+			uvs.push(u, 1);
+			if (i < segs) {
+				const base = i * 2;
+				indices.push(base, base + 1, base + 2);
+				indices.push(base + 1, base + 3, base + 2);
+			}
+		}
+		const geo = new three.BufferGeometry();
+		geo.setAttribute("position", new three.Float32BufferAttribute(positions, 3));
+		geo.setAttribute("uv", new three.Float32BufferAttribute(uvs, 2));
+		geo.setIndex(indices);
+		geo.computeVertexNormals();
+		geo.computeBoundingSphere();
+		return geo;
+	}
+	function createDiamondSparkGeometry() {
+		const geo = new three.OctahedronGeometry(.11, 0);
+		geo.scale(.45, 1.9, .45);
+		geo.computeBoundingSphere();
+		return geo;
+	}
+	/**
+	* Wraps a shared base BufferGeometry with a per-instance InstancedBufferAttribute
+	* without duplicating vertex arrays. Dispose safely via `disposeInstancedWrapperGeometry()`.
+	*/
+	function createInstancedWrapperGeometry(baseGeo, instAttr) {
+		const geo = new three.BufferGeometry();
+		const sharedKeys = Object.keys(baseGeo.attributes);
+		for (let i = 0; i < sharedKeys.length; i++) {
+			const key = sharedKeys[i];
+			geo.setAttribute(key, baseGeo.attributes[key]);
+		}
+		if (baseGeo.index) geo.setIndex(baseGeo.index);
+		geo.setAttribute("aInstData", instAttr);
+		geo.boundingSphere = baseGeo.boundingSphere ? baseGeo.boundingSphere.clone() : null;
+		geo._sharedAttrKeys = sharedKeys;
+		geo._hasSharedIndex = Boolean(baseGeo.index);
+		return geo;
+	}
+	function disposeInstancedWrapperGeometry(geo) {
+		if (!geo) return;
+		if (geo._sharedAttrKeys) for (let i = 0; i < geo._sharedAttrKeys.length; i++) geo.deleteAttribute(geo._sharedAttrKeys[i]);
+		if (geo._hasSharedIndex) geo.setIndex(null);
+		geo.dispose();
+	}
+	/**
+	* Pre-allocates all shared GPU textures & geometries once per game level.
+	* Multiple simultaneous `DeterministicArrowRainVFX` instances share this bundle with 0 extra VRAM.
+	* Call `sharedAssets.dispose()` when unloading the scene/level.
+	*/
+	function createArrowRainSharedAssets(options = {}) {
+		const textureSize = options.textureSize || 512;
+		const starSize = options.starSize || 256;
+		const anisotropy = options.anisotropy || 4;
+		const texture = (create) => typeof document === "undefined" ? new three.Texture() : create();
+		const textures = {
+			skyOuter: texture(() => createSkyRingOuterTexture(textureSize, anisotropy)),
+			skyMid: texture(() => createSkyRingMidTexture(textureSize, anisotropy)),
+			skyInner: texture(() => createSkyRingInnerTexture(textureSize, anisotropy)),
+			groundOuter: texture(() => createGroundOuterTexture(textureSize, anisotropy)),
+			groundInner: texture(() => createGroundInnerTexture(textureSize, anisotropy)),
+			cracks: texture(() => createGroundCrackDecalTexture(textureSize, anisotropy)),
+			starburst: texture(() => createStarburstTexture(starSize))
+		};
+		const circleGeo = new three.CircleGeometry(1, 48);
+		circleGeo.rotateX(-Math.PI * .5);
+		const crackGeo = new three.CircleGeometry(3, 48);
+		crackGeo.rotateX(-Math.PI * .5);
+		const swGeo = new three.CircleGeometry(1, 28);
+		swGeo.rotateX(-Math.PI * .5);
+		const giantGeo = createStylizedArrowGeometry(true);
+		giantGeo.scale(2.55, 2.55, 2.55);
+		const pillarGeo = new three.CylinderGeometry(2.45, 1.45, 22, 24, 1, true);
+		pillarGeo.translate(0, 9.6, 0);
+		const geometries = {
+			circle: circleGeo,
+			crack: crackGeo,
+			arrow: createStylizedArrowGeometry(false),
+			trail: createCrossTrailGeometry(),
+			shockwave: swGeo,
+			star: new three.PlaneGeometry(1, 1),
+			dust: new three.IcosahedronGeometry(.45, 1),
+			spark: createDiamondSparkGeometry(),
+			giantArrow: giantGeo,
+			helix1: createHelicalRibbonGeometry(.75, 1.55, 5.4, 2.2, .34, 0),
+			helix2: createHelicalRibbonGeometry(.95, 1.85, 5.4, 2, .28, Math.PI),
+			pillar: pillarGeo
+		};
+		return {
+			textures,
+			geometries,
+			textureSize,
+			starSize,
+			estimatedTextureVramMB: (6 * textureSize * textureSize * 4 * 1.333 + starSize * starSize * 4) / 1048576,
+			dispose() {
+				Object.values(textures).forEach((t) => t && t.dispose());
+				Object.values(geometries).forEach((g) => g && g.dispose());
+			}
+		};
+	}
+	function createToonArrowMaterial(themeU, isGiant = false) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: true,
+			side: three.DoubleSide,
+			blending: three.NormalBlending,
+			uniforms: {
+				uInk: themeU.ink,
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core,
+				uLightDir: { value: new three.Vector3(.45, .82, .35).normalize() },
+				uGiantAlpha: { value: 1 },
+				uGiantDissolve: { value: 0 },
+				uIsGiant: { value: isGiant ? 1 : 0 }
+			},
+			vertexShader: `
+      attribute float aPartId;
+      #ifdef USE_INSTANCING
+        attribute vec4 aInstData;
+      #endif
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      varying float vPartId;
+      varying float vLocalY;
+      varying vec4 vInstData;
+
+      void main() {
+        vPartId = aPartId;
+        vLocalY = position.y;
+        #ifdef USE_INSTANCING
+          vInstData = aInstData;
+          vec4 localPos = instanceMatrix * vec4(position, 1.0);
+          vec3 norm = mat3(instanceMatrix) * normal;
+        #else
+          vInstData = vec4(1.0, 0.0, 0.0, 0.0);
+          vec4 localPos = vec4(position, 1.0);
+          vec3 norm = normal;
+        #endif
+
+        vec4 worldPos = modelMatrix * localPos;
+        vWorldPos = worldPos.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * norm);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+			fragmentShader: `
+      uniform vec3 uInk;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      uniform vec3 uLightDir;
+      uniform float uGiantAlpha;
+      uniform float uGiantDissolve;
+      uniform float uIsGiant;
+
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      varying float vPartId;
+      varying float vLocalY;
+      varying vec4 vInstData;
+
+      void main() {
+        float alpha = uIsGiant > 0.5 ? uGiantAlpha : vInstData.x;
+        float dissolve = uIsGiant > 0.5 ? uGiantDissolve : vInstData.y;
+        if (alpha <= 0.01) discard;
+
+        float heightNorm = clamp((vLocalY + 0.4) / 2.4, 0.0, 1.0);
+        float dissolveMask = heightNorm - dissolve * 1.18;
+        if (dissolve > 0.01 && dissolveMask < 0.0) discard;
+
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndl = dot(N, uLightDir) * 0.5 + 0.5;
+        float fresnel = 1.0 - max(dot(N, V), 0.0);
+
+        vec3 baseMid = uPrimary;
+        vec3 baseHi = uCore;
+        if (vPartId > 1.5) {
+          baseMid = uSecondary;
+          baseHi = mix(uSecondary, uCore, 0.55);
+        } else if (vPartId > 0.5) {
+          baseMid = mix(uPrimary, uCore, 0.25);
+          baseHi = uCore;
+        }
+
+        vec3 col;
+        if (ndl > 0.72) {
+          col = mix(baseMid, baseHi, 0.65);
+        } else if (ndl > 0.36) {
+          col = baseMid;
+        } else {
+          col = mix(uInk, baseMid, 0.45);
+        }
+
+        float inkRim = smoothstep(0.60, 0.78, fresnel);
+        col = mix(col, uInk, inkRim * 0.85);
+
+        float coreRidge = smoothstep(0.76, 0.94, max(dot(N, V), 0.0)) * step(0.4, vPartId);
+        col = mix(col, uCore * 1.06, coreRidge * 0.55);
+
+        if (dissolve > 0.01 && dissolveMask < 0.14) {
+          col = mix(uSecondary, uCore, 0.65) * 1.08;
+        }
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+		});
+	}
+	function createToonTrailMaterial(themeU) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.DoubleSide,
+			blending: three.NormalBlending,
+			uniforms: {
+				uInk: themeU.ink,
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core
+			},
+			vertexShader: `
+      #ifdef USE_INSTANCING
+        attribute vec4 aInstData;
+      #endif
+      varying vec2 vUv;
+      varying vec4 vInstData;
+      void main() {
+        vUv = uv;
+        #ifdef USE_INSTANCING
+          vInstData = aInstData;
+          vec4 localPos = instanceMatrix * vec4(position, 1.0);
+        #else
+          vInstData = vec4(1.0, 0.0, 0.0, 0.0);
+          vec4 localPos = vec4(position, 1.0);
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * localPos;
+      }
+    `,
+			fragmentShader: `
+      uniform vec3 uInk;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      varying vec2 vUv;
+      varying vec4 vInstData;
+
+      void main() {
+        float alphaIn = vInstData.x;
+        if (alphaIn <= 0.01) discard;
+
+        float distFromCenter = abs(vUv.x - 0.5) * 2.0;
+        float halfW = mix(0.95, 0.05, pow(vUv.y, 0.85));
+        if (distFromCenter > halfW) discard;
+
+        float normX = distFromCenter / max(halfW, 0.001);
+        float lengthFade = (1.0 - smoothstep(0.35, 1.0, vUv.y)) * smoothstep(0.0, 0.06, vUv.y);
+
+        vec3 col = uPrimary;
+        if (normX < 0.28) {
+          col = mix(uPrimary, uCore, 0.72);
+        } else if (normX > 0.78) {
+          col = mix(uInk, uPrimary, 0.35);
+        }
+
+        col = mix(col, uSecondary, smoothstep(0.45, 0.95, vUv.y) * 0.45);
+
+        float outAlpha = alphaIn * lengthFade * 0.82;
+        if (outAlpha <= 0.01) discard;
+        gl_FragColor = vec4(col, outAlpha);
+      }
+    `
+		});
+	}
+	function createMagicCircleMaterial(themeU, texture, isGround = false) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.DoubleSide,
+			blending: three.NormalBlending,
+			polygonOffset: isGround,
+			polygonOffsetFactor: isGround ? -2 : 0,
+			polygonOffsetUnits: isGround ? -2 : 0,
+			uniforms: {
+				uMap: { value: texture },
+				uInk: themeU.ink,
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core,
+				uOpacity: { value: 0 },
+				uPulse: { value: 0 }
+			},
+			vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+			fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec3 uInk;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      uniform float uOpacity;
+      uniform float uPulse;
+      varying vec2 vUv;
+
+      void main() {
+        if (uOpacity <= 0.005) discard;
+
+        float r = length(vUv - 0.5);
+        float radialSafety = 1.0 - smoothstep(0.46, 0.495, r);
+        if (radialSafety <= 0.005) discard;
+
+        vec4 tex = texture2D(uMap, vUv);
+        if (tex.a <= 0.02) discard;
+
+        vec3 col = uInk;
+        col = mix(col, uPrimary, tex.g);
+        col = mix(col, uSecondary, tex.b);
+        col = mix(col, uCore * (0.98 + uPulse * 0.14), tex.r * 0.85);
+
+        float finalAlpha = tex.a * uOpacity * radialSafety;
+        gl_FragColor = vec4(col, finalAlpha);
+      }
+    `
+		});
+	}
+	function createGroundCrackMaterial(themeU, crackTex) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.FrontSide,
+			blending: three.NormalBlending,
+			polygonOffset: true,
+			polygonOffsetFactor: -4,
+			polygonOffsetUnits: -4,
+			uniforms: {
+				uMap: { value: crackTex },
+				uCrackCore: themeU.crackCore,
+				uCrackEdge: themeU.crackEdge,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core,
+				uReveal: { value: 0 },
+				uOpacity: { value: 0 },
+				uHeat: { value: 1 }
+			},
+			vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+			fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec3 uCrackCore;
+      uniform vec3 uCrackEdge;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      uniform float uReveal;
+      uniform float uOpacity;
+      uniform float uHeat;
+      varying vec2 vUv;
+
+      void main() {
+        if (uOpacity <= 0.005 || uReveal <= 0.005) discard;
+
+        vec2 centered = vUv - 0.5;
+        float dist = length(centered);
+
+        float edgeFade = 1.0 - smoothstep(0.41, 0.47, dist);
+        if (edgeFade <= 0.005) discard;
+
+        float angle = atan(centered.y, centered.x);
+        float jag = sin(angle * 11.0) * 0.022 + cos(angle * 7.0 + 1.4) * 0.016;
+        float revealRadius = uReveal * 0.48 + jag;
+        float revealMask = 1.0 - smoothstep(revealRadius - 0.04, revealRadius + 0.01, dist);
+        if (revealMask <= 0.005) discard;
+
+        vec4 tex = texture2D(uMap, vUv);
+        if (tex.a <= 0.015) discard;
+
+        vec3 hotCore = mix(uCrackCore, uCore, 0.45) * (0.85 + 0.25 * uHeat);
+        vec3 cooledCore = mix(uCrackEdge, uSecondary, 0.25);
+        vec3 coreCol = mix(cooledCore, hotCore, uHeat);
+
+        vec3 col = mix(uCrackEdge, coreCol, smoothstep(0.18, 0.78, tex.r));
+        float finalAlpha = tex.a * edgeFade * revealMask * uOpacity;
+        if (finalAlpha <= 0.01) discard;
+
+        gl_FragColor = vec4(col, finalAlpha);
+      }
+    `
+		});
+	}
+	function createShockwaveRingMaterial(themeU) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.DoubleSide,
+			blending: three.NormalBlending,
+			polygonOffset: true,
+			polygonOffsetFactor: -3,
+			polygonOffsetUnits: -3,
+			uniforms: {
+				uInk: themeU.ink,
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core
+			},
+			vertexShader: `
+      attribute vec4 aInstData;
+      varying vec2 vUv;
+      varying vec4 vInstData;
+      void main() {
+        vUv = uv;
+        vInstData = aInstData;
+        vec4 localPos = instanceMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * localPos;
+      }
+    `,
+			fragmentShader: `
+      uniform vec3 uInk;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      varying vec2 vUv;
+      varying vec4 vInstData;
+
+      void main() {
+        float alphaIn = vInstData.y;
+        if (alphaIn <= 0.01) discard;
+
+        float r = length(vUv - 0.5) * 2.0;
+        if (r > 0.98) discard;
+
+        float thickness = vInstData.z;
+        float outerEdge = 0.95;
+        float innerEdge = max(0.05, outerEdge - thickness);
+
+        if (r < innerEdge || r > outerEdge) discard;
+
+        float bandT = (r - innerEdge) / max(outerEdge - innerEdge, 0.001);
+        vec3 accent = mix(uPrimary, uSecondary, vInstData.w);
+
+        vec3 col = accent;
+        if (bandT > 0.88) {
+          col = mix(uInk, accent, 0.35);
+        } else if (bandT > 0.62) {
+          col = mix(accent, uCore, 0.65);
+        }
+
+        float innerSoft = smoothstep(0.0, 0.25, bandT);
+        float outAlpha = alphaIn * innerSoft * 0.88;
+        if (outAlpha <= 0.01) discard;
+        gl_FragColor = vec4(col, outAlpha);
+      }
+    `
+		});
+	}
+	function createHelixWindMaterial(themeU) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.DoubleSide,
+			blending: three.NormalBlending,
+			uniforms: {
+				uInk: themeU.ink,
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core,
+				uTime: { value: 0 },
+				uOpacity: { value: 0 }
+			},
+			vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+			fragmentShader: `
+      uniform vec3 uInk;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+
+      void main() {
+        if (uOpacity <= 0.01) discard;
+
+        float scrollU = fract(vUv.x * 3.0 - uTime * 2.8);
+        float slashMask = smoothstep(0.08, 0.16, scrollU) * (1.0 - smoothstep(0.72, 0.88, scrollU));
+        float edgeY = 1.0 - abs(vUv.y - 0.5) * 2.0;
+        float endFade = smoothstep(0.0, 0.12, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));
+
+        float shape = slashMask * smoothstep(0.05, 0.22, edgeY) * endFade;
+        if (shape <= 0.08) discard;
+
+        vec3 col = uPrimary;
+        if (edgeY > 0.62) {
+          col = mix(uPrimary, uCore, 0.65);
+        } else if (edgeY < 0.28) {
+          col = mix(uInk, uSecondary, 0.45);
+        }
+
+        gl_FragColor = vec4(col, shape * uOpacity * 0.82);
+      }
+    `
+		});
+	}
+	function createEnergyPillarMaterial(themeU) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.DoubleSide,
+			blending: three.NormalBlending,
+			uniforms: {
+				uInk: themeU.ink,
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core,
+				uTime: { value: 0 },
+				uOpacity: { value: 0 }
+			},
+			vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+			fragmentShader: `
+      uniform vec3 uInk;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+
+      void main() {
+        if (uOpacity <= 0.01) discard;
+
+        float stripes = sin(vUv.x * 6.283185 * 14.0 + uTime * 3.0) * 0.5 + 0.5;
+        float fastStreaks = sin(vUv.x * 6.283185 * 22.0 - vUv.y * 8.0 + uTime * 10.0) * 0.5 + 0.5;
+        float band = step(0.46, stripes * 0.65 + fastStreaks * 0.35);
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float edgeRim = 1.0 - abs(dot(normalize(vWorldNormal), V));
+        float rimWeight = mix(0.25, 1.0, smoothstep(0.15, 0.72, edgeRim));
+        float vFade = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.58, 1.0, vUv.y));
+
+        float alpha = band * rimWeight * vFade * uOpacity * 0.68;
+        if (alpha <= 0.015) discard;
+
+        vec3 col = mix(uPrimary, uSecondary, smoothstep(0.2, 0.85, vUv.y));
+        col = mix(col, uCore, smoothstep(0.65, 0.95, edgeRim) * 0.55);
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+		});
+	}
+	function createToonDustMaterial(themeU) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			blending: three.NormalBlending,
+			uniforms: {
+				uDustDark: themeU.dustDark,
+				uDustLight: themeU.dustLight,
+				uPrimary: themeU.primary,
+				uLightDir: { value: new three.Vector3(.4, .88, .3).normalize() }
+			},
+			vertexShader: `
+      attribute vec4 aInstData;
+      varying vec3 vWorldNormal;
+      varying vec4 vInstData;
+      void main() {
+        vInstData = aInstData;
+        vec4 localPos = instanceMatrix * vec4(position, 1.0);
+        vec3 norm = mat3(instanceMatrix) * normal;
+        vWorldNormal = normalize(mat3(modelMatrix) * norm);
+        gl_Position = projectionMatrix * modelViewMatrix * localPos;
+      }
+    `,
+			fragmentShader: `
+      uniform vec3 uDustDark;
+      uniform vec3 uDustLight;
+      uniform vec3 uPrimary;
+      uniform vec3 uLightDir;
+      varying vec3 vWorldNormal;
+      varying vec4 vInstData;
+
+      void main() {
+        float alpha = vInstData.x;
+        if (alpha <= 0.01) discard;
+
+        float ndl = dot(normalize(vWorldNormal), uLightDir) * 0.5 + 0.5;
+        float litBand = step(0.48, ndl);
+        vec3 col = mix(uDustDark, uDustLight, litBand);
+        col = mix(col, uPrimary, vInstData.y * 0.28);
+
+        gl_FragColor = vec4(col, alpha * 0.82);
+      }
+    `
+		});
+	}
+	function createClampedSparkMaterial(themeU, starTex = null) {
+		return new three.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			side: three.DoubleSide,
+			blending: three.AdditiveBlending,
+			uniforms: {
+				uMap: { value: starTex },
+				uHasMap: { value: starTex ? 1 : 0 },
+				uPrimary: themeU.primary,
+				uSecondary: themeU.secondary,
+				uCore: themeU.core
+			},
+			vertexShader: `
+      uniform float uHasMap;
+      attribute vec4 aInstData;
+      varying vec2 vUv;
+      varying vec4 vInstData;
+      void main() {
+        vUv = uv;
+        vInstData = aInstData;
+        vec4 localPos = instanceMatrix * vec4(position, 1.0);
+        if (uHasMap > 0.5) {
+          vec4 center = modelViewMatrix * instanceMatrix[3];
+          float scale = length(modelViewMatrix[0].xyz) * length(instanceMatrix[0].xyz);
+          gl_Position = projectionMatrix * vec4(center.xy + position.xy * scale, center.zw);
+        } else {
+          gl_Position = projectionMatrix * modelViewMatrix * localPos;
+        }
+      }
+    `,
+			fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uHasMap;
+      uniform vec3 uPrimary;
+      uniform vec3 uSecondary;
+      uniform vec3 uCore;
+      varying vec2 vUv;
+      varying vec4 vInstData;
+
+      void main() {
+        float alpha = vInstData.x;
+        if (alpha <= 0.01) discard;
+
+        float mask = 1.0;
+        if (uHasMap > 0.5) {
+          mask = texture2D(uMap, vUv).a;
+          if (mask <= 0.02) discard;
+        }
+
+        vec3 tint = mix(uPrimary, uSecondary, vInstData.y);
+        vec3 col = mix(tint, uCore, vInstData.z);
+        col = min(col * 0.82, vec3(0.85));
+
+        gl_FragColor = vec4(col * alpha * mask, alpha * mask);
+      }
+    `
+		});
+	}
+	var DeterministicArrowRainVFX = class {
+		/**
+		* @param {THREE.Scene} scene - Target Three.js scene
+		* @param {object} sharedAssets - Result of `createArrowRainSharedAssets()`
+		* @param {object} [options] - Optional per-instance overrides (theme, arrowCount, radius, slantDeg, pool sizes)
+		*/
+		constructor(scene, sharedAssets, options = {}) {
+			this.scene = scene;
+			this.shared = sharedAssets;
+			this.config = {
+				...DEFAULT_CONFIG,
+				...options
+			};
+			this.themeU = createThemeUniforms(this.config.theme);
+			this.root = new three.Group();
+			this.scene.add(this.root);
+			this.targetCenter = new three.Vector3(0, 0, 0);
+			this.seed = options.seed ?? 202611;
+			this.time = 0;
+			this.isPlaying = false;
+			this.activeArrowCount = 0;
+			this._dummyMat = new three.Matrix4();
+			this._pos = new three.Vector3();
+			this._scale = new three.Vector3();
+			this._quat = new three.Quaternion();
+			this._wobbleQuat = new three.Quaternion();
+			this._axis = new three.Vector3();
+			this._dir = new three.Vector3();
+			this._down = new three.Vector3(0, -1, 0);
+			this._up = new three.Vector3(0, 1, 0);
+			this._giantQuat = new three.Quaternion();
+			this._identityQuat = new three.Quaternion();
+			this._giantWobbleAxis = new three.Vector3(1, 0, 0);
+			this.MAX_ARROWS = this.config.maxArrows;
+			this.MAX_SHOCKWAVES = this.config.maxShockwaves;
+			this.MAX_STARS = this.config.maxStars;
+			this.MAX_DUST = this.config.maxDust;
+			this.MAX_SPARKS = this.config.maxSparks;
+			const { textures, geometries } = sharedAssets;
+			this._materials = [];
+			this._wrapperGeometries = [];
+			this.skyOuterMat = createMagicCircleMaterial(this.themeU, textures.skyOuter, false);
+			this.skyMidMat = createMagicCircleMaterial(this.themeU, textures.skyMid, false);
+			this.skyInnerMat = createMagicCircleMaterial(this.themeU, textures.skyInner, false);
+			this._materials.push(this.skyOuterMat, this.skyMidMat, this.skyInnerMat);
+			this.skyOuterMesh = new three.Mesh(geometries.circle, this.skyOuterMat);
+			this.skyMidMesh = new three.Mesh(geometries.circle, this.skyMidMat);
+			this.skyInnerMesh = new three.Mesh(geometries.circle, this.skyInnerMat);
+			this.root.add(this.skyOuterMesh, this.skyMidMesh, this.skyInnerMesh);
+			this.groundOuterMat = createMagicCircleMaterial(this.themeU, textures.groundOuter, true);
+			this.groundInnerMat = createMagicCircleMaterial(this.themeU, textures.groundInner, true);
+			this._materials.push(this.groundOuterMat, this.groundInnerMat);
+			this.groundOuterMesh = new three.Mesh(geometries.circle, this.groundOuterMat);
+			this.groundInnerMesh = new three.Mesh(geometries.circle, this.groundInnerMat);
+			this.groundOuterMesh.position.y = .03;
+			this.groundInnerMesh.position.y = .04;
+			this.root.add(this.groundOuterMesh, this.groundInnerMesh);
+			this.crackMat = createGroundCrackMaterial(this.themeU, textures.cracks);
+			this._materials.push(this.crackMat);
+			this.crackMesh = new three.Mesh(geometries.crack, this.crackMat);
+			this.crackMesh.position.y = .02;
+			this.crackMesh.visible = false;
+			this.root.add(this.crackMesh);
+			this.arrowInstData = new Float32Array(this.MAX_ARROWS * 4);
+			const arrowInstAttr = new three.InstancedBufferAttribute(this.arrowInstData, 4);
+			arrowInstAttr.setUsage(three.DynamicDrawUsage);
+			const arrowGeo = createInstancedWrapperGeometry(geometries.arrow, arrowInstAttr);
+			this._wrapperGeometries.push(arrowGeo);
+			this.arrowMat = createToonArrowMaterial(this.themeU, false);
+			this._materials.push(this.arrowMat);
+			this.arrowMesh = new three.InstancedMesh(arrowGeo, this.arrowMat, this.MAX_ARROWS);
+			this.arrowMesh.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.arrowMesh.count = 0;
+			this.arrowMesh.visible = false;
+			this.arrowMesh.frustumCulled = false;
+			this.root.add(this.arrowMesh);
+			this.trailInstData = new Float32Array(this.MAX_ARROWS * 4);
+			const trailInstAttr = new three.InstancedBufferAttribute(this.trailInstData, 4);
+			trailInstAttr.setUsage(three.DynamicDrawUsage);
+			const trailGeo = createInstancedWrapperGeometry(geometries.trail, trailInstAttr);
+			this._wrapperGeometries.push(trailGeo);
+			this.trailMat = createToonTrailMaterial(this.themeU);
+			this._materials.push(this.trailMat);
+			this.trailMesh = new three.InstancedMesh(trailGeo, this.trailMat, this.MAX_ARROWS);
+			this.trailMesh.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.trailMesh.count = 0;
+			this.trailMesh.visible = false;
+			this.trailMesh.frustumCulled = false;
+			this.root.add(this.trailMesh);
+			this.swInstData = new Float32Array(this.MAX_SHOCKWAVES * 4);
+			const swInstAttr = new three.InstancedBufferAttribute(this.swInstData, 4);
+			swInstAttr.setUsage(three.DynamicDrawUsage);
+			const swGeo = createInstancedWrapperGeometry(geometries.shockwave, swInstAttr);
+			this._wrapperGeometries.push(swGeo);
+			this.swMat = createShockwaveRingMaterial(this.themeU);
+			this._materials.push(this.swMat);
+			this.swMesh = new three.InstancedMesh(swGeo, this.swMat, this.MAX_SHOCKWAVES);
+			this.swMesh.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.swMesh.count = 0;
+			this.swMesh.visible = false;
+			this.swMesh.frustumCulled = false;
+			this.root.add(this.swMesh);
+			this.starInstData = new Float32Array(this.MAX_STARS * 4);
+			const starInstAttr = new three.InstancedBufferAttribute(this.starInstData, 4);
+			starInstAttr.setUsage(three.DynamicDrawUsage);
+			const starGeo = createInstancedWrapperGeometry(geometries.star, starInstAttr);
+			this._wrapperGeometries.push(starGeo);
+			this.starMat = createClampedSparkMaterial(this.themeU, textures.starburst);
+			this._materials.push(this.starMat);
+			this.starMesh = new three.InstancedMesh(starGeo, this.starMat, this.MAX_STARS);
+			this.starMesh.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.starMesh.count = 0;
+			this.starMesh.visible = false;
+			this.starMesh.frustumCulled = false;
+			this.root.add(this.starMesh);
+			this.dustInstData = new Float32Array(this.MAX_DUST * 4);
+			const dustInstAttr = new three.InstancedBufferAttribute(this.dustInstData, 4);
+			dustInstAttr.setUsage(three.DynamicDrawUsage);
+			const dustGeo = createInstancedWrapperGeometry(geometries.dust, dustInstAttr);
+			this._wrapperGeometries.push(dustGeo);
+			this.dustMat = createToonDustMaterial(this.themeU);
+			this._materials.push(this.dustMat);
+			this.dustMesh = new three.InstancedMesh(dustGeo, this.dustMat, this.MAX_DUST);
+			this.dustMesh.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.dustMesh.count = 0;
+			this.dustMesh.visible = false;
+			this.dustMesh.frustumCulled = false;
+			this.root.add(this.dustMesh);
+			this.sparkInstData = new Float32Array(this.MAX_SPARKS * 4);
+			const sparkInstAttr = new three.InstancedBufferAttribute(this.sparkInstData, 4);
+			sparkInstAttr.setUsage(three.DynamicDrawUsage);
+			const sparkGeo = createInstancedWrapperGeometry(geometries.spark, sparkInstAttr);
+			this._wrapperGeometries.push(sparkGeo);
+			this.sparkMat = createClampedSparkMaterial(this.themeU, null);
+			this._materials.push(this.sparkMat);
+			this.sparkMesh = new three.InstancedMesh(sparkGeo, this.sparkMat, this.MAX_SPARKS);
+			this.sparkMesh.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.sparkMesh.count = 0;
+			this.sparkMesh.visible = false;
+			this.sparkMesh.frustumCulled = false;
+			this.root.add(this.sparkMesh);
+			this.giantGroup = new three.Group();
+			this.giantGroup.visible = false;
+			this.root.add(this.giantGroup);
+			this.giantArrowMat = createToonArrowMaterial(this.themeU, true);
+			this._materials.push(this.giantArrowMat);
+			this.giantArrowMesh = new three.Mesh(geometries.giantArrow, this.giantArrowMat);
+			this.giantGroup.add(this.giantArrowMesh);
+			this.helixMat = createHelixWindMaterial(this.themeU);
+			this._materials.push(this.helixMat);
+			this.helix1 = new three.Mesh(geometries.helix1, this.helixMat);
+			this.helix2 = new three.Mesh(geometries.helix2, this.helixMat);
+			this.giantGroup.add(this.helix1, this.helix2);
+			this.pillarMat = createEnergyPillarMaterial(this.themeU);
+			this._materials.push(this.pillarMat);
+			this.pillarMesh = new three.Mesh(geometries.pillar, this.pillarMat);
+			this.pillarMesh.visible = false;
+			this.root.add(this.pillarMesh);
+			this.arrows = [];
+			this.dustSpecs = [];
+			this.sparkSpecs = [];
+			this.rebuildSpecs();
+		}
+		/** Updates this instance's color theme without affecting any other active casts. */
+		setTheme(themeOrKey) {
+			this.config.theme = typeof themeOrKey === "string" ? themeOrKey : "custom";
+			return applyThemeToUniforms(this.themeU, themeOrKey);
+		}
+		/** Updates instance parameters (arrowCount, radius, slantDeg) and rebuilds trajectories. */
+		setConfig(partial) {
+			Object.assign(this.config, partial);
+			if (partial.theme) this.setTheme(partial.theme);
+			this.rebuildSpecs();
+		}
+		/** Starts playback at world position (x, z). Suitable for game ability triggers & pooling. */
+		play(x = this.targetCenter.x, z = this.targetCenter.z, newSeed = true) {
+			this.castAt(x, z, newSeed);
+			this.time = 0;
+			this.isPlaying = true;
+			this.root.visible = true;
+		}
+		/** Stops playback and immediately removes all meshes from rendering (0 draw calls). */
+		stop() {
+			this.isPlaying = false;
+			this.root.visible = false;
+			this.activeArrowCount = 0;
+		}
+		/**
+		* Self-contained game-loop tick. Returns `true` while active, `false` once finished.
+		*/
+		update(dt, camera, speed = 1) {
+			if (!this.isPlaying) return false;
+			this.time += dt * speed;
+			if (this.time >= SEQUENCE_DURATION) {
+				this.stop();
+				return false;
+			}
+			this.evaluate(this.time);
+			return true;
+		}
+		/** Recomputes deterministic trajectories, coaxial dust plumes & spark bursts. */
+		rebuildSpecs() {
+			const rng = mulberry32(this.seed);
+			const count = Math.min(this.MAX_ARROWS, Math.max(10, Math.round(this.config.arrowCount)));
+			const radius = this.config.radius;
+			const slantRad = three.MathUtils.degToRad(this.config.slantDeg);
+			const skyHeight = 14.5;
+			const baseDir = new three.Vector3(Math.sin(slantRad), -Math.cos(slantRad), .12 * Math.sin(slantRad)).normalize();
+			this.arrows = [];
+			for (let i = 0; i < count; i++) {
+				const goldenAng = i * 2.3999632 + (rng() - .5) * .35;
+				const dist = (.12 + Math.sqrt(clamp01((i + .5) / count + (rng() - .5) * .08)) * .88) * radius;
+				const ix = Math.cos(goldenAng) * dist;
+				const iz = Math.sin(goldenAng) * dist;
+				const spawnTime = .46 + i % 3 * .44 + rng() * .52;
+				const flightDur = .24 + rng() * .14;
+				const impactTime = spawnTime + flightDur;
+				const dir = baseDir.clone();
+				dir.x += (rng() - .5) * .055;
+				dir.z += (rng() - .5) * .055;
+				dir.normalize();
+				const quat = new three.Quaternion().setFromUnitVectors(this._down, dir);
+				const wobbleAxis = new three.Vector3().crossVectors(dir, this._up);
+				if (wobbleAxis.lengthSq() < 1e-4) wobbleAxis.set(1, 0, 0);
+				else wobbleAxis.normalize();
+				this.arrows.push({
+					impactPos: new three.Vector3(ix, 0, iz),
+					dir,
+					quat,
+					wobbleAxis,
+					spawnTime,
+					flightDur,
+					impactTime,
+					flightDist: (skyHeight + rng() * 2.4) / Math.max(.25, -dir.y),
+					scale: .82 + rng() * .42,
+					wobbleAmp: .07 + rng() * .06,
+					wobbleFreq: 34 + rng() * 14,
+					dissolveStart: 3.35 + rng() * .52,
+					dissolveDur: .52 + rng() * .22,
+					useSecondarySw: rng() > .62
+				});
+			}
+			const blastAxis = baseDir.clone().negate().normalize();
+			const refAxis = Math.abs(blastAxis.y) < .99 ? new three.Vector3(0, 1, 0) : new three.Vector3(1, 0, 0);
+			const perpU = new three.Vector3().crossVectors(blastAxis, refAxis).normalize();
+			const perpV = new three.Vector3().crossVectors(blastAxis, perpU).normalize();
+			const slantSin = Math.hypot(baseDir.x, baseDir.z);
+			const fwdHorizX = slantSin > .001 ? baseDir.x / slantSin : 0;
+			const fwdHorizZ = slantSin > .001 ? baseDir.z / slantSin : 0;
+			const giantDustCount = Math.max(16, Math.round(this.MAX_DUST * .3));
+			const giantDustStart = this.MAX_DUST - giantDustCount;
+			const axialDustCutoff = Math.round(giantDustCount * .46);
+			this.dustSpecs = [];
+			for (let i = 0; i < this.MAX_DUST; i++) if (i >= giantDustStart) {
+				const gi = i - giantDustStart;
+				const ang = gi / giantDustCount * Math.PI * 2 + (rng() - .5) * .22;
+				if (gi < axialDustCutoff) {
+					const axialSpd = 6.5 + rng() * 6.5;
+					const radialSpd = 1.4 + rng() * 2.6;
+					const rx = perpU.x * Math.cos(ang) + perpV.x * Math.sin(ang);
+					const ry = perpU.y * Math.cos(ang) + perpV.y * Math.sin(ang);
+					const rz = perpU.z * Math.cos(ang) + perpV.z * Math.sin(ang);
+					const startH = .2 + rng() * .9;
+					this.dustSpecs.push({
+						ox: blastAxis.x * startH + rx * .45,
+						oy: Math.max(.22, blastAxis.y * startH + ry * .45),
+						oz: blastAxis.z * startH + rz * .45,
+						vx: blastAxis.x * axialSpd + rx * radialSpd,
+						vy: blastAxis.y * axialSpd + ry * radialSpd,
+						vz: blastAxis.z * axialSpd + rz * radialSpd,
+						spawnTime: GIANT_IMPACT_TIME + rng() * .07,
+						life: .72 + rng() * .52,
+						maxScale: 1.05 + rng() * 1.15,
+						rotSpeed: (rng() - .5) * 3.2
+					});
+				} else {
+					const spd = 4.2 + rng() * 5.2;
+					const fwdBoost = (3.4 + rng() * 3.2) * slantSin;
+					this.dustSpecs.push({
+						ox: Math.cos(ang) * (.6 + rng() * .7) + fwdHorizX * .35 * slantSin,
+						oy: .22,
+						oz: Math.sin(ang) * (.6 + rng() * .7) + fwdHorizZ * .35 * slantSin,
+						vx: Math.cos(ang) * spd + fwdHorizX * fwdBoost,
+						vy: .7 + rng() * 1.9,
+						vz: Math.sin(ang) * spd + fwdHorizZ * fwdBoost,
+						spawnTime: GIANT_IMPACT_TIME + rng() * .08,
+						life: .75 + rng() * .55,
+						maxScale: 1.15 + rng() * 1.15,
+						rotSpeed: (rng() - .5) * 3
+					});
+				}
+			} else {
+				const parent = this.arrows[i % count];
+				const ang = rng() * Math.PI * 2;
+				const spd = .8 + rng() * 1.9;
+				this.dustSpecs.push({
+					ox: parent.impactPos.x,
+					oy: .22,
+					oz: parent.impactPos.z,
+					vx: Math.cos(ang) * spd,
+					vy: .45 + rng() * 1.1,
+					vz: Math.sin(ang) * spd,
+					spawnTime: parent.impactTime,
+					life: .38 + rng() * .3,
+					maxScale: .45 + rng() * .5,
+					rotSpeed: (rng() - .5) * 4
+				});
+			}
+			const riseCount = Math.round(this.MAX_SPARKS * .15);
+			const rainBurstEnd = Math.round(this.MAX_SPARKS * .68);
+			const giantSparkCount = this.MAX_SPARKS - rainBurstEnd;
+			const axialSparkCutoff = Math.round(giantSparkCount * .6);
+			this.sparkSpecs = [];
+			for (let i = 0; i < this.MAX_SPARKS; i++) if (i < riseCount) {
+				const ang = rng() * Math.PI * 2;
+				const rad = rng() * radius * .95;
+				this.sparkSpecs.push({
+					type: "rise",
+					ox: Math.cos(ang) * rad,
+					oy: .1,
+					oz: Math.sin(ang) * rad,
+					vx: (rng() - .5) * .4,
+					vy: 3.5 + rng() * 4.5,
+					vz: (rng() - .5) * .4,
+					spawnTime: .08 + rng() * 1.4,
+					life: .65 + rng() * .55,
+					scale: .7 + rng() * .7,
+					colorMix: rng(),
+					coreMix: rng() * .6
+				});
+			} else if (i < rainBurstEnd) {
+				const parent = this.arrows[(i - riseCount) % count];
+				const ang = rng() * Math.PI * 2;
+				const spd = 2 + rng() * 4.2;
+				this.sparkSpecs.push({
+					type: "burst",
+					ox: parent.impactPos.x,
+					oy: .12,
+					oz: parent.impactPos.z,
+					vx: Math.cos(ang) * spd,
+					vy: 3.2 + rng() * 4.5,
+					vz: Math.sin(ang) * spd,
+					spawnTime: parent.impactTime,
+					life: .28 + rng() * .25,
+					scale: .55 + rng() * .55,
+					colorMix: rng(),
+					coreMix: .4 + rng() * .5
+				});
+			} else {
+				const gi = i - rainBurstEnd;
+				const ang = rng() * Math.PI * 2;
+				if (gi < axialSparkCutoff) {
+					const axialSpd = 9 + rng() * 10.5;
+					const coneSpread = 1.6 + rng() * 4.4;
+					const rx = perpU.x * Math.cos(ang) + perpV.x * Math.sin(ang);
+					const ry = perpU.y * Math.cos(ang) + perpV.y * Math.sin(ang);
+					const rz = perpU.z * Math.cos(ang) + perpV.z * Math.sin(ang);
+					this.sparkSpecs.push({
+						type: "burst",
+						ox: blastAxis.x * .35 + rx * .4,
+						oy: Math.max(.18, blastAxis.y * .35 + ry * .4),
+						oz: blastAxis.z * .35 + rz * .4,
+						vx: blastAxis.x * axialSpd + rx * coneSpread,
+						vy: blastAxis.y * axialSpd + ry * coneSpread,
+						vz: blastAxis.z * axialSpd + rz * coneSpread,
+						spawnTime: GIANT_IMPACT_TIME,
+						life: .45 + rng() * .45,
+						scale: .9 + rng() * .95,
+						colorMix: rng(),
+						coreMix: .6 + rng() * .4
+					});
+				} else {
+					const spd = 4.2 + rng() * 7;
+					const fwdBoost = (5 + rng() * 6) * slantSin;
+					this.sparkSpecs.push({
+						type: "burst",
+						ox: (rng() - .5) * .6,
+						oy: .22,
+						oz: (rng() - .5) * .6,
+						vx: Math.cos(ang) * spd + fwdHorizX * fwdBoost,
+						vy: 3.8 + rng() * 5.8,
+						vz: Math.sin(ang) * spd + fwdHorizZ * fwdBoost,
+						spawnTime: GIANT_IMPACT_TIME,
+						life: .45 + rng() * .42,
+						scale: .85 + rng() * .85,
+						colorMix: rng(),
+						coreMix: .5 + rng() * .45
+					});
+				}
+			}
+		}
+		castAt(x, z, newSeed = true) {
+			this.targetCenter.set(x, 0, z);
+			this.root.position.set(x, 0, z);
+			if (newSeed) {
+				this.seed = this.seed + 7919 >>> 0;
+				this.rebuildSpecs();
+			}
+		}
+		/**
+		* Deterministic frame evaluator using tight active-instance compaction:
+		* sets `mesh.count = activeCount` and `mesh.visible = activeCount > 0` so inactive
+		* pools submit 0 vertices and 0 draw calls to the GPU.
+		*/
+		evaluate(t) {
+			this.time = t;
+			const radius = this.config.radius;
+			const slantRad = three.MathUtils.degToRad(this.config.slantDeg);
+			const skyHeight = 14.5;
+			const slantDir = this._dir.set(Math.sin(slantRad), -Math.cos(slantRad), .12 * Math.sin(slantRad)).normalize();
+			const skyOffsetDist = skyHeight / Math.max(.25, -slantDir.y);
+			const skyCenterX = -slantDir.x * skyOffsetDist;
+			const skyCenterZ = -slantDir.z * skyOffsetDist;
+			const skyPop = easeOutBack(clamp01(t / .45));
+			const skyClose = easeInCubic(clamp01((t - 3.35) / .85));
+			const skyScaleFactor = Math.max(.001, skyPop * (1 - skyClose * .72));
+			const skyOpacity = smoothstep(0, .22, t) * (1 - skyClose);
+			const skyPulse = Math.sin(t * 9) * .5 + .5;
+			const skyBaseR = radius * 1.18;
+			const skyVis = skyOpacity > .005;
+			this.skyOuterMesh.visible = skyVis;
+			this.skyMidMesh.visible = skyVis;
+			this.skyInnerMesh.visible = skyVis;
+			if (skyVis) {
+				this.skyOuterMesh.position.set(skyCenterX, skyHeight, skyCenterZ);
+				this.skyMidMesh.position.set(skyCenterX, 14.15, skyCenterZ);
+				this.skyInnerMesh.position.set(skyCenterX, 13.8, skyCenterZ);
+				this.skyOuterMesh.scale.setScalar(skyBaseR * skyScaleFactor);
+				this.skyMidMesh.scale.setScalar(skyBaseR * .96 * skyScaleFactor);
+				this.skyInnerMesh.scale.setScalar(skyBaseR * .88 * skyScaleFactor);
+				this.skyOuterMesh.rotation.y = t * .65;
+				this.skyMidMesh.rotation.y = -t * 1.15;
+				this.skyInnerMesh.rotation.y = t * 1.85;
+				this.skyOuterMat.uniforms.uOpacity.value = skyOpacity * .92;
+				this.skyMidMat.uniforms.uOpacity.value = skyOpacity * .88;
+				this.skyInnerMat.uniforms.uOpacity.value = skyOpacity * .95;
+				this.skyOuterMat.uniforms.uPulse.value = skyPulse;
+				this.skyMidMat.uniforms.uPulse.value = skyPulse;
+				this.skyInnerMat.uniforms.uPulse.value = skyPulse;
+			}
+			const groundPop = easeOutBack(clamp01(t / .36));
+			const groundClose = easeInCubic(clamp01((t - 3.45) / .85));
+			const groundScale = Math.max(.001, radius * 1.06 * groundPop * (1 - groundClose * .35));
+			const groundOpacity = smoothstep(0, .18, t) * (1 - groundClose);
+			const groundVis = groundOpacity > .005;
+			this.groundOuterMesh.visible = groundVis;
+			this.groundInnerMesh.visible = groundVis;
+			if (groundVis) {
+				this.groundOuterMesh.scale.setScalar(groundScale);
+				this.groundInnerMesh.scale.setScalar(groundScale * .92);
+				this.groundOuterMesh.rotation.y = -t * .42;
+				this.groundInnerMesh.rotation.y = t * .85;
+				this.groundOuterMat.uniforms.uOpacity.value = groundOpacity * .86;
+				this.groundInnerMat.uniforms.uOpacity.value = groundOpacity * .82;
+				this.groundOuterMat.uniforms.uPulse.value = skyPulse;
+				this.groundInnerMat.uniforms.uPulse.value = skyPulse;
+			}
+			let arrowIdx = 0;
+			let trailIdx = 0;
+			let swIdx = 0;
+			let starIdx = 0;
+			const nArrows = this.arrows.length;
+			for (let i = 0; i < nArrows; i++) {
+				const a = this.arrows[i];
+				if (t < a.spawnTime || t > a.dissolveStart + a.dissolveDur) continue;
+				if (t < a.impactTime) {
+					const u = clamp01((t - a.spawnTime) / a.flightDur);
+					const distRem = a.flightDist * (1 - u);
+					this._pos.copy(a.impactPos).addScaledVector(a.dir, -distRem);
+					this._scale.set(a.scale, a.scale * (1 + .18 * u), a.scale);
+					this._dummyMat.compose(this._pos, a.quat, this._scale);
+					this.arrowMesh.setMatrixAt(arrowIdx, this._dummyMat);
+					const fadeIn = smoothstep(0, .14, u);
+					this.arrowInstData[arrowIdx * 4] = fadeIn;
+					this.arrowInstData[arrowIdx * 4 + 1] = 0;
+					arrowIdx++;
+					const trailLen = (2.8 + 2.4 * u) * a.scale;
+					this._scale.set(a.scale * 1.1, trailLen, a.scale * 1.1);
+					this._dummyMat.compose(this._pos, a.quat, this._scale);
+					this.trailMesh.setMatrixAt(trailIdx, this._dummyMat);
+					this.trailInstData[trailIdx * 4] = fadeIn * .92;
+					trailIdx++;
+				} else {
+					const sinceImpact = t - a.impactTime;
+					const wobble = Math.sin(sinceImpact * a.wobbleFreq) * a.wobbleAmp * Math.exp(-sinceImpact * 9.5);
+					this._wobbleQuat.setFromAxisAngle(a.wobbleAxis, wobble);
+					this._quat.copy(a.quat).premultiply(this._wobbleQuat);
+					this._pos.copy(a.impactPos);
+					this._scale.setScalar(a.scale);
+					this._dummyMat.compose(this._pos, this._quat, this._scale);
+					this.arrowMesh.setMatrixAt(arrowIdx, this._dummyMat);
+					const dissolveP = clamp01((t - a.dissolveStart) / a.dissolveDur);
+					this.arrowInstData[arrowIdx * 4] = 1 - easeInCubic(dissolveP);
+					this.arrowInstData[arrowIdx * 4 + 1] = dissolveP;
+					arrowIdx++;
+					if (sinceImpact < .11) {
+						const tp = sinceImpact / .11;
+						const trailLen = (1 - tp) * 2.4 * a.scale;
+						this._scale.set(a.scale, Math.max(.01, trailLen), a.scale);
+						this._dummyMat.compose(a.impactPos, a.quat, this._scale);
+						this.trailMesh.setMatrixAt(trailIdx, this._dummyMat);
+						this.trailInstData[trailIdx * 4] = (1 - tp) * .72;
+						trailIdx++;
+					}
+					if (sinceImpact < .34 && swIdx < this.MAX_SHOCKWAVES) {
+						const p = sinceImpact / .34;
+						const swScale = (.35 + easeOutCubic(p) * 1.15) * a.scale;
+						this._pos.set(a.impactPos.x, .05, a.impactPos.z);
+						this._scale.setScalar(swScale);
+						this._dummyMat.compose(this._pos, this._quat.identity(), this._scale);
+						this.swMesh.setMatrixAt(swIdx, this._dummyMat);
+						this.swInstData[swIdx * 4] = p;
+						this.swInstData[swIdx * 4 + 1] = (1 - p) * .85;
+						this.swInstData[swIdx * 4 + 2] = .24 * (1 - p * .45);
+						this.swInstData[swIdx * 4 + 3] = a.useSecondarySw ? 1 : 0;
+						swIdx++;
+					}
+					if (sinceImpact < .18 && starIdx < this.MAX_STARS) {
+						const p = sinceImpact / .18;
+						const sScale = (.65 + easeOutCubic(p) * 1.15) * a.scale;
+						this._pos.set(a.impactPos.x, .32, a.impactPos.z);
+						this._scale.setScalar(sScale);
+						this._dummyMat.compose(this._pos, this._identityQuat, this._scale);
+						this.starMesh.setMatrixAt(starIdx, this._dummyMat);
+						this.starInstData[starIdx * 4] = (1 - p) * .88;
+						this.starInstData[starIdx * 4 + 1] = a.useSecondarySw ? .7 : .15;
+						this.starInstData[starIdx * 4 + 2] = .72;
+						starIdx++;
+					}
+				}
+			}
+			const giantSpawn = 2.12;
+			const giantDissolveStart = 3.75;
+			const giantDissolveDur = .68;
+			let giantActive = 0;
+			this._giantQuat.setFromUnitVectors(this._down, slantDir);
+			this._giantWobbleAxis.crossVectors(slantDir, this._up);
+			if (this._giantWobbleAxis.lengthSq() < 1e-4) this._giantWobbleAxis.set(1, 0, 0);
+			else this._giantWobbleAxis.normalize();
+			if (t >= giantSpawn && t <= 4.43) {
+				this.giantGroup.visible = true;
+				giantActive = 1;
+				const giantFlightDist = 18.5 / Math.max(.25, -slantDir.y);
+				if (t < GIANT_IMPACT_TIME) {
+					const u = clamp01((t - giantSpawn) / .3799999999999999);
+					const distRem = giantFlightDist * (1 - Math.pow(u, 1.35));
+					this.giantGroup.position.copy(slantDir).multiplyScalar(-distRem);
+					this.giantGroup.quaternion.copy(this._giantQuat);
+					this.giantArrowMat.uniforms.uGiantAlpha.value = smoothstep(0, .14, u);
+					this.giantArrowMat.uniforms.uGiantDissolve.value = 0;
+					this.helix1.visible = true;
+					this.helix2.visible = true;
+					this.helix1.scale.setScalar(1);
+					this.helix2.scale.setScalar(1);
+					this.helix1.rotation.y = t * 8.5;
+					this.helix2.rotation.y = -t * 6.8;
+					this.helixMat.uniforms.uTime.value = t;
+					this.helixMat.uniforms.uOpacity.value = smoothstep(0, .25, u) * .92;
+				} else {
+					const sinceG = t - GIANT_IMPACT_TIME;
+					const shudder = Math.sin(sinceG * 42) * .075 * Math.exp(-sinceG * 6.5);
+					this._wobbleQuat.setFromAxisAngle(this._giantWobbleAxis, shudder);
+					this.giantGroup.position.set(0, 0, 0);
+					this.giantGroup.quaternion.copy(this._giantQuat).premultiply(this._wobbleQuat);
+					const dissolveP = clamp01((t - giantDissolveStart) / giantDissolveDur);
+					this.giantArrowMat.uniforms.uGiantAlpha.value = 1 - easeInCubic(dissolveP);
+					this.giantArrowMat.uniforms.uGiantDissolve.value = dissolveP;
+					if (sinceG < .55) {
+						const wp = sinceG / .55;
+						this.helix1.visible = true;
+						this.helix2.visible = true;
+						this.helix1.rotation.y = t * 7;
+						this.helix2.rotation.y = -t * 5.8;
+						const spread = 1 + easeOutCubic(wp) * .65;
+						this.helix1.scale.set(spread, 1, spread);
+						this.helix2.scale.set(spread, 1, spread);
+						this.helixMat.uniforms.uTime.value = t;
+						this.helixMat.uniforms.uOpacity.value = (1 - wp) * .85;
+					} else {
+						this.helix1.visible = false;
+						this.helix2.visible = false;
+						this.helix1.scale.setScalar(1);
+						this.helix2.scale.setScalar(1);
+					}
+				}
+			} else this.giantGroup.visible = false;
+			if (t >= GIANT_IMPACT_TIME) {
+				const sinceG = t - GIANT_IMPACT_TIME;
+				if (sinceG < .85) {
+					const p = sinceG / .85;
+					this.pillarMesh.visible = true;
+					this.pillarMesh.position.set(0, 0, 0);
+					this.pillarMesh.quaternion.copy(this._giantQuat);
+					const xzScale = (.55 + easeOutCubic(p) * 1.15) * (radius / 5.2);
+					this.pillarMesh.scale.set(xzScale, 1 + p * .25, xzScale);
+					this.pillarMat.uniforms.uTime.value = t;
+					this.pillarMat.uniforms.uOpacity.value = Math.sin(clamp01(p * 3.5) * Math.PI * .5) * (1 - smoothstep(.32, 1, p));
+				} else this.pillarMesh.visible = false;
+				const crackReveal = easeOutCubic(clamp01(sinceG / .28));
+				const crackFadeOut = 1 - easeInCubic(clamp01((t - 3.6) / .85));
+				const crackHeat = 1 - smoothstep(.45, 1.65, sinceG);
+				this.crackMesh.visible = crackFadeOut > .005;
+				if (this.crackMesh.visible) {
+					this.crackMesh.scale.setScalar(radius / 5.2 * 1.25);
+					this.crackMat.uniforms.uReveal.value = crackReveal;
+					this.crackMat.uniforms.uOpacity.value = crackFadeOut * .96;
+					this.crackMat.uniforms.uHeat.value = crackHeat;
+				}
+				if (sinceG < .78 && swIdx < this.MAX_SHOCKWAVES) {
+					const p = sinceG / .78;
+					const grandScale = .8 + easeOutCubic(p) * radius * 1.32;
+					this._pos.set(slantDir.x * .65 * easeOutCubic(p), .06, slantDir.z * .65 * easeOutCubic(p));
+					this._scale.setScalar(grandScale);
+					this._dummyMat.compose(this._pos, this._quat.identity(), this._scale);
+					this.swMesh.setMatrixAt(swIdx, this._dummyMat);
+					this.swInstData[swIdx * 4] = p;
+					this.swInstData[swIdx * 4 + 1] = (1 - p) * .95;
+					this.swInstData[swIdx * 4 + 2] = .28 * (1 - p * .45);
+					this.swInstData[swIdx * 4 + 3] = 0;
+					swIdx++;
+				}
+				for (let r = 0; r < 2; r++) {
+					const rDelay = r * .08;
+					const rDur = .66 + r * .14;
+					if (sinceG >= rDelay && sinceG < rDelay + rDur && swIdx < this.MAX_SHOCKWAVES) {
+						const p = (sinceG - rDelay) / rDur;
+						const ringScale = .9 + easeOutCubic(p) * radius * (.95 - r * .18);
+						const travel = .45 + easeOutCubic(p) * (4.6 + r * 2.8);
+						this._pos.copy(slantDir).multiplyScalar(-travel);
+						this._scale.setScalar(ringScale);
+						this._dummyMat.compose(this._pos, this._giantQuat, this._scale);
+						this.swMesh.setMatrixAt(swIdx, this._dummyMat);
+						this.swInstData[swIdx * 4] = p;
+						this.swInstData[swIdx * 4 + 1] = (1 - p) * .9;
+						this.swInstData[swIdx * 4 + 2] = (.24 - r * .05) * (1 - p * .4);
+						this.swInstData[swIdx * 4 + 3] = r === 1 ? 1 : 0;
+						swIdx++;
+					}
+				}
+				if (sinceG < .32 && starIdx < this.MAX_STARS) {
+					const p = sinceG / .32;
+					const sScale = 2 + easeOutCubic(p) * 4.4;
+					this._pos.copy(slantDir).multiplyScalar(-1.05);
+					this._scale.setScalar(sScale);
+					this._dummyMat.compose(this._pos, this._identityQuat, this._scale);
+					this.starMesh.setMatrixAt(starIdx, this._dummyMat);
+					this.starInstData[starIdx * 4] = (1 - p) * .95;
+					this.starInstData[starIdx * 4 + 1] = .35;
+					this.starInstData[starIdx * 4 + 2] = .85;
+					starIdx++;
+				}
+			} else {
+				this.pillarMesh.visible = false;
+				this.crackMesh.visible = false;
+			}
+			let dustIdx = 0;
+			for (let i = 0; i < this.dustSpecs.length; i++) {
+				const d = this.dustSpecs[i];
+				const dt = t - d.spawnTime;
+				if (dt < 0 || dt > d.life) continue;
+				const p = dt / d.life;
+				const drag = 1 - Math.exp(-dt * 3.4);
+				this._pos.set(d.ox + d.vx * drag * .55, Math.max(.18, d.oy + d.vy * drag * .55), d.oz + d.vz * drag * .55);
+				const s = d.maxScale * (.35 + easeOutCubic(p) * .85) * (1 - smoothstep(.65, 1, p) * .35);
+				this._axis.set(.4, 1, .25).normalize();
+				this._quat.setFromAxisAngle(this._axis, dt * d.rotSpeed);
+				this._scale.setScalar(s);
+				this._dummyMat.compose(this._pos, this._quat, this._scale);
+				this.dustMesh.setMatrixAt(dustIdx, this._dummyMat);
+				this.dustInstData[dustIdx * 4] = smoothstep(0, .12, p) * (1 - smoothstep(.42, 1, p));
+				this.dustInstData[dustIdx * 4 + 1] = 1 - smoothstep(0, .35, p);
+				dustIdx++;
+			}
+			let sparkIdx = 0;
+			const grav = 14.5;
+			for (let i = 0; i < this.sparkSpecs.length; i++) {
+				const sp = this.sparkSpecs[i];
+				const dt = t - sp.spawnTime;
+				if (dt < 0 || dt > sp.life) continue;
+				const p = dt / sp.life;
+				let vx = sp.vx;
+				let vy = sp.vy;
+				let vz = sp.vz;
+				if (sp.type === "rise") this._pos.set(sp.ox + vx * dt + Math.sin(dt * 7 + i) * .14, sp.oy + vy * dt, sp.oz + vz * dt + Math.cos(dt * 6 + i) * .14);
+				else {
+					const px = sp.ox + vx * dt;
+					const py = Math.max(.06, sp.oy + vy * dt - .5 * grav * dt * dt);
+					const pz = sp.oz + vz * dt;
+					vy = sp.vy - grav * dt;
+					this._pos.set(px, py, pz);
+				}
+				this._axis.set(vx, vy, vz);
+				if (this._axis.lengthSq() > 1e-4) {
+					this._axis.normalize();
+					this._quat.setFromUnitVectors(this._up, this._axis);
+				} else this._quat.identity();
+				const s = sp.scale * (1 - p * .65);
+				this._scale.set(s, s * (1 + Math.min(1.2, Math.hypot(vx, vy, vz) * .08)), s);
+				this._dummyMat.compose(this._pos, this._quat, this._scale);
+				this.sparkMesh.setMatrixAt(sparkIdx, this._dummyMat);
+				this.sparkInstData[sparkIdx * 4] = smoothstep(0, .1, p) * (1 - smoothstep(.45, 1, p));
+				this.sparkInstData[sparkIdx * 4 + 1] = sp.colorMix;
+				this.sparkInstData[sparkIdx * 4 + 2] = sp.coreMix;
+				sparkIdx++;
+			}
+			this.activeArrowCount = arrowIdx + giantActive;
+			this.arrowMesh.count = arrowIdx;
+			this.arrowMesh.visible = arrowIdx > 0;
+			if (arrowIdx > 0) {
+				this.arrowMesh.instanceMatrix.needsUpdate = true;
+				this.arrowMesh.geometry.attributes.aInstData.needsUpdate = true;
+			}
+			this.trailMesh.count = trailIdx;
+			this.trailMesh.visible = trailIdx > 0;
+			if (trailIdx > 0) {
+				this.trailMesh.instanceMatrix.needsUpdate = true;
+				this.trailMesh.geometry.attributes.aInstData.needsUpdate = true;
+			}
+			this.swMesh.count = swIdx;
+			this.swMesh.visible = swIdx > 0;
+			if (swIdx > 0) {
+				this.swMesh.instanceMatrix.needsUpdate = true;
+				this.swMesh.geometry.attributes.aInstData.needsUpdate = true;
+			}
+			this.starMesh.count = starIdx;
+			this.starMesh.visible = starIdx > 0;
+			if (starIdx > 0) {
+				this.starMesh.instanceMatrix.needsUpdate = true;
+				this.starMesh.geometry.attributes.aInstData.needsUpdate = true;
+			}
+			this.dustMesh.count = dustIdx;
+			this.dustMesh.visible = dustIdx > 0;
+			if (dustIdx > 0) {
+				this.dustMesh.instanceMatrix.needsUpdate = true;
+				this.dustMesh.geometry.attributes.aInstData.needsUpdate = true;
+			}
+			this.sparkMesh.count = sparkIdx;
+			this.sparkMesh.visible = sparkIdx > 0;
+			if (sparkIdx > 0) {
+				this.sparkMesh.instanceMatrix.needsUpdate = true;
+				this.sparkMesh.geometry.attributes.aInstData.needsUpdate = true;
+			}
+		}
+		/**
+		* Releases all per-instance GPU buffers, materials, and scene graph nodes without
+		* invalidating `sharedAssets` (which can continue serving other active casts).
+		*/
+		dispose() {
+			this.root.removeFromParent();
+			for (let i = 0; i < this._materials.length; i++) this._materials[i].dispose();
+			for (let i = 0; i < this._wrapperGeometries.length; i++) disposeInstancedWrapperGeometry(this._wrapperGeometries[i]);
+			this.arrowMesh.dispose();
+			this.trailMesh.dispose();
+			this.swMesh.dispose();
+			this.starMesh.dispose();
+			this.dustMesh.dispose();
+			this.sparkMesh.dispose();
+			this._materials.length = 0;
+			this._wrapperGeometries.length = 0;
+		}
+	};
+	let shared = null;
+	let users = 0;
+	function normalizeCelestialArrowRainOptions(spec, options = {}) {
+		return {
+			size: finiteRange(options.size, .25, 2, 1),
+			speed: finiteRange(options.speed, .25, 2, 1),
+			quantity: Math.round(finiteRange(options.quantity, spec.quantity.min, spec.quantity.max, spec.quantity.default)),
+			spread: finiteRange(options.spread, spec.spread.min, spec.spread.max, spec.spread.default)
+		};
+	}
+	function createCelestialArrowRainEffect(spec, options = {}) {
+		const group = new three.Group();
+		group.name = spec.id;
+		const mount = new three.Group();
+		group.add(mount);
+		let settings = normalizeCelestialArrowRainOptions(spec, options);
+		let cast = null, elapsed = 0, disposed = false;
+		group.scale.setScalar(settings.size);
+		const lifecycle = {
+			start: .46,
+			end: 1.15,
+			...spec.lifecycle
+		};
+		const rainConfig = () => ({
+			arrowCount: settings.quantity,
+			radius: DEFAULT_CONFIG.radius * settings.spread
+		});
+		const ensureCast = () => {
+			if (cast) return;
+			shared ??= createArrowRainSharedAssets(QUALITY_PRESETS.high);
+			cast = new DeterministicArrowRainVFX(mount, shared, {
+				...rainConfig(),
+				seed: spec.seed
+			});
+			users++;
+		};
+		function showFrame() {
+			if (elapsed > 0 && elapsed < SEQUENCE_DURATION) {
+				ensureCast();
+				cast.root.visible = true;
+				cast.evaluate(elapsed);
+			} else if (cast) cast.root.visible = false;
+		}
+		return {
+			group,
+			lifecycle,
+			get settings() {
+				return settings;
+			},
+			get elapsed() {
+				return elapsed;
+			},
+			get duration() {
+				return SEQUENCE_DURATION;
+			},
+			get particleCount() {
+				return DEFAULT_CONFIG.maxShockwaves + DEFAULT_CONFIG.maxStars + DEFAULT_CONFIG.maxDust + DEFAULT_CONFIG.maxSparks;
+			},
+			get phase() {
+				return disposed || elapsed >= SEQUENCE_DURATION ? "finished" : elapsed < lifecycle.start ? "starting" : elapsed >= SEQUENCE_DURATION - lifecycle.end ? "ending" : "active";
+			},
+			get finished() {
+				return disposed || elapsed >= SEQUENCE_DURATION;
+			},
+			update(dt) {
+				if (disposed || elapsed >= SEQUENCE_DURATION || !Number.isFinite(dt) || dt <= 0) return;
+				elapsed = Math.min(SEQUENCE_DURATION, elapsed + dt * settings.speed);
+				group.visible = elapsed < SEQUENCE_DURATION;
+				showFrame();
+			},
+			reset() {
+				if (disposed) return;
+				elapsed = 0;
+				group.visible = true;
+				showFrame();
+			},
+			setOptions(partial = {}) {
+				if (disposed) return;
+				const previous = settings;
+				settings = normalizeCelestialArrowRainOptions(spec, {
+					...settings,
+					...partial
+				});
+				group.scale.setScalar(settings.size);
+				if (cast && (previous.quantity !== settings.quantity || previous.spread !== settings.spread)) {
+					cast.setConfig(rainConfig());
+					showFrame();
+				}
+			},
+			dispose() {
+				if (disposed) return;
+				disposed = true;
+				group.visible = false;
+				group.removeFromParent();
+				mount.removeFromParent();
+				if (cast) {
+					cast.dispose();
+					cast = null;
+					if (--users === 0) {
+						shared.dispose();
+						shared = null;
+					}
+				}
+			}
+		};
+	}
+
+//#endregion
+exports.createCelestialArrowRainEffect = createCelestialArrowRainEffect;
+exports.normalizeCelestialArrowRainOptions = normalizeCelestialArrowRainOptions;
+return exports;
+})({}, THREE);
+const createCelestialArrowRainEffect = __vfxModule.createCelestialArrowRainEffect;
+const normalizeCelestialArrowRainOptions = __vfxModule.normalizeCelestialArrowRainOptions;
+
+const preset={"id":"celestial-arrow-rain","name":"星穹箭雨","english":"Celestial Arrow Rain","category":"area","kind":2,"variant":21,"schools":["light","arcane"],"color":"#0ea5e9","seed":202611,"duration":4.5,"burst":true,"maxParticles":810,"lifecycle":{"start":0.46,"end":1.15},"previewTime":2.63,"thumbnailTime":2.63,"quantity":{"min":10,"max":180,"default":110,"label":"箭雨數量","unit":"支","help":"調整落下的小箭數量；最後一支巨箭固定出現。"},"spread":{"min":0.5,"max":1.5,"default":1,"label":"落點散布範圍","help":"調整箭雨落點、法陣與地面光波的範圍。"},"description":"藍金法陣召來斜落的箭雨，最後一支巨箭擊地，激起光柱與裂紋。","tags":"星穹 星光 聖光 魔法 巨箭 箭雨 藍金 落擊 地裂 法陣 celestial arrow rain gold blue magic impact"};
+
+const defaultOptions = {"size":1,"speed":1,"quantity":110,"spread":1};
+F['celestial-arrow-rain'] = function (options = {}) { return createCelestialArrowRainEffect(preset,{...defaultOptions,...options}); };
+
+})();
+(function () { var __vfxModule = (function(exports, three) {
+
+Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+//#region \0rolldown/runtime.js
+	var __create = Object.create;
+	var __defProp = Object.defineProperty;
+	var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+	var __getOwnPropNames = Object.getOwnPropertyNames;
+	var __getProtoOf = Object.getPrototypeOf;
+	var __hasOwnProp = Object.prototype.hasOwnProperty;
+	var __copyProps = (to, from, except, desc) => {
+		if (from && typeof from === "object" || typeof from === "function") {
+			for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+				key = keys[i];
+				if (!__hasOwnProp.call(to, key) && key !== except) {
+					__defProp(to, key, {
+						get: ((k) => from[k]).bind(null, key),
+						enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+					});
+				}
+			}
+		}
+		return to;
+	};
+	var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+		value: mod,
+		enumerable: true
+	}) : target, mod));
+
+//#endregion
+three = __toESM(three, 1);
+
+//#region src/effects/option-values.js
+/** @param {unknown} value @param {number} min @param {number} max @param {number} fallback */
+	function finiteRange(value, min, max, fallback) {
+		return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+	}
+
+//#endregion
+//#region src/effects/meteor-arrow-controls.js
+	const MAX_METEOR_ARROWS = 60;
+	const meteorArrowControls = [
+		{
+			key: "quantity",
+			label: "流星箭數量",
+			min: 12,
+			max: 60,
+			step: 1,
+			default: 60,
+			meaning: "Number of arrows and corresponding impacts, spread across the original cast."
+		},
+		{
+			key: "arrowSize",
+			label: "流星箭大小",
+			min: .5,
+			max: 1.75,
+			step: .05,
+			default: 1,
+			meaning: "Scale of the arrow and its trail; does not move the landing point."
+		},
+		{
+			key: "blastSize",
+			label: "爆炸大小",
+			min: .5,
+			max: 1.5,
+			step: .05,
+			default: 1,
+			meaning: "Size and spread of the effects around each landing point."
+		},
+		{
+			key: "blastGlow",
+			label: "爆炸光暈",
+			min: 0,
+			max: 2,
+			step: .05,
+			default: 1,
+			meaning: "Brightness of the outer impact glow and shock rings; the central flash remains."
+		}
+	];
+	const [quantity, arrowSize, blastSize, blastGlow] = meteorArrowControls;
+	function normalizeMeteorArrowControls(options = {}) {
+		const limit = (control) => finiteRange(options[control.key], control.min, control.max, control.default);
+		return {
+			quantity: Math.round(limit(quantity)),
+			arrowSize: limit(arrowSize),
+			blastSize: limit(blastSize),
+			blastGlow: limit(blastGlow)
+		};
+	}
+
+//#endregion
+//#region src/effects/hyperdimensional-meteor-arrow-runtime.js
+	const HYPERDIMENSIONAL_METEOR_ARROW = Object.freeze({
+		duration: 7.5,
+		seed: 9187,
+		color: "#ff7b14",
+		maxParticles: 1155
+	});
+	var HyperDimensionalMeteorShowerVFX = class {
+		constructor() {
+			this.duration = HYPERDIMENSIONAL_METEOR_ARROW.duration;
+			this.time = 0;
+			this._lastEvalTime = -1;
+			this._dirty = true;
+			this.arrowSize = this.blastSize = this.blastGlow = 1;
+			this.quantity = 60;
+			this.selectedMeteors = null;
+			this.params = {
+				portalColor: "#1b3dff",
+				portalAccent: "#d946ef",
+				meteorColor: "#ff7b14",
+				explosionColor: "#a855f7",
+				portalCount: 7,
+				dissolveGlow: 1.4,
+				seed: HYPERDIMENSIONAL_METEOR_ARROW.seed
+			};
+			this.root = new three.Group();
+			this.root.name = "HyperDimensionalMeteorShowerVFX";
+			this._v1 = new three.Vector3();
+			this._v2 = new three.Vector3();
+			this._v3 = new three.Vector3();
+			this._v4 = new three.Vector3();
+			this._q1 = new three.Quaternion();
+			this._q2 = new three.Quaternion();
+			this._m1 = new three.Matrix4();
+			this._euler = new three.Euler();
+			this._up = new three.Vector3(0, 1, 0);
+			this._fwd = new three.Vector3(0, 0, 1);
+			this._col1 = new three.Color();
+			this._col2 = new three.Color();
+			this._col3 = new three.Color();
+			this._colSpikeBlueRef = new three.Color(1920728);
+			this._colSpikeMagRef = new three.Color(15235577);
+			this._colWhite = new three.Color(16777215);
+			this._textures = {};
+			this._geometries = {};
+			this._materials = {};
+			this._createProceduralTextures();
+			this._createGeometries();
+			this._buildSchedule();
+			this._buildAllLayers();
+			this.setTime(0);
+		}
+		_mulberry32(seed) {
+			let a = seed >>> 0;
+			return function() {
+				a |= 0;
+				a = a + 1831565813 | 0;
+				let t = Math.imul(a ^ a >>> 15, 1 | a);
+				t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+				return ((t ^ t >>> 14) >>> 0) / 4294967296;
+			};
+		}
+		_clamp01(x) {
+			return x < 0 ? 0 : x > 1 ? 1 : x;
+		}
+		_smoothstep(e0, e1, x) {
+			const t = this._clamp01((x - e0) / (e1 - e0));
+			return t * t * (3 - 2 * t);
+		}
+		_easeOutBack(x) {
+			const c1 = 1.70158, c3 = 2.70158;
+			const t = this._clamp01(x) - 1;
+			return 1 + c3 * t * t * t + c1 * t * t;
+		}
+		_initInstanceColor(inst, maxCap) {
+			inst.instanceColor = new three.InstancedBufferAttribute(new Float32Array(maxCap * 3), 3);
+			inst.instanceColor.setUsage(three.DynamicDrawUsage);
+			inst.userData.maxCap = maxCap;
+		}
+		_commitInst(inst, count, hasColor) {
+			const cap = inst.userData.maxCap || inst.instanceMatrix.array.length / 16;
+			const safeCount = count > cap ? cap : count < 0 ? 0 : count;
+			inst.count = safeCount;
+			inst.visible = safeCount > 0;
+			if (safeCount > 0) {
+				this._commitAttr(inst.instanceMatrix, safeCount, 16);
+				if (hasColor && inst.instanceColor) this._commitAttr(inst.instanceColor, safeCount, 3);
+			}
+		}
+		_commitAttr(attr, count, itemSize) {
+			if (count > 0) {
+				attr.clearUpdateRanges();
+				attr.addUpdateRange(0, count * itemSize);
+				attr.needsUpdate = true;
+			}
+		}
+		_createProceduralTextures() {
+			const size = 256;
+			const c1 = document.createElement("canvas");
+			c1.width = size;
+			c1.height = size;
+			const ctx1 = c1.getContext("2d");
+			const img = ctx1.createImageData(size, size);
+			const data = img.data;
+			const hash = (ix, iy) => {
+				const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+				return n - Math.floor(n);
+			};
+			const vnoise = (x, y, p) => {
+				const ix = Math.floor(x), iy = Math.floor(y);
+				const fx = x - ix, fy = y - iy;
+				const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+				const x0 = (ix % p + p) % p, x1 = (x0 + 1) % p;
+				const y0 = (iy % p + p) % p, y1 = (y0 + 1) % p;
+				const a = hash(x0, y0), b = hash(x1, y0), c = hash(x0, y1), d = hash(x1, y1);
+				return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+			};
+			for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+				const u = x / size, v = y / size;
+				let f = 0, amp = .5, freq = 4;
+				for (let o = 0; o < 4; o++) {
+					f += amp * vnoise(u * freq, v * freq, freq);
+					freq *= 2;
+					amp *= .5;
+				}
+				const streak = vnoise(u * 10 + f * 1.6, v * 3, 10);
+				const dx = (u - .5) * 2, dy = (v - .5) * 2;
+				const rad = this._clamp01(Math.sqrt(dx * dx + dy * dy));
+				const idx = (y * size + x) * 4;
+				data[idx] = Math.floor(this._clamp01(f) * 255);
+				data[idx + 1] = Math.floor(this._clamp01(streak) * 255);
+				data[idx + 2] = Math.floor(rad * 255);
+				data[idx + 3] = 255;
+			}
+			ctx1.putImageData(img, 0, 0);
+			const dissolveTex = new three.CanvasTexture(c1);
+			dissolveTex.wrapS = three.RepeatWrapping;
+			dissolveTex.wrapT = three.RepeatWrapping;
+			dissolveTex.generateMipmaps = false;
+			dissolveTex.minFilter = three.LinearFilter;
+			this._textures.dissolve = dissolveTex;
+			const cStar = document.createElement("canvas");
+			cStar.width = 512;
+			cStar.height = 512;
+			const ctxS = cStar.getContext("2d");
+			ctxS.fillStyle = "#000000";
+			ctxS.fillRect(0, 0, 512, 512);
+			const rngS = this._mulberry32(4242);
+			ctxS.fillStyle = "#00e800";
+			for (let i = 0; i < 220; i++) {
+				const sx = rngS() * 512, sy = rngS() * 512;
+				const sr = 1 + rngS() * 2.1;
+				ctxS.globalAlpha = .45 + rngS() * .55;
+				ctxS.beginPath();
+				ctxS.arc(sx, sy, sr, 0, Math.PI * 2);
+				ctxS.fill();
+			}
+			ctxS.strokeStyle = "#0000ff";
+			ctxS.fillStyle = "#0000ff";
+			for (let i = 0; i < 28; i++) {
+				const sx = 24 + rngS() * 464, sy = 24 + rngS() * 464;
+				const arm = 10 + rngS() * 22;
+				ctxS.globalAlpha = .85 + rngS() * .15;
+				ctxS.lineWidth = 2.2;
+				ctxS.beginPath();
+				ctxS.moveTo(sx - arm, sy);
+				ctxS.lineTo(sx + arm, sy);
+				ctxS.moveTo(sx, sy - arm);
+				ctxS.lineTo(sx, sy + arm);
+				const d = arm * .48;
+				ctxS.moveTo(sx - d, sy - d);
+				ctxS.lineTo(sx + d, sy + d);
+				ctxS.moveTo(sx - d, sy + d);
+				ctxS.lineTo(sx + d, sy - d);
+				ctxS.stroke();
+				ctxS.beginPath();
+				ctxS.arc(sx, sy, 3.2, 0, Math.PI * 2);
+				ctxS.fill();
+			}
+			const starTex = new three.CanvasTexture(cStar);
+			starTex.wrapS = three.RepeatWrapping;
+			starTex.wrapT = three.RepeatWrapping;
+			starTex.generateMipmaps = false;
+			starTex.minFilter = three.LinearFilter;
+			this._textures.stars = starTex;
+			const c2 = document.createElement("canvas");
+			c2.width = 192;
+			c2.height = 192;
+			const ctx2 = c2.getContext("2d");
+			ctx2.clearRect(0, 0, 192, 192);
+			ctx2.translate(96, 96);
+			for (let layer = 0; layer < 2; layer++) {
+				const baseR = layer === 0 ? 70 : 81;
+				const segs = 64;
+				ctx2.beginPath();
+				for (let i = 0; i <= segs; i++) {
+					const a = i / segs * Math.PI * 2;
+					const r = baseR + (Math.sin(a * 5 + .7) * 6.5 + Math.cos(a * 11 - .4) * 3.8 + Math.sin(a * 17) * 2.2) * (layer === 0 ? 1 : 1.35);
+					const px = Math.cos(a) * r, py = Math.sin(a) * r;
+					if (i === 0) ctx2.moveTo(px, py);
+					else ctx2.lineTo(px, py);
+				}
+				ctx2.closePath();
+				ctx2.strokeStyle = layer === 0 ? "rgba(255,255,255,0.95)" : "rgba(200,225,255,0.55)";
+				ctx2.lineWidth = layer === 0 ? 8.5 : 3.5;
+				ctx2.stroke();
+			}
+			for (let k = 0; k < 18; k++) {
+				const a = k / 18 * Math.PI * 2 + Math.sin(k * 4.3) * .16;
+				const r0 = 42 + k % 3 * 9;
+				const r1 = 81 + k * 7 % 13;
+				ctx2.strokeStyle = "rgba(255,255,255,0.72)";
+				ctx2.lineWidth = k % 3 === 0 ? 2.8 : 1.4;
+				ctx2.beginPath();
+				ctx2.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+				ctx2.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+				ctx2.stroke();
+			}
+			const ringTex = new three.CanvasTexture(c2);
+			ringTex.generateMipmaps = false;
+			ringTex.minFilter = three.LinearFilter;
+			this._textures.shockRing = ringTex;
+			const c3 = document.createElement("canvas");
+			c3.width = 512;
+			c3.height = 512;
+			const ctx3 = c3.getContext("2d");
+			ctx3.fillStyle = "#000000";
+			ctx3.fillRect(0, 0, 512, 512);
+			ctx3.translate(256, 256);
+			const rg = ctx3.createRadialGradient(0, 0, 4, 0, 0, 238);
+			rg.addColorStop(0, "rgba(0,0,255,0.95)");
+			rg.addColorStop(.32, "rgba(0,0,255,0.60)");
+			rg.addColorStop(.72, "rgba(0,0,255,0.18)");
+			rg.addColorStop(1, "rgba(0,0,0,0)");
+			ctx3.fillStyle = rg;
+			ctx3.beginPath();
+			ctx3.arc(0, 0, 238, 0, Math.PI * 2);
+			ctx3.fill();
+			const rngC = this._mulberry32(7331);
+			const drawThinCrack = (x0, y0, ang, totalLen, rootW, steps, strokeStyle, depth) => {
+				let cx = x0, cy = y0, ca = ang;
+				const stepLen = totalLen / steps;
+				ctx3.lineCap = "round";
+				for (let st = 0; st < steps; st++) {
+					const t = st / steps;
+					const w = Math.max(.45, rootW * Math.pow(1 - t, 1.35));
+					ca += (rngC() - .5) * (.42 + t * .25);
+					const seg = stepLen * (.75 + rngC() * .55);
+					const nx = cx + Math.cos(ca) * seg;
+					const ny = cy + Math.sin(ca) * seg;
+					if (nx * nx + ny * ny > 60516) break;
+					ctx3.strokeStyle = strokeStyle;
+					ctx3.lineWidth = w;
+					ctx3.beginPath();
+					ctx3.moveTo(cx, cy);
+					ctx3.lineTo(nx, ny);
+					ctx3.stroke();
+					if (depth > 0 && st > 0 && st < steps - 1 && rngC() < (depth === 2 ? .55 : .42)) {
+						const forkSign = rngC() < .5 ? 1 : -1;
+						const forkAng = ca + forkSign * (.38 + rngC() * .52);
+						drawThinCrack(nx, ny, forkAng, totalLen * (.42 + rngC() * .25), w * .72, Math.max(3, steps - 2), depth === 2 ? "rgba(255,140,0,0.92)" : "rgba(0,255,0,0.88)", depth - 1);
+					}
+					cx = nx;
+					cy = ny;
+				}
+			};
+			ctx3.globalCompositeOperation = "lighter";
+			for (let k = 0; k < 18; k++) {
+				const a = k / 18 * Math.PI * 2 + (rngC() - .5) * .22;
+				const len = 140 + rngC() * 105;
+				drawThinCrack(Math.cos(a) * 4, Math.sin(a) * 4, a, len, 2.5 + rngC() * .9, 9, "rgba(255,90,0,0.98)", 2);
+			}
+			for (let k = 0; k < 26; k++) {
+				const a = rngC() * Math.PI * 2;
+				const r0 = 14 + rngC() * 55;
+				drawThinCrack(Math.cos(a) * r0, Math.sin(a) * r0, a + (rngC() - .5) * .7, 55 + rngC() * 90, 1.25, 6, "rgba(0,255,0,0.82)", 1);
+			}
+			ctx3.strokeStyle = "rgba(0,220,0,0.55)";
+			for (let ring = 0; ring < 3; ring++) {
+				const rr = 38 + ring * 44;
+				for (let seg = 0; seg < 10; seg++) {
+					if (rngC() < .35) continue;
+					let a0 = seg / 10 * Math.PI * 2 + rngC() * .2;
+					ctx3.lineWidth = .95 - ring * .15;
+					ctx3.beginPath();
+					for (let p = 0; p <= 5; p++) {
+						const aa = a0 + p * .085;
+						const jr = rr + (rngC() - .5) * 7.5;
+						if (p === 0) ctx3.moveTo(Math.cos(aa) * jr, Math.sin(aa) * jr);
+						else ctx3.lineTo(Math.cos(aa) * jr, Math.sin(aa) * jr);
+					}
+					ctx3.stroke();
+				}
+			}
+			ctx3.globalCompositeOperation = "source-over";
+			const scorchTex = new three.CanvasTexture(c3);
+			scorchTex.generateMipmaps = false;
+			scorchTex.minFilter = three.LinearFilter;
+			this._textures.scorch = scorchTex;
+		}
+		_createGeometries() {
+			const buildRiftCore = () => {
+				const segs = 28;
+				const positions = [
+					0,
+					0,
+					0
+				], uvs = [.5, .5], indices = [];
+				for (let i = 0; i <= segs; i++) {
+					const a = i / segs * Math.PI * 2;
+					const ca = Math.cos(a), sa = Math.sin(a);
+					const pinch = Math.pow(Math.abs(ca), .68) * Math.sign(ca);
+					const jag = 1 + .1 * Math.sin(a * 7 + .5) + .065 * Math.cos(a * 13 - .3);
+					const px = pinch * 1.85 * jag;
+					const py = sa * .64 * (1 + .22 * Math.sin(a * 3 + .4)) * (1 - .35 * Math.abs(ca));
+					positions.push(px, py, 0);
+					uvs.push(.5 + px / 4.1, .5 + py / 1.65);
+				}
+				for (let i = 1; i <= segs; i++) indices.push(0, i, i + 1);
+				const g = new three.BufferGeometry();
+				g.setAttribute("position", new three.Float32BufferAttribute(positions, 3));
+				g.setAttribute("uv", new three.Float32BufferAttribute(uvs, 2));
+				g.setIndex(indices);
+				g.computeVertexNormals();
+				return g;
+			};
+			const buildHollowRiftBorder = () => {
+				const segs = 30;
+				const positions = [], uvs = [], indices = [];
+				for (let i = 0; i <= segs; i++) {
+					const a = i / segs * Math.PI * 2;
+					const ca = Math.cos(a), sa = Math.sin(a);
+					const pinch = Math.pow(Math.abs(ca), .68) * Math.sign(ca);
+					const jagIn = 1 + .08 * Math.sin(a * 7 + .5);
+					const jagOut = 1 + .2 * Math.sin(a * 7 + .5) + .13 * Math.cos(a * 13 - .3);
+					const yMod = (1 + .22 * Math.sin(a * 3 + .4)) * (1 - .35 * Math.abs(ca));
+					const ix = pinch * 1.66 * jagIn, iy = sa * .57 * yMod;
+					const ox = pinch * 2.26 * jagOut, oy = sa * .8 * yMod;
+					positions.push(ix, iy, 0, ox, oy, 0);
+					uvs.push(i / segs, 0, i / segs, 1);
+				}
+				for (let i = 0; i < segs; i++) {
+					const k = i * 2;
+					indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+				}
+				const g = new three.BufferGeometry();
+				g.setAttribute("position", new three.Float32BufferAttribute(positions, 3));
+				g.setAttribute("uv", new three.Float32BufferAttribute(uvs, 2));
+				g.setIndex(indices);
+				g.computeVertexNormals();
+				return g;
+			};
+			this._geometries.portalCore = buildRiftCore();
+			this._geometries.portalBorder = buildHollowRiftBorder();
+			this._geometries.portalSlit = new three.PlaneGeometry(5, .4, 1, 1);
+			this._geometries.portalRing = new three.RingGeometry(1.04, 1.18, 24);
+			const shaftPts = [
+				new three.Vector2(.001, 1.2),
+				new three.Vector2(.085, .45),
+				new three.Vector2(.095, -.35),
+				new three.Vector2(.075, -1.35),
+				new three.Vector2(.035, -2.05),
+				new three.Vector2(.001, -2.25)
+			];
+			const lanceGeo = new three.LatheGeometry(shaftPts, 8);
+			lanceGeo.rotateX(Math.PI / 2);
+			lanceGeo.computeVertexNormals();
+			this._geometries.meteorCore = lanceGeo;
+			const buildSolid3DArrowhead = () => {
+				const pos = [];
+				const uvs = [];
+				const idx = [];
+				const segs = 8;
+				pos.push(0, 0, 1.72);
+				uvs.push(0, 1);
+				for (let i = 0; i < segs; i++) {
+					const a = i / segs * Math.PI * 2;
+					const isRidge = i % 2 === 0;
+					const r = isRidge ? .25 : .13;
+					pos.push(Math.cos(a) * r, Math.sin(a) * r, isRidge ? .66 : .74);
+					uvs.push(isRidge ? .72 : .35, .68);
+				}
+				for (let i = 0; i < segs; i++) {
+					const a = i / segs * Math.PI * 2;
+					const isRidge = i % 2 === 0;
+					const r = isRidge ? .56 : .15;
+					const z = isRidge ? -.68 : -.14;
+					pos.push(Math.cos(a) * r, Math.sin(a) * r, z);
+					uvs.push(isRidge ? 1 : .32, isRidge ? .02 : .28);
+				}
+				pos.push(0, 0, -.04);
+				uvs.push(0, .32);
+				for (let i = 0; i < segs; i++) {
+					const next = (i + 1) % segs;
+					const r1a = 1 + i, r1b = 1 + next;
+					const r2a = 9 + i, r2b = 9 + next;
+					idx.push(0, r1a, r1b);
+					idx.push(r1a, r2a, r1b);
+					idx.push(r1b, r2a, r2b);
+					idx.push(r2a, 17, r2b);
+				}
+				const g = new three.BufferGeometry();
+				g.setAttribute("position", new three.Float32BufferAttribute(pos, 3));
+				g.setAttribute("uv", new three.Float32BufferAttribute(uvs, 2));
+				g.setIndex(idx);
+				g.computeVertexNormals();
+				return g;
+			};
+			this._geometries.meteorSheath = buildSolid3DArrowhead();
+			const buildCrossRibbon = () => {
+				const g = new three.BufferGeometry();
+				const w0 = .38, w1 = .14;
+				const pos = [
+					-.38,
+					0,
+					0,
+					w0,
+					0,
+					0,
+					-.14,
+					0,
+					-1,
+					w1,
+					0,
+					-1,
+					0,
+					-.38,
+					0,
+					0,
+					w0,
+					0,
+					0,
+					-.14,
+					-1,
+					0,
+					w1,
+					-1
+				];
+				const uvs = [
+					0,
+					1,
+					1,
+					1,
+					0,
+					0,
+					1,
+					0,
+					0,
+					1,
+					1,
+					1,
+					0,
+					0,
+					1,
+					0
+				];
+				const idx = [
+					0,
+					2,
+					1,
+					1,
+					2,
+					3,
+					4,
+					6,
+					5,
+					5,
+					6,
+					7
+				];
+				g.setAttribute("position", new three.Float32BufferAttribute(pos, 3));
+				g.setAttribute("uv", new three.Float32BufferAttribute(uvs, 2));
+				g.setIndex(idx);
+				g.computeVertexNormals();
+				return g;
+			};
+			this._geometries.meteorTrail = buildCrossRibbon();
+			this._geometries.cloudSphere = new three.SphereGeometry(1, 14, 10);
+			this._geometries.smokeSphere = new three.SphereGeometry(1, 10, 8);
+			const spikePts = [
+				new three.Vector2(.001, 0),
+				new three.Vector2(.28, .04),
+				new three.Vector2(.21, .18),
+				new three.Vector2(.13, .42),
+				new three.Vector2(.065, .72),
+				new three.Vector2(.001, 1)
+			];
+			const spikeGeo = new three.LatheGeometry(spikePts, 7);
+			spikeGeo.computeVertexNormals();
+			this._geometries.burstSpike = spikeGeo;
+			const rockGeo = new three.SphereGeometry(.24, 5, 4);
+			const rPos = rockGeo.attributes.position;
+			for (let i = 0; i < rPos.count; i++) {
+				const vx = rPos.getX(i), vy = rPos.getY(i), vz = rPos.getZ(i);
+				const len = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+				const nx = vx / len, ny = vy / len, nz = vz / len;
+				const fac = .72 + .42 * Math.abs(Math.sin(nx * 3.7 + ny * 5.1 + nz * 4.3));
+				rPos.setXYZ(i, vx * fac * 1.28, vy * fac * .72, vz * fac);
+			}
+			rockGeo.computeVertexNormals();
+			this._geometries.rock = rockGeo;
+			const sparkGeo = new three.ConeGeometry(.055, 1, 4, 1);
+			sparkGeo.rotateX(Math.PI / 2);
+			this._geometries.spark = sparkGeo;
+			const discGeo = new three.PlaneGeometry(2, 2);
+			discGeo.rotateX(-Math.PI / 2);
+			this._geometries.disc = discGeo;
+			const buildStarFlash = () => {
+				const pos = [], uvs = [], idx = [];
+				let o = 0;
+				const planes = [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						Math.PI / 2,
+						0
+					],
+					[
+						Math.PI / 2,
+						0,
+						Math.PI / 4
+					]
+				];
+				const q = new three.Quaternion(), e = new three.Euler(), v = new three.Vector3();
+				const quad = [
+					[
+						-1,
+						-1,
+						0,
+						0,
+						0
+					],
+					[
+						1,
+						-1,
+						0,
+						1,
+						0
+					],
+					[
+						-1,
+						1,
+						0,
+						0,
+						1
+					],
+					[
+						1,
+						1,
+						0,
+						1,
+						1
+					]
+				];
+				for (const rot of planes) {
+					q.setFromEuler(e.set(rot[0], rot[1], rot[2]));
+					for (const p of quad) {
+						v.set(p[0], p[1], p[2]).applyQuaternion(q);
+						pos.push(v.x, v.y, v.z);
+						uvs.push(p[3], p[4]);
+					}
+					idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+					o += 4;
+				}
+				const g = new three.BufferGeometry();
+				g.setAttribute("position", new three.Float32BufferAttribute(pos, 3));
+				g.setAttribute("uv", new three.Float32BufferAttribute(uvs, 2));
+				g.setIndex(idx);
+				return g;
+			};
+			this._geometries.impactFlash = buildStarFlash();
+			this._geometries.energyArc = new three.RingGeometry(.93, 1, 24);
+			const streakGeo = new three.ConeGeometry(.036, 1, 4, 1);
+			streakGeo.translate(0, .5, 0);
+			this._geometries.energyStreak = streakGeo;
+			const shardGeo = new three.SphereGeometry(.14, 4, 2);
+			shardGeo.scale(.68, 1.85, .68);
+			shardGeo.computeVertexNormals();
+			this._geometries.dimShard = shardGeo;
+		}
+		_buildSchedule() {
+			const rng = this._mulberry32(this.params.seed);
+			this.targetCenter = new three.Vector3(1.2, .05, 1.8);
+			this.portalSlots = [
+				{
+					pos: new three.Vector3(-3.4, 7.8, -3.6),
+					roll: .22,
+					scale: 1.12,
+					ax: 1.12,
+					ay: 1.24,
+					openAt: .06,
+					closeAt: 5.62
+				},
+				{
+					pos: new three.Vector3(.9, 9.2, -4.1),
+					roll: -.12,
+					scale: 1.22,
+					ax: 1.16,
+					ay: 1.26,
+					openAt: .2,
+					closeAt: 5.72
+				},
+				{
+					pos: new three.Vector3(-5.6, 6.4, -2.4),
+					roll: .28,
+					scale: .92,
+					ax: .98,
+					ay: 1.18,
+					openAt: .35,
+					closeAt: 5.58
+				},
+				{
+					pos: new three.Vector3(3.9, 9.6, -3.1),
+					roll: -.22,
+					scale: .98,
+					ax: 1.06,
+					ay: 1.2,
+					openAt: .5,
+					closeAt: 5.82
+				},
+				{
+					pos: new three.Vector3(-1.2, 7, -2.4),
+					roll: .14,
+					scale: .96,
+					ax: 1.02,
+					ay: 1.24,
+					openAt: .66,
+					closeAt: 5.7
+				},
+				{
+					pos: new three.Vector3(2.2, 7.5, -2.5),
+					roll: -.16,
+					scale: .9,
+					ax: 1.04,
+					ay: 1.22,
+					openAt: .82,
+					closeAt: 5.88
+				},
+				{
+					pos: new three.Vector3(-4.2, 9.5, -4.7),
+					roll: .24,
+					scale: 1.02,
+					ax: .98,
+					ay: 1.22,
+					openAt: .98,
+					closeAt: 5.78
+				},
+				{
+					pos: new three.Vector3(-.3, 10.6, -4.9),
+					roll: -.08,
+					scale: 1.08,
+					ax: 1.14,
+					ay: 1.22,
+					openAt: 1.1,
+					closeAt: 5.92
+				},
+				{
+					pos: new three.Vector3(4.6, 7.8, -2.5),
+					roll: -.24,
+					scale: .86,
+					ax: .98,
+					ay: 1.18,
+					openAt: 1.2,
+					closeAt: 5.96
+				}
+			];
+			const tmpRight = new three.Vector3();
+			const tmpUp = new three.Vector3();
+			const tmpMat = new three.Matrix4();
+			const tmpRollQ = new three.Quaternion();
+			const worldUp = new three.Vector3(0, 1, 0);
+			for (let i = 0; i < this.portalSlots.length; i++) {
+				const s = this.portalSlots[i];
+				s.aimDir = new three.Vector3(this.targetCenter.x + (rng() - .5) * 1.4, this.targetCenter.y, this.targetCenter.z + (rng() - .5) * 1).sub(s.pos).normalize();
+				tmpRight.crossVectors(worldUp, s.aimDir).normalize();
+				tmpUp.crossVectors(s.aimDir, tmpRight).normalize();
+				tmpMat.makeBasis(tmpRight, tmpUp, s.aimDir);
+				s.quat = new three.Quaternion().setFromRotationMatrix(tmpMat);
+				tmpRollQ.setFromAxisAngle(s.aimDir, s.roll);
+				s.quat.premultiply(tmpRollQ);
+				s.localRight = new three.Vector3(1, 0, 0).applyQuaternion(s.quat);
+				s.localUp = new three.Vector3(0, 1, 0).applyQuaternion(s.quat);
+				s.backOffset = s.pos.clone().addScaledVector(s.aimDir, -.04);
+				s.frontSlitPos = s.pos.clone().addScaledVector(s.aimDir, .06);
+				s.frontRingPos = s.pos.clone().addScaledVector(s.aimDir, .22);
+			}
+			this.maxMeteors = 60;
+			this.meteors = [];
+			for (let i = 0; i < this.maxMeteors; i++) {
+				const portalIdx = i % this.portalSlots.length;
+				const launchTime = 1.5 + i / this.maxMeteors * 3.88 + (rng() - .5) * .06;
+				const flightDur = .36 + rng() * .14;
+				const slot = this.portalSlots[portalIdx];
+				const localU = 0;
+				const localV = 0;
+				const ox = slot.aimDir.x * .14;
+				const oy = slot.aimDir.y * .14;
+				const oz = slot.aimDir.z * .14;
+				const start = new three.Vector3(slot.pos.x + ox, slot.pos.y + oy, slot.pos.z + oz);
+				const angle = rng() * Math.PI * 2;
+				const rad = Math.sqrt(rng()) * 3.7;
+				const target = new three.Vector3(this.targetCenter.x + Math.cos(angle) * rad * 1.18, .05, this.targetCenter.z + Math.sin(angle) * rad * .86);
+				const scale = .86 + rng() * .44;
+				const impactTime = launchTime + flightDur;
+				this.meteors.push({
+					id: i,
+					portalIdx,
+					launchTime,
+					flightDur,
+					invFlightDur: 1 / flightDur,
+					impactTime,
+					localU,
+					localV,
+					ox,
+					oy,
+					oz,
+					start,
+					target,
+					scale
+				});
+			}
+			this.explosions = [];
+			const upVec = new three.Vector3(0, 1, 0);
+			for (let i = 0; i < this.maxMeteors; i++) {
+				const m = this.meteors[i];
+				const isMajor = i % 3 === 0;
+				const puffSeeds = [];
+				const puffCount = isMajor ? 4 : 2;
+				for (let p = 0; p < puffCount; p++) {
+					const pa = p / puffCount * Math.PI * 2 + rng() * .9;
+					const pr = p === 0 ? .08 : .62 + rng() * .88;
+					puffSeeds.push({
+						ox: Math.cos(pa) * pr,
+						oy: p === 0 ? .78 : .3 + rng() * 1.05,
+						oz: Math.sin(pa) * pr,
+						r: p === 0 ? isMajor ? 1.42 + rng() * .28 : 1.02 + rng() * .22 : .56 + rng() * .54,
+						delay: p * .022,
+						rotY: rng() * Math.PI * 2
+					});
+				}
+				const spikeSeeds = [];
+				const spikeCount = isMajor ? 9 : 4;
+				for (let s = 0; s < spikeCount; s++) {
+					const az = s / spikeCount * Math.PI * 2 + (rng() - .5) * .38;
+					const isHero = isMajor && s < 3;
+					const el = isHero ? .14 + rng() * .42 : .48 + rng() * .85;
+					const dir = new three.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize();
+					const quat = new three.Quaternion().setFromUnitVectors(upVec, dir);
+					spikeSeeds.push({
+						dir,
+						quat,
+						len: (isHero ? 4.2 : isMajor ? 2.5 : 1.75) + rng() * (isHero ? 1.8 : 1.3),
+						width: (isHero ? .95 : .68) + rng() * .45,
+						tint: rng()
+					});
+				}
+				const arcSeeds = [];
+				const arcCount = isMajor ? 2 : 0;
+				for (let a = 0; a < arcCount; a++) {
+					const tiltQ = new three.Quaternion().setFromEuler(new three.Euler(Math.PI * .5 + (rng() - .5) * .44, rng() * Math.PI * 2, (rng() - .5) * .4));
+					arcSeeds.push({
+						quat: tiltQ,
+						maxR: (a === 0 ? 2.15 : 1.72) + rng() * .52,
+						yOff: 1.05 + a * .48 + rng() * .28,
+						dirSign: a % 2 === 0 ? 1 : -1,
+						phase: rng() * 6.28
+					});
+				}
+				const streakSeeds = [];
+				const streakCount = isMajor ? 7 : 3;
+				for (let k = 0; k < streakCount; k++) {
+					const az = k / streakCount * Math.PI * 2 + (rng() - .5) * .45;
+					const el = .12 + rng() * 1.08;
+					const dir = new three.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize();
+					const quat = new three.Quaternion().setFromUnitVectors(upVec, dir);
+					streakSeeds.push({
+						dir,
+						quat,
+						len: (isMajor ? 2.8 : 1.8) + rng() * 2.2,
+						spd: 4.5 + rng() * 4.2,
+						tint: rng()
+					});
+				}
+				const rockSeeds = [];
+				const rockCount = isMajor ? 4 : 2;
+				for (let r = 0; r < rockCount; r++) {
+					const az = rng() * Math.PI * 2;
+					const spd = 3.8 + rng() * 6.2;
+					rockSeeds.push({
+						vx: Math.cos(az) * spd,
+						vy: 5.8 + rng() * 6.8,
+						vz: Math.sin(az) * spd,
+						rx: (rng() - .5) * 13,
+						ry: (rng() - .5) * 13,
+						scale: r === 0 && isMajor ? 1.15 + rng() * .35 : .42 + rng() * .55
+					});
+				}
+				const shardSeeds = [];
+				const shardCount = isMajor ? 3 : 1;
+				for (let d = 0; d < shardCount; d++) {
+					const az = rng() * Math.PI * 2;
+					const spd = 3.2 + rng() * 5.2;
+					shardSeeds.push({
+						vx: Math.cos(az) * spd,
+						vy: 5.2 + rng() * 6.2,
+						vz: Math.sin(az) * spd,
+						rx: (rng() - .5) * 14,
+						ry: (rng() - .5) * 14,
+						scale: (isMajor ? .95 : .68) + rng() * .85,
+						tint: rng()
+					});
+				}
+				const crackSparks = [];
+				const csCount = isMajor ? 5 : 2;
+				for (let cs = 0; cs < csCount; cs++) {
+					const ca = rng() * Math.PI * 2;
+					const cr = .25 + rng() * 1.9;
+					crackSparks.push({
+						ox: Math.cos(ca) * cr,
+						oz: Math.sin(ca) * cr,
+						spdY: 1.2 + rng() * 2.2,
+						driftX: (rng() - .5) * .6,
+						driftZ: (rng() - .5) * .6,
+						scale: .45 + rng() * .55,
+						delay: .05 + rng() * .35,
+						tint: rng()
+					});
+				}
+				this.explosions.push({
+					meteorIdx: i,
+					pos: m.target.clone(),
+					time: m.impactTime,
+					scale: m.scale * (isMajor ? 1.22 : .84),
+					crackRot: rng() * Math.PI * 2,
+					isMajor,
+					puffs: puffSeeds,
+					spikes: spikeSeeds,
+					arcs: arcSeeds,
+					streaks: streakSeeds,
+					rocks: rockSeeds,
+					shards: shardSeeds,
+					crackSparks
+				});
+			}
+			this.suctionMotes = [];
+			for (let i = 0; i < 84; i++) this.suctionMotes.push({
+				portalIdx: i % this.portalSlots.length,
+				ang: rng() * Math.PI * 2,
+				dist: 1.8 + rng() * 2.7,
+				elev: (rng() - .5) * 1.5,
+				phase: rng(),
+				speed: .82 + rng() * .75,
+				size: .62 + rng() * .58
+			});
+			this.impactOrder = this.meteors.slice().sort((a, b) => a.impactTime - b.impactTime);
+			this.impactTimes = Object.freeze(this.impactOrder.map((m) => m.impactTime));
+			this.trailSparks = [];
+			for (let i = 0; i < 140; i++) this.trailSparks.push({
+				meteorIdx: i % this.maxMeteors,
+				lag: .03 + rng() * .25,
+				spreadX: (rng() - .5) * .62,
+				spreadY: (rng() - .5) * .62,
+				spreadZ: (rng() - .5) * .62,
+				scale: .5 + rng() * .6
+			});
+		}
+		_buildAllLayers() {
+			this._uniforms = {
+				uTime: { value: 0 },
+				uPortalCol: { value: new three.Color(this.params.portalColor) },
+				uPortalAccent: { value: new three.Color(this.params.portalAccent) },
+				uMeteorCol: { value: new three.Color(this.params.meteorColor) },
+				uExplosionCol: { value: new three.Color(this.params.explosionColor) },
+				uDissolveTex: { value: this._textures.dissolve },
+				uStarTex: { value: this._textures.stars },
+				uDissolveGlow: { value: this.params.dissolveGlow }
+			};
+			const maxPortals = this.portalSlots.length;
+			const pCoreGeo = this._geometries.portalCore.clone();
+			const pCoreAttr = new three.InstancedBufferAttribute(new Float32Array(maxPortals * 3), 3);
+			pCoreAttr.setUsage(three.DynamicDrawUsage);
+			pCoreGeo.setAttribute("aPortalState", pCoreAttr);
+			this._geometries.portalCoreInst = pCoreGeo;
+			const portalCoreMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: true,
+				side: three.DoubleSide,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uDissolveGlow: this._uniforms.uDissolveGlow,
+					uPortalCol: this._uniforms.uPortalCol,
+					uPortalAccent: this._uniforms.uPortalAccent,
+					uDissolveTex: this._uniforms.uDissolveTex,
+					uStarTex: this._uniforms.uStarTex
+				},
+				vertexShader: `
+        attribute vec3 aPortalState;
+        varying vec2 vUv;
+        varying vec3 vState;
+        void main() {
+          vUv = uv; vState = aPortalState;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        }
+      `,
+				fragmentShader: `
+        uniform float uTime;
+        uniform float uDissolveGlow;
+        uniform vec3 uPortalCol;
+        uniform vec3 uPortalAccent;
+        uniform sampler2D uDissolveTex;
+        uniform sampler2D uStarTex;
+        varying vec2 vUv;
+        varying vec3 vState;
+
+        void main() {
+          float uDissolve = vState.x;
+          float uOpenProgress = vState.y;
+          float uSeed = vState.z;
+          if (uOpenProgress < 0.01) discard;
+
+          vec2 centered = (vUv - 0.5) * 2.0;
+          float r = length(centered);
+          float ang = atan(centered.y, centered.x);
+
+          // Polar vortex UV for animated inward-swirling dimensional tunnel
+          float spin = uTime * 2.4 + uSeed * 6.283;
+          float spiralCoord = ang * 3.0 + r * 5.2 - spin;
+          vec3 nTex = texture2D(uDissolveTex, vUv * 1.45 + vec2(uTime * 0.06 + uSeed, -uTime * 0.04)).rgb;
+          vec2 vortexTex = vec2(nTex.r, nTex.g);
+
+          // Texture-based dissolve erosion (5.6s-7.35s)
+          float dissolveMap = mix(nTex.r, nTex.g, 0.45) * 0.78 + (1.0 - nTex.b) * 0.22;
+          if (dissolveMap < uDissolve) discard;
+          float edgeBand = smoothstep(uDissolve + 0.18, uDissolve + 0.01, dissolveMap) * smoothstep(0.0, 0.05, uDissolve);
+
+          // Stepped anime cel-shaded swirling nebula arms (unified with explosion cel style!)
+          float armWave = sin(spiralCoord + vortexTex.r * 3.2) * 0.5 + 0.5;
+          float armBand1 = smoothstep(0.32, 0.48, armWave * (1.0 - r * 0.25));
+          float armBand2 = smoothstep(0.62, 0.76, armWave * vortexTex.g + (1.0 - r) * 0.28);
+
+          vec3 deepVoid = vec3(0.03, 0.02, 0.14);
+          vec3 cobaltBand = mix(deepVoid, uPortalCol * 0.92, smoothstep(0.12, 0.78, nTex.r * 0.7 + armBand1 * 0.55));
+          vec3 nebula = mix(cobaltBand, uPortalAccent * 0.95, armBand2 * 0.85);
+
+          // Animated radial energy ripples pulsing outward from portal center
+          float ripple = smoothstep(0.72, 0.96, sin(r * 16.0 - uTime * 8.5 + uSeed * 9.0) * 0.5 + 0.5);
+          float rippleMask = ripple * smoothstep(0.88, 0.12, r) * smoothstep(0.05, 0.22, r);
+
+          // Aspect-corrected rotating 4-point + 8-point anime star singularity core (zero horizontal stretching!)
+          float corePulse = 0.86 + 0.14 * sin(uTime * 9.0 + uSeed * 14.0);
+          vec2 starP = vec2(centered.x * 2.15, centered.y);
+          float starR = length(starP);
+          float ca = cos(-uTime * 1.55 + uSeed * 5.0), sa = sin(-uTime * 1.55 + uSeed * 5.0);
+          vec2 rotC = mat2(ca, -sa, sa, ca) * starP;
+          float coreCross = max(
+            smoothstep(0.085, 0.0, abs(rotC.x)) * smoothstep(0.76 * corePulse, 0.0, abs(rotC.y)),
+            smoothstep(0.085, 0.0, abs(rotC.y)) * smoothstep(0.76 * corePulse, 0.0, abs(rotC.x))
+          );
+          vec2 rotD = vec2(rotC.x + rotC.y, rotC.x - rotC.y) * 0.7071;
+          float coreDiag = max(
+            smoothstep(0.055, 0.0, abs(rotD.x)) * smoothstep(0.48 * corePulse, 0.0, abs(rotD.y)),
+            smoothstep(0.055, 0.0, abs(rotD.y)) * smoothstep(0.48 * corePulse, 0.0, abs(rotD.x))
+          );
+          float coreOrb = smoothstep(0.40 * corePulse, 0.08, starR);
+          float coreRing = smoothstep(0.055, 0.0, abs(starR - 0.50 * corePulse)) * (0.65 + 0.35 * sin(ang * 6.0 + uTime * 5.0));
+
+          // Rotating parallax baked 512x512 galactic starfield
+          float cs = cos(uTime * 0.22), ss = sin(uTime * 0.22);
+          vec2 starUv = (mat2(cs, -ss, ss, cs) * centered) * vec2(0.70, 0.42) + vec2(0.5 + uSeed * 1.7, 0.5 + uSeed);
+          vec3 stars = texture2D(uStarTex, starUv).rgb;
+          float twinkle = 0.72 + 0.28 * sin(uTime * 5.8 + vUv.x * 18.0 + uSeed * 12.0);
+
+          // Crisp anime cyan-magenta inner rim + dark-indigo outer ink border
+          float innerRim = smoothstep(0.74, 0.92, r) * smoothstep(1.01, 0.89, r);
+          float outerInk = smoothstep(0.89, 0.98, r);
+
+          vec3 cyanHot = vec3(0.76, 0.96, 1.0);
+          vec3 col = nebula;
+          col += mix(uPortalCol * 1.15, cyanHot, 0.65) * rippleMask * 0.55;
+          col += vec3(0.95, 0.99, 1.0) * (stars.b * 1.35 * twinkle + stars.g * 0.78);
+          col += mix(uPortalAccent * 1.25, cyanHot, 0.72) * (coreOrb * 0.95 + coreCross * 1.15 + coreDiag * 0.75 + coreRing * 0.85);
+          col += mix(vec3(0.38, 0.86, 1.0), uPortalAccent * 1.25, 0.55) * innerRim * 0.98;
+          col = mix(col, vec3(0.04, 0.02, 0.14), outerInk * 0.82);
+          col += mix(vec3(0.42, 0.96, 1.0), uPortalAccent * 1.45, 0.52) * edgeBand * uDissolveGlow * 1.45;
+
+          float alpha = smoothstep(1.02, 0.86, r) * uOpenProgress;
+          alpha = max(alpha, edgeBand * 0.95);
+          if (alpha < 0.02) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+			});
+			this._materials.portalCore = portalCoreMat;
+			this.portalCoreInst = new three.InstancedMesh(pCoreGeo, portalCoreMat, maxPortals);
+			this.portalCoreInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.portalCoreInst.frustumCulled = false;
+			this.portalCoreInst.renderOrder = 3;
+			this.root.add(this.portalCoreInst);
+			const pBorderGeo = this._geometries.portalBorder.clone();
+			const pBorderAttr = new three.InstancedBufferAttribute(new Float32Array(maxPortals * 3), 3);
+			pBorderAttr.setUsage(three.DynamicDrawUsage);
+			pBorderGeo.setAttribute("aPortalState", pBorderAttr);
+			this._geometries.portalBorderInst = pBorderGeo;
+			const portalBorderMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uDissolveGlow: this._uniforms.uDissolveGlow,
+					uPortalCol: this._uniforms.uPortalCol,
+					uPortalAccent: this._uniforms.uPortalAccent,
+					uDissolveTex: this._uniforms.uDissolveTex
+				},
+				vertexShader: `
+        attribute vec3 aPortalState;
+        varying vec2 vUv; varying vec3 vState;
+        void main() {
+          vUv = uv; vState = aPortalState;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        }
+      `,
+				fragmentShader: `
+        uniform float uTime; uniform float uDissolveGlow;
+        uniform vec3 uPortalCol; uniform vec3 uPortalAccent; uniform sampler2D uDissolveTex;
+        varying vec2 vUv; varying vec3 vState;
+        void main() {
+          float uDissolve = vState.x;
+          float uOpenProgress = vState.y;
+          if (uOpenProgress < 0.01) discard;
+          vec3 n = texture2D(uDissolveTex, vec2(vUv.x * 3.0 + vState.z, vUv.y * 1.2 + uTime * 0.08)).rgb;
+          float dissolveMap = mix(n.r, n.g, 0.48);
+          if (dissolveMap < uDissolve) discard;
+
+          float ringFade = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.65, vUv.y);
+          float edgeBand = smoothstep(uDissolve + 0.14, uDissolve + 0.01, dissolveMap) * smoothstep(0.0, 0.05, uDissolve);
+          vec3 inkCol = mix(vec3(0.02, 0.01, 0.07), uPortalAccent * 0.72, smoothstep(0.55, 0.88, n.g));
+          inkCol += mix(uPortalCol, uPortalAccent, 0.5) * edgeBand * uDissolveGlow * 1.25;
+          float a = ringFade * 0.96 * uOpenProgress;
+          if (a < 0.02) discard;
+          gl_FragColor = vec4(inkCol, a);
+        }
+      `
+			});
+			this._materials.portalBorder = portalBorderMat;
+			this.portalBorderInst = new three.InstancedMesh(pBorderGeo, portalBorderMat, maxPortals);
+			this.portalBorderInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.portalBorderInst.frustumCulled = false;
+			this.portalBorderInst.renderOrder = 2;
+			this.root.add(this.portalBorderInst);
+			const pSlitGeo = this._geometries.portalSlit.clone();
+			const pSlitAttr = new three.InstancedBufferAttribute(new Float32Array(maxPortals), 1);
+			pSlitAttr.setUsage(three.DynamicDrawUsage);
+			pSlitGeo.setAttribute("aAlpha", pSlitAttr);
+			this._geometries.portalSlitInst = pSlitGeo;
+			const slitMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				uniforms: { uColor: this._uniforms.uPortalAccent },
+				vertexShader: `
+        attribute float aAlpha; varying vec2 vUv; varying float vAlpha;
+        void main() { vUv = uv; vAlpha = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }
+      `,
+				fragmentShader: `
+        uniform vec3 uColor; varying vec2 vUv; varying float vAlpha;
+        void main() {
+          vec2 c = (vUv - 0.5) * 2.0;
+          float beam = exp(-abs(c.y) * 5.5) * smoothstep(1.0, 0.10, abs(c.x));
+          vec3 col = mix(uColor, vec3(0.95, 0.98, 1.0), smoothstep(0.4, 0.95, beam));
+          gl_FragColor = vec4(col * 1.30, beam * vAlpha);
+        }
+      `
+			});
+			this._materials.portalSlit = slitMat;
+			this.portalSlitInst = new three.InstancedMesh(pSlitGeo, slitMat, maxPortals);
+			this.portalSlitInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.portalSlitInst.frustumCulled = false;
+			this.portalSlitInst.renderOrder = 4;
+			this.root.add(this.portalSlitInst);
+			const pRingGeo = this._geometries.portalRing.clone();
+			const pRingAttr = new three.InstancedBufferAttribute(new Float32Array(maxPortals * 2), 2);
+			pRingAttr.setUsage(three.DynamicDrawUsage);
+			pRingGeo.setAttribute("aRingState", pRingAttr);
+			this._geometries.portalRingInst = pRingGeo;
+			const ringMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uCol1: this._uniforms.uPortalCol,
+					uCol2: this._uniforms.uPortalAccent
+				},
+				vertexShader: `
+        attribute vec2 aRingState; varying vec2 vUv; varying vec2 vRingState;
+        void main() { vUv = uv; vRingState = aRingState; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }
+      `,
+				fragmentShader: `
+        uniform float uTime; uniform vec3 uCol1; uniform vec3 uCol2;
+        varying vec2 vUv; varying vec2 vRingState;
+        void main() {
+          float vAlpha = vRingState.x;
+          float dirSign = sign(vRingState.y);
+          float phase = abs(vRingState.y);
+          vec2 c = (vUv - 0.5) * 2.0;
+          float ang = atan(c.y, c.x);
+          // Pure shader-space polar rotation -> elliptical contour stays 100% locked to portal silhouette!
+          float majorArc = smoothstep(0.18, 0.30, sin(ang * 4.0 + uTime * 3.4 * dirSign + phase));
+          float fineTicks = smoothstep(0.68, 0.82, sin(ang * 16.0 - uTime * 4.8 * dirSign + phase * 2.0));
+          float mask = max(majorArc * 0.72, fineTicks * 0.48);
+          vec3 col = mix(uCol1 * 1.25, uCol2 * 1.30, smoothstep(-0.3, 0.3, sin(ang * 2.0 - uTime * 2.2 * dirSign + phase)));
+          col = mix(col, vec3(0.82, 0.97, 1.0), fineTicks * 0.65);
+          gl_FragColor = vec4(col, mask * 0.74 * vAlpha);
+        }
+      `
+			});
+			this._materials.portalRing = ringMat;
+			this.portalRingInst = new three.InstancedMesh(pRingGeo, ringMat, maxPortals);
+			this.portalRingInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.portalRingInst.frustumCulled = false;
+			this.portalRingInst.renderOrder = 3;
+			this.root.add(this.portalRingInst);
+			const moteMat = new three.MeshBasicMaterial({
+				color: 16777215,
+				transparent: true,
+				opacity: .94,
+				blending: three.AdditiveBlending,
+				depthWrite: false
+			});
+			this._materials.mote = moteMat;
+			this.moteInst = new three.InstancedMesh(this._geometries.spark, moteMat, this.suctionMotes.length);
+			this.moteInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this._initInstanceColor(this.moteInst, this.suctionMotes.length);
+			this.moteInst.frustumCulled = false;
+			this.moteInst.renderOrder = 5;
+			this.root.add(this.moteInst);
+			const muzzleMat = new three.MeshBasicMaterial({
+				map: this._textures.shockRing,
+				color: 16777215,
+				transparent: true,
+				opacity: .92,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				depthWrite: false
+			});
+			this._materials.muzzle = muzzleMat;
+			this.muzzleInst = new three.InstancedMesh(this._geometries.disc, muzzleMat, 20);
+			this.muzzleInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this._initInstanceColor(this.muzzleInst, 20);
+			this.muzzleInst.frustumCulled = false;
+			this.muzzleInst.renderOrder = 6;
+			this.root.add(this.muzzleInst);
+			const maxActiveArrows = 36;
+			const coreGeo = this._geometries.meteorCore.clone();
+			const coreClipAttr = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(144), 4);
+			coreClipAttr.setUsage(three.DynamicDrawUsage);
+			coreGeo.setAttribute("aClipPlane", coreClipAttr);
+			const coreDisAttr = new three.InstancedBufferAttribute(new Float32Array(maxActiveArrows), 1);
+			coreDisAttr.setUsage(three.DynamicDrawUsage);
+			coreGeo.setAttribute("aDissolve", coreDisAttr);
+			this._geometries.meteorCoreInst = coreGeo;
+			const meteorCoreMat = new three.ShaderMaterial({
+				side: three.FrontSide,
+				uniforms: {
+					uMeteorCol: this._uniforms.uMeteorCol,
+					uPortalAccent: this._uniforms.uPortalAccent,
+					uDissolveTex: this._uniforms.uDissolveTex
+				},
+				vertexShader: `
+        attribute vec4 aClipPlane;
+        attribute float aDissolve;
+        varying vec2 vUv;
+        varying float vClipDist;
+        varying float vWorldY;
+        varying float vDissolve;
+        varying float vFresnel;
+        void main() {
+          vUv = uv; vDissolve = aDissolve;
+          // The scheduled emission plane and instanced arrow use the same local coordinates.
+          vec4 localPos = instanceMatrix * vec4(position, 1.0);
+          vClipDist = dot(localPos.xyz, aClipPlane.xyz) + aClipPlane.w;
+          vec4 wp = modelMatrix * localPos;
+          vWorldY = wp.y;
+          vec4 mv = viewMatrix * wp;
+          vec3 N = normalize(normalMatrix * (mat3(instanceMatrix) * normal));
+          vFresnel = pow(1.0 - clamp(dot(N, normalize(-mv.xyz)), 0.0, 1.0), 1.6);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+				fragmentShader: `
+        uniform vec3 uMeteorCol; uniform vec3 uPortalAccent; uniform sampler2D uDissolveTex;
+        varying vec2 vUv; varying float vClipDist; varying float vWorldY; varying float vDissolve; varying float vFresnel;
+        void main() {
+          if (vClipDist < 0.0 || vWorldY < 0.01) discard;
+          float disEdge = 0.0;
+          if (vDissolve > 0.001) {
+            float dn = texture2D(uDissolveTex, vUv * 2.4).r;
+            float dMap = dn * 0.72 + (1.0 - vUv.y) * 0.28;
+            if (dMap < vDissolve) discard;
+            disEdge = smoothstep(vDissolve + 0.18, vDissolve + 0.01, dMap) * smoothstep(0.0, 0.06, vDissolve);
+          }
+          float portalRim = smoothstep(0.26, 0.0, vClipDist);
+          vec3 col = mix(vec3(1.0, 0.98, 0.84), uMeteorCol * 1.15, vFresnel * 0.72);
+          col = mix(col, mix(vec3(0.55, 0.96, 1.0), uPortalAccent * 1.35, 0.5), portalRim * 0.85);
+          col += mix(vec3(0.60, 0.96, 1.0), uMeteorCol * 1.5, 0.5) * disEdge * 1.35;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+			});
+			this._materials.meteorCore = meteorCoreMat;
+			this.meteorCoreInst = new three.InstancedMesh(coreGeo, meteorCoreMat, maxActiveArrows);
+			this.meteorCoreInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.meteorCoreInst.frustumCulled = false;
+			this.meteorCoreInst.renderOrder = 8;
+			this.root.add(this.meteorCoreInst);
+			const sheathGeo = this._geometries.meteorSheath.clone();
+			const sheathClipAttr = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(144), 4);
+			sheathClipAttr.setUsage(three.DynamicDrawUsage);
+			sheathGeo.setAttribute("aClipPlane", sheathClipAttr);
+			const sheathDisAttr = new three.InstancedBufferAttribute(new Float32Array(maxActiveArrows), 1);
+			sheathDisAttr.setUsage(three.DynamicDrawUsage);
+			sheathGeo.setAttribute("aDissolve", sheathDisAttr);
+			this._geometries.meteorSheathInst = sheathGeo;
+			const sheathMat = new three.ShaderMaterial({
+				transparent: false,
+				depthWrite: true,
+				side: three.FrontSide,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uMeteorCol: this._uniforms.uMeteorCol,
+					uPortalAccent: this._uniforms.uPortalAccent,
+					uDissolveTex: this._uniforms.uDissolveTex
+				},
+				vertexShader: `
+        attribute vec4 aClipPlane;
+        attribute float aDissolve;
+        varying vec2 vUv;
+        varying float vClipDist;
+        varying float vWorldY;
+        varying float vDissolve;
+        varying float vNdotV;
+        varying float vNdotL;
+        void main() {
+          vUv = uv; vDissolve = aDissolve;
+          // The scheduled emission plane and instanced arrow use the same local coordinates.
+          vec4 localPos = instanceMatrix * vec4(position, 1.0);
+          vClipDist = dot(localPos.xyz, aClipPlane.xyz) + aClipPlane.w;
+          vec4 wp = modelMatrix * localPos;
+          vWorldY = wp.y;
+          vec4 mv = viewMatrix * wp;
+          vec3 N = normalize(normalMatrix * (mat3(instanceMatrix) * normal));
+          vec3 WN = normalize(mat3(modelMatrix) * (mat3(instanceMatrix) * normal));
+          vNdotV = clamp(dot(N, normalize(-mv.xyz)), 0.0, 1.0);
+          vNdotL = dot(WN, normalize(vec3(-0.35, 0.80, 0.45))) * 0.5 + 0.5;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+				fragmentShader: `
+        uniform float uTime; uniform vec3 uMeteorCol; uniform vec3 uPortalAccent; uniform sampler2D uDissolveTex;
+        varying vec2 vUv; varying float vClipDist; varying float vWorldY; varying float vDissolve; varying float vNdotV; varying float vNdotL;
+        void main() {
+          if (vClipDist < 0.0 || vWorldY < 0.01) discard;
+
+          float n = texture2D(uDissolveTex, vec2(vUv.x * 2.0, vUv.y * 2.2 - uTime * 4.2)).r;
+          // Impact Texture Dissolve: arrow burns & disintegrates smoothly with glowing cyan/gold rift edge!
+          float dMap = n * 0.72 + (1.0 - vUv.y) * 0.28;
+          if (vDissolve > 0.001 && dMap < vDissolve) discard;
+          float disEdge = smoothstep(vDissolve + 0.20, vDissolve + 0.01, dMap) * smoothstep(0.0, 0.06, vDissolve);
+
+          float fresnel = pow(1.0 - vNdotV, 1.45);
+          vec3 whiteGold = vec3(1.0, 0.98, 0.78);
+          vec3 gold = vec3(1.0, 0.90, 0.34);
+          vec3 fieryOrange = uMeteorCol * 1.12;
+          vec3 crimsonEdge = vec3(0.92, 0.11, 0.08);
+          vec3 darkCrimsonInk = vec3(0.32, 0.02, 0.06);
+
+          float barbMask = smoothstep(0.45, 0.92, vUv.x + (1.0 - vUv.y) * 0.25 + (n - 0.5) * 0.18);
+          vec3 col = mix(gold, fieryOrange, smoothstep(0.25, 0.65, barbMask));
+          col = mix(col, crimsonEdge, smoothstep(0.55, 0.88, barbMask));
+          float bevelLit = smoothstep(0.52, 0.68, vNdotL * 0.55 + vNdotV * 0.45) * smoothstep(0.75, 0.15, vUv.x);
+          col = mix(col, whiteGold, bevelLit * 0.88);
+          col = mix(col, darkCrimsonInk, smoothstep(0.72, 0.90, fresnel) * 0.65);
+
+          float portalSlice = smoothstep(0.28, 0.0, vClipDist);
+          col = mix(col, mix(vec3(0.65, 0.96, 1.0), uPortalAccent * 1.35, 0.45), portalSlice * 0.88);
+          col += mix(vec3(0.55, 0.96, 1.0), uPortalAccent * 1.45, 0.45) * disEdge * 1.45;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+			});
+			this._materials.meteorSheath = sheathMat;
+			this.meteorSheathInst = new three.InstancedMesh(sheathGeo, sheathMat, maxActiveArrows);
+			this.meteorSheathInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.meteorSheathInst.frustumCulled = false;
+			this.meteorSheathInst.renderOrder = 9;
+			this.root.add(this.meteorSheathInst);
+			const trailGeo = this._geometries.meteorTrail.clone();
+			const trailClipAttr = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(144), 4);
+			trailClipAttr.setUsage(three.DynamicDrawUsage);
+			trailGeo.setAttribute("aClipPlane", trailClipAttr);
+			const trailDisAttr = new three.InstancedBufferAttribute(new Float32Array(maxActiveArrows), 1);
+			trailDisAttr.setUsage(three.DynamicDrawUsage);
+			trailGeo.setAttribute("aDissolve", trailDisAttr);
+			this._geometries.meteorTrailInst = trailGeo;
+			const trailMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.NormalBlending,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uMeteorCol: this._uniforms.uMeteorCol,
+					uPortalCol: this._uniforms.uPortalCol,
+					uPortalAccent: this._uniforms.uPortalAccent,
+					uDissolveTex: this._uniforms.uDissolveTex
+				},
+				vertexShader: `
+        attribute vec4 aClipPlane;
+        attribute float aDissolve;
+        varying vec2 vUv;
+        varying float vClipDist;
+        varying float vWorldY;
+        varying float vDissolve;
+        void main() {
+          vUv = uv; vDissolve = aDissolve;
+          // The scheduled emission plane and instanced arrow use the same local coordinates.
+          vec4 localPos = instanceMatrix * vec4(position, 1.0);
+          vClipDist = dot(localPos.xyz, aClipPlane.xyz) + aClipPlane.w;
+          vec4 wp = modelMatrix * localPos;
+          vWorldY = wp.y;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+				fragmentShader: `
+        uniform float uTime; uniform vec3 uMeteorCol; uniform vec3 uPortalCol; uniform vec3 uPortalAccent; uniform sampler2D uDissolveTex;
+        varying vec2 vUv; varying float vClipDist; varying float vWorldY; varying float vDissolve;
+        void main() {
+          if (vClipDist < 0.0 || vWorldY < 0.01) discard;
+          float disEdge = 0.0;
+          if (vDissolve > 0.001) {
+            float dn = texture2D(uDissolveTex, vec2(vUv.x * 2.0, vUv.y * 3.2 - uTime * 2.0)).r;
+            float dMap = dn * 0.65 + vUv.y * 0.35;
+            if (dMap < vDissolve) discard;
+            disEdge = smoothstep(vDissolve + 0.16, vDissolve + 0.01, dMap) * smoothstep(0.0, 0.05, vDissolve);
+          }
+          float across = 1.0 - abs(vUv.x - 0.5) * 2.0;
+          float spine = smoothstep(0.56, 0.90, across);
+          float along = smoothstep(0.0, 0.18, vUv.y);
+          float pulse = 0.88 + 0.12 * sin(vUv.y * 22.0 - uTime * 26.0);
+          vec3 outerCol = mix(uPortalCol * 1.15, uPortalAccent * 1.28, smoothstep(0.15, 0.70, vUv.y));
+          outerCol = mix(outerCol, uMeteorCol * 1.22, smoothstep(0.78, 0.98, vUv.y));
+          vec3 col = mix(outerCol, vec3(0.98, 0.99, 1.0), spine);
+          col += vec3(0.75, 0.96, 1.0) * disEdge * 1.15;
+          float alpha = smoothstep(0.03, 0.34, across) * along * pulse * 0.96 * (1.0 - vDissolve * 0.45);
+          if (alpha < 0.03) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+			});
+			this._materials.meteorTrail = trailMat;
+			this.meteorTrailInst = new three.InstancedMesh(trailGeo, trailMat, maxActiveArrows);
+			this.meteorTrailInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.meteorTrailInst.frustumCulled = false;
+			this.meteorTrailInst.renderOrder = 7;
+			this.root.add(this.meteorTrailInst);
+			const sparkMat = new three.MeshBasicMaterial({
+				color: 16777215,
+				transparent: true,
+				opacity: .95,
+				blending: three.AdditiveBlending,
+				depthWrite: false
+			});
+			this._materials.spark = sparkMat;
+			this.sparkInst = new three.InstancedMesh(this._geometries.spark, sparkMat, this.trailSparks.length);
+			this.sparkInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this._initInstanceColor(this.sparkInst, this.trailSparks.length);
+			this.sparkInst.frustumCulled = false;
+			this.sparkInst.renderOrder = 10;
+			this.root.add(this.sparkInst);
+			const scorchMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uIntensity: { value: 0 },
+					uDissolve: { value: 0 },
+					uScorchTex: { value: this._textures.scorch },
+					uDissolveTex: this._uniforms.uDissolveTex,
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol
+				},
+				vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+				fragmentShader: `
+        uniform float uTime; uniform float uIntensity; uniform float uDissolve;
+        uniform sampler2D uScorchTex; uniform sampler2D uDissolveTex;
+        uniform vec3 uPortalCol; uniform vec3 uExplosionCol;
+        varying vec2 vUv;
+        void main() {
+          vec3 sc = texture2D(uScorchTex, vUv).rgb; // R=razor main cracks, G=hairline spiderweb, B=crater soot
+          float dn = texture2D(uDissolveTex, vUv * 2.4).r;
+          if (dn < uDissolve) discard;
+          float rDist = length((vUv - 0.5) * 2.0);
+          // Animated energy pulse racing outward along the razor-thin fractures!
+          float energyPulse = 0.68 + 0.32 * sin(rDist * 14.0 - uTime * 7.5);
+          float thinMain = smoothstep(0.14, 0.65, sc.r);
+          float hairline = smoothstep(0.16, 0.60, sc.g);
+          float crackMask = max(thinMain, hairline * 0.72);
+          if (crackMask < 0.02) discard;
+          vec3 col = mix(uPortalCol * 1.15, uExplosionCol * 1.35, hairline * 0.8 + rDist * 0.4);
+          col = mix(col, vec3(0.88, 0.98, 1.0), smoothstep(0.45, 0.92, sc.r) * energyPulse);
+          float a = crackMask * uIntensity * 0.88;
+          gl_FragColor = vec4(col * (0.85 + 0.35 * energyPulse), a);
+        }
+      `
+			});
+			this._materials.scorch = scorchMat;
+			this.scorchMesh = new three.Mesh(this._geometries.disc, scorchMat);
+			this.scorchMesh.position.set(1.2, .032, 1.8);
+			this.scorchMesh.scale.set(5.4, 1, 4.4);
+			this.scorchMesh.renderOrder = 2;
+			this.root.add(this.scorchMesh);
+			const maxCracks = 24;
+			const crackGlowGeo = this._geometries.disc.clone();
+			const crackGlowAttr = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(48), 2);
+			crackGlowAttr.setUsage(three.DynamicDrawUsage);
+			crackGlowGeo.setAttribute("aCrackState", crackGlowAttr);
+			this._geometries.crackGlowInst = crackGlowGeo;
+			const crackGlowMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.NormalBlending,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uScorchTex: { value: this._textures.scorch },
+					uDissolveTex: this._uniforms.uDissolveTex,
+					uMeteorCol: this._uniforms.uMeteorCol,
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol
+				},
+				vertexShader: `
+        attribute vec2 aCrackState; varying vec2 vUv; varying vec2 vState;
+        void main() { vUv = uv; vState = aCrackState; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }
+      `,
+				fragmentShader: `
+        uniform float uTime; uniform sampler2D uScorchTex; uniform sampler2D uDissolveTex;
+        uniform vec3 uMeteorCol; uniform vec3 uPortalCol; uniform vec3 uExplosionCol;
+        varying vec2 vUv; varying vec2 vState;
+        void main() {
+          float age = vState.x;
+          if (age > 0.44) {
+            float dn = texture2D(uDissolveTex, vUv * 2.4 + vec2(vState.y)).r;
+            if (dn < smoothstep(0.45, 1.0, age)) discard;
+          }
+          vec3 sc = texture2D(uScorchTex, vUv).rgb;
+          float soot = sc.b * 0.58;
+          float thinMain = smoothstep(0.16, 0.70, sc.r);
+          float hairline = smoothstep(0.18, 0.65, sc.g);
+          float crackMask = max(thinMain, hairline * 0.78);
+          float fadeOut = 1.0 - smoothstep(0.65, 1.0, age);
+          float alpha = max(soot * 0.82, crackMask * 0.98) * fadeOut;
+          if (alpha < 0.02) discard;
+
+          float rDist = length((vUv - 0.5) * 2.0);
+          float heat = 1.0 - smoothstep(0.0, 0.28, age);
+          vec3 darkCrater = vec3(0.03, 0.02, 0.09);
+          vec3 coolCol = mix(uPortalCol * 1.22, uExplosionCol * 1.38, rDist * 0.8 + hairline * 0.4);
+          vec3 glowCol = mix(coolCol, mix(uMeteorCol * 1.35, vec3(1.0, 0.96, 0.75), 0.55), heat * (1.0 - rDist * 0.45));
+          glowCol = mix(glowCol, vec3(0.92, 0.99, 1.0), smoothstep(0.55, 0.95, sc.r) * (0.65 + 0.35 * heat));
+          float pulse = 0.80 + 0.20 * sin(rDist * 18.0 - uTime * 11.0 + vState.y * 8.0);
+          vec3 col = mix(darkCrater, glowCol * pulse * 1.18, smoothstep(0.08, 0.45, crackMask));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+			});
+			this._materials.crackGlow = crackGlowMat;
+			this.crackGlowInst = new three.InstancedMesh(crackGlowGeo, crackGlowMat, maxCracks);
+			this.crackGlowInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.crackGlowInst.frustumCulled = false;
+			this.crackGlowInst.renderOrder = 2;
+			this.root.add(this.crackGlowInst);
+			const maxCrackSparks = 72;
+			const crackSparkMat = new three.MeshBasicMaterial({
+				color: 16777215,
+				transparent: true,
+				opacity: .94,
+				blending: three.AdditiveBlending,
+				depthWrite: false
+			});
+			this._materials.crackSpark = crackSparkMat;
+			this.crackSparkInst = new three.InstancedMesh(this._geometries.spark, crackSparkMat, maxCrackSparks);
+			this.crackSparkInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this._initInstanceColor(this.crackSparkInst, maxCrackSparks);
+			this.crackSparkInst.frustumCulled = false;
+			this.crackSparkInst.renderOrder = 11;
+			this.root.add(this.crackSparkInst);
+			const maxClouds = 96;
+			const cloudGeo = this._geometries.cloudSphere.clone();
+			const cloudLifeInit = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(192), 2);
+			cloudLifeInit.setUsage(three.DynamicDrawUsage);
+			cloudGeo.setAttribute("aLife", cloudLifeInit);
+			this._geometries.cloudInstGeo = cloudGeo;
+			const cloudMat = new three.ShaderMaterial({
+				transparent: false,
+				depthWrite: true,
+				side: three.FrontSide,
+				uniforms: {
+					uTime: this._uniforms.uTime,
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol,
+					uMeteorCol: this._uniforms.uMeteorCol,
+					uDissolveTex: this._uniforms.uDissolveTex
+				},
+				vertexShader: `
+        uniform float uTime;
+        attribute vec2 aLife;
+        varying vec3 vNormal;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        varying vec2 vUv;
+        varying vec2 vLife;
+
+        void main() {
+          vUv = uv; vLife = aLife;
+          vec3 dir = normalize(position);
+          // Fast vectorized watertight 3D billow strictly by unit direction (zero seam cracks!)
+          vec3 s1 = sin(dir * 3.8 + vec3(aLife.y + uTime * 2.1, -uTime * 1.7, aLife.y));
+          float disp = (s1.x * s1.y * s1.z * 0.30 + sin(dot(dir, vec3(7.1, 6.5, 7.3)) + aLife.y) * 0.08) * (0.72 + 0.50 * aLife.x);
+          vec3 displaced = position + dir * disp;
+
+          vec4 worldPos = modelMatrix * instanceMatrix * vec4(displaced, 1.0);
+          vec4 mvPos = viewMatrix * worldPos;
+          mat3 instN = mat3(instanceMatrix);
+          vec3 nObj = normalize(dir + vec3(disp * 0.55));
+          vWorldNormal = normalize(mat3(modelMatrix) * (instN * nObj));
+          vNormal = normalize(normalMatrix * (instN * nObj));
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+				fragmentShader: `
+        uniform vec3 uPortalCol;
+        uniform vec3 uExplosionCol;
+        uniform vec3 uMeteorCol;
+        uniform sampler2D uDissolveTex;
+        varying vec3 vNormal;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        varying vec2 vUv;
+        varying vec2 vLife;
+
+        void main() {
+          float age = vLife.x;
+          float erodeRim = 0.0;
+          if (age > 0.44) {
+            float n = texture2D(uDissolveTex, vUv * 2.2 + vec2(vLife.y * 0.37, age * 0.35)).r;
+            float erodeCut = smoothstep(0.45, 0.98, age);
+            if (n < erodeCut) discard;
+            erodeRim = smoothstep(erodeCut + 0.11, erodeCut + 0.01, n) * smoothstep(0.44, 0.54, age);
+          }
+
+          vec3 N = normalize(vNormal);
+          vec3 WN = normalize(vWorldNormal);
+          vec3 V = normalize(vViewDir);
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndotv, 1.50);
+
+          float ndotl = dot(WN, normalize(vec3(-0.42, 0.78, 0.46))) * 0.5 + 0.5;
+          float celTerm = ndotl * 0.62 + ndotv * 0.38;
+
+          // Warm-to-cool causal energy transition: rich amber-gold heat at impact onset -> crisp cyan-white/cobalt/magenta cel cloud!
+          float onsetHeat = (1.0 - smoothstep(0.0, 0.24, age)) * smoothstep(0.28, 0.80, ndotv);
+          vec3 warmAmber = mix(uMeteorCol * 1.05, vec3(0.96, 0.72, 0.22), 0.42);
+          vec3 litCyanWhite = mix(vec3(0.84, 0.96, 1.0), warmAmber * 1.12, onsetHeat * 0.82);
+          vec3 electricBlue = mix(uPortalCol, vec3(0.12, 0.46, 0.98), 0.52);
+          vec3 deepIndigoShadow = mix(vec3(0.08, 0.04, 0.32), uExplosionCol * 0.45, 0.38);
+          vec3 hotMagentaRim = mix(uExplosionCol * 1.22, vec3(0.94, 0.22, 1.0), 0.48);
+
+          float litBand = smoothstep(0.56, 0.64, celTerm) * (1.0 - smoothstep(0.42, 0.90, age));
+          float midBand = smoothstep(0.36, 0.44, celTerm);
+          float rimBand = smoothstep(0.46, 0.64, fresnel);
+          float darkInkOutline = smoothstep(0.76, 0.89, fresnel);
+
+          vec3 col = mix(deepIndigoShadow, electricBlue, midBand);
+          col = mix(col, litCyanWhite, litBand);
+          col = mix(col, hotMagentaRim, rimBand * (1.0 - age * 0.28));
+          col = mix(col, vec3(0.05, 0.02, 0.16), darkInkOutline * 0.88);
+
+          // Crisp glowing cyan-magenta comic erosion edge during cloud dissipation
+          col += mix(vec3(0.50, 0.96, 1.0), hotMagentaRim * 1.25, 0.55) * erodeRim * 1.15;
+          col *= mix(0.98, 0.65, smoothstep(0.4, 0.95, age));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+			});
+			this._materials.cloud = cloudMat;
+			this.cloudInst = new three.InstancedMesh(cloudGeo, cloudMat, maxClouds);
+			this.cloudInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.cloudInst.frustumCulled = false;
+			this.cloudInst.renderOrder = 11;
+			this.root.add(this.cloudInst);
+			const maxSpikes = 192;
+			const spikeGeo = this._geometries.burstSpike.clone();
+			const spikeTintInit = new three.InstancedBufferAttribute(new Float32Array(maxSpikes), 1);
+			spikeTintInit.setUsage(three.DynamicDrawUsage);
+			spikeGeo.setAttribute("aTint", spikeTintInit);
+			this._geometries.spikeInstGeo = spikeGeo;
+			const spikeMat = new three.ShaderMaterial({
+				transparent: false,
+				depthWrite: true,
+				side: three.FrontSide,
+				uniforms: {
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol
+				},
+				vertexShader: `
+        attribute float aTint;
+        varying vec2 vUv; varying float vTint;
+        varying vec3 vNormal; varying vec3 vWorldNormal; varying vec3 vViewDir;
+        void main() {
+          vUv = uv; vTint = aTint;
+          vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vec4 mv = viewMatrix * wp;
+          mat3 instN = mat3(instanceMatrix);
+          vWorldNormal = normalize(mat3(modelMatrix) * (instN * normal));
+          vNormal = normalize(normalMatrix * (instN * normal));
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+				fragmentShader: `
+        uniform vec3 uPortalCol; uniform vec3 uExplosionCol;
+        varying vec2 vUv; varying float vTint;
+        varying vec3 vNormal; varying vec3 vWorldNormal; varying vec3 vViewDir;
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 WN = normalize(vWorldNormal);
+          vec3 V = normalize(vViewDir);
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndotv, 1.40);
+
+          // IDENTICAL directional Toon lighting & 4-band palette as Layer 12 cloudMat -> seamless anime fusion!
+          float ndotl = dot(WN, normalize(vec3(-0.42, 0.78, 0.46))) * 0.5 + 0.5;
+          float celTerm = ndotl * 0.52 + ndotv * 0.48;
+
+          vec3 rootCyanWhite = vec3(0.74, 0.91, 0.98);
+          vec3 electricBlue = mix(uPortalCol, vec3(0.12, 0.46, 0.98), 0.52);
+          vec3 deepIndigo = mix(vec3(0.08, 0.04, 0.34), uExplosionCol * 0.50, 0.38);
+          vec3 hotMagentaRim = mix(uExplosionCol * 1.22, vec3(0.94, 0.22, 1.0), 0.48);
+
+          // Root smoothly matches cloud cyan-white body, transitioning along shaft into cobalt/magenta cel-bands!
+          float rootBlend = 1.0 - smoothstep(0.0, 0.34, vUv.y);
+          float litBand = smoothstep(0.50, 0.62, celTerm) * (1.0 - smoothstep(0.32, 0.85, vUv.y));
+          float midBand = smoothstep(0.28, 0.40, celTerm);
+          vec3 shaftTint = mix(electricBlue, hotMagentaRim * 0.88, vTint * 0.65 * smoothstep(0.25, 0.85, vUv.y));
+
+          vec3 col = mix(deepIndigo, shaftTint, midBand);
+          col = mix(col, rootCyanWhite, max(litBand * 0.85, rootBlend * 0.88));
+          // Vibrant hot-magenta anime Fresnel rim + crisp dark-indigo ink outline matching explosion clouds!
+          col = mix(col, hotMagentaRim, smoothstep(0.42, 0.64, fresnel) * 0.88);
+          col = mix(col, vec3(0.05, 0.02, 0.16), smoothstep(0.70, 0.86, fresnel) * 0.90);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+			});
+			this._materials.spike = spikeMat;
+			this.spikeInst = new three.InstancedMesh(spikeGeo, spikeMat, maxSpikes);
+			this.spikeInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.spikeInst.frustumCulled = false;
+			this.spikeInst.renderOrder = 12;
+			this.root.add(this.spikeInst);
+			const shockMat = new three.MeshBasicMaterial({
+				map: this._textures.shockRing,
+				color: 16777215,
+				transparent: true,
+				opacity: .88,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				depthWrite: false
+			});
+			this._materials.shock = shockMat;
+			this.shockInst = new three.InstancedMesh(this._geometries.disc, shockMat, 24);
+			this.shockInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this._initInstanceColor(this.shockInst, 24);
+			this.shockInst.frustumCulled = false;
+			this.shockInst.renderOrder = 6;
+			this.root.add(this.shockInst);
+			const maxRocks = 84;
+			const rockMat = new three.ShaderMaterial({
+				side: three.FrontSide,
+				uniforms: { uExplosionCol: this._uniforms.uExplosionCol },
+				vertexShader: `
+        varying float vLit; varying float vRim;
+        void main() {
+          vec4 mv = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vec3 N = normalize(normalMatrix * (mat3(instanceMatrix) * normal));
+          vLit = dot(N, normalize(vec3(0.4, 0.8, 0.45))) * 0.5 + 0.5;
+          vRim = pow(1.0 - clamp(dot(N, normalize(-mv.xyz)), 0.0, 1.0), 2.2);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+				fragmentShader: `
+        uniform vec3 uExplosionCol; varying float vLit; varying float vRim;
+        void main() {
+          vec3 col = mix(vec3(0.16, 0.13, 0.22), vec3(0.68, 0.60, 0.52), smoothstep(0.42, 0.58, vLit));
+          col += uExplosionCol * vRim * 0.42;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+			});
+			this._materials.rock = rockMat;
+			this.rockInst = new three.InstancedMesh(this._geometries.rock, rockMat, maxRocks);
+			this.rockInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.rockInst.frustumCulled = false;
+			this.rockInst.renderOrder = 13;
+			this.root.add(this.rockInst);
+			const maxSmoke = 48;
+			const smokeGeo = this._geometries.smokeSphere.clone();
+			const smokeLifeInit = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(96), 2);
+			smokeLifeInit.setUsage(three.DynamicDrawUsage);
+			smokeGeo.setAttribute("aLife", smokeLifeInit);
+			this._geometries.smokeInstGeo = smokeGeo;
+			const smokeMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.FrontSide,
+				uniforms: {
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol,
+					uDissolveTex: this._uniforms.uDissolveTex
+				},
+				vertexShader: `
+        attribute vec2 aLife; varying float vFresnel; varying vec2 vUv; varying vec2 vLife;
+        void main() {
+          vUv = uv; vLife = aLife;
+          vec3 dir = normalize(position);
+          vec3 s1 = sin(dir * 3.5 + vec3(aLife.y * 4.0, aLife.x * 2.8, aLife.y * 2.5));
+          float disp = (s1.x * s1.y * s1.z * 0.28 + sin(dot(dir, vec3(6.2, 5.8, 6.4)) + aLife.y * 3.0) * 0.09);
+          vec3 displaced = position + dir * disp;
+          vec4 mv = viewMatrix * modelMatrix * instanceMatrix * vec4(displaced, 1.0);
+          vec3 N = normalize(normalMatrix * (mat3(instanceMatrix) * normalize(dir + vec3(disp * 0.5))));
+          vFresnel = pow(1.0 - clamp(dot(N, normalize(-mv.xyz)), 0.0, 1.0), 1.8);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+				fragmentShader: `
+        uniform vec3 uPortalCol; uniform vec3 uExplosionCol; uniform sampler2D uDissolveTex;
+        varying float vFresnel; varying vec2 vUv; varying vec2 vLife;
+        void main() {
+          float age = vLife.x;
+          float n = texture2D(uDissolveTex, vUv * 1.8 + vec2(vLife.y, -age * 0.45)).r;
+          float cut = smoothstep(0.28, 0.98, age);
+          if (n < cut) discard;
+          vec3 baseCol = mix(vec3(0.12, 0.10, 0.26), uPortalCol * 0.48, 0.35);
+          vec3 col = mix(baseCol, uExplosionCol * 0.85, vFresnel * 0.72);
+          gl_FragColor = vec4(col, smoothstep(cut, cut + 0.16, n) * (1.0 - age) * 0.56);
+        }
+      `
+			});
+			this._materials.smoke = smokeMat;
+			this.smokeInst = new three.InstancedMesh(smokeGeo, smokeMat, maxSmoke);
+			this.smokeInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.smokeInst.frustumCulled = false;
+			this.smokeInst.renderOrder = 10;
+			this.root.add(this.smokeInst);
+			const maxFlashes = 18;
+			const flashGeo = this._geometries.impactFlash.clone();
+			const flashAttr = new three.InstancedBufferAttribute(new Float32Array(maxFlashes), 1);
+			flashAttr.setUsage(three.DynamicDrawUsage);
+			flashGeo.setAttribute("aAge", flashAttr);
+			this._geometries.flashInstGeo = flashGeo;
+			const flashMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				uniforms: {
+					uMeteorCol: this._uniforms.uMeteorCol,
+					uPortalAccent: this._uniforms.uPortalAccent,
+					uBlastGlow: { value: 1 }
+				},
+				vertexShader: `
+        attribute float aAge; varying vec2 vUv; varying float vAge;
+        void main() { vUv = uv; vAge = aAge; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }
+      `,
+				fragmentShader: `
+        uniform vec3 uMeteorCol; uniform vec3 uPortalAccent; uniform float uBlastGlow;
+        varying vec2 vUv; varying float vAge;
+        void main() {
+          vec2 c = (vUv - 0.5) * 2.0;
+          float r = length(c);
+          float crossRay = max(
+            smoothstep(0.075, 0.0, abs(c.x)) * smoothstep(1.0, 0.0, abs(c.y)),
+            smoothstep(0.075, 0.0, abs(c.y)) * smoothstep(1.0, 0.0, abs(c.x))
+          );
+          float core = smoothstep(0.28, 0.0, r);
+          float mask = max(crossRay * 0.92, core * 0.85);
+          float fade = 1.0 - smoothstep(0.0, 1.0, vAge);
+          vec3 col = mix(mix(uMeteorCol, uPortalAccent, vAge), vec3(0.92, 0.97, 1.0), smoothstep(0.38, 0.92, mask));
+          float a = mask * fade * 0.84;
+          // Adjust the soft colored fringe while keeping the bright impact core intact.
+          if (uBlastGlow != 1.0) {
+            float fringe = (1.0 - smoothstep(0.12, 0.48, mask)) * smoothstep(0.18, 0.36, r);
+            if (uBlastGlow < 1.0) a *= mix(1.0, uBlastGlow, fringe);
+            else a += fringe * (1.0 - smoothstep(0.15, 0.85, r)) * 0.32 * (uBlastGlow - 1.0) * fade;
+          }
+          if (a < 0.02) discard;
+          gl_FragColor = vec4(col * 1.12, a);
+        }
+      `
+			});
+			this._materials.impactFlash = flashMat;
+			this.impactFlashInst = new three.InstancedMesh(flashGeo, flashMat, maxFlashes);
+			this.impactFlashInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.impactFlashInst.frustumCulled = false;
+			this.impactFlashInst.renderOrder = 14;
+			this.root.add(this.impactFlashInst);
+			const maxArcs = 32;
+			const arcGeo = this._geometries.energyArc.clone();
+			const arcAttr = new three.InstancedBufferAttribute(/* @__PURE__ */ new Float32Array(96), 3);
+			arcAttr.setUsage(three.DynamicDrawUsage);
+			arcGeo.setAttribute("aArcState", arcAttr);
+			this._geometries.arcInstGeo = arcGeo;
+			const arcMat = new three.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				side: three.DoubleSide,
+				blending: three.AdditiveBlending,
+				uniforms: {
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol
+				},
+				vertexShader: `
+        attribute vec3 aArcState; varying vec2 vUv; varying vec3 vArc;
+        void main() { vUv = uv; vArc = aArcState; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }
+      `,
+				fragmentShader: `
+        uniform vec3 uPortalCol; uniform vec3 uExplosionCol;
+        varying vec2 vUv; varying vec3 vArc;
+        void main() {
+          float age = vArc.x;
+          float dirSign = sign(vArc.y);
+          float phase = abs(vArc.y);
+          vec2 c = (vUv - 0.5) * 2.0;
+          float rNorm = clamp((length(c) - 0.93) / 0.07, 0.0, 1.0);
+          // Visible high-speed angular rotation + progressive dual-end sharp taper erosion!
+          float ang = atan(c.y, c.x) + age * 6.4 * dirSign + phase;
+          float arc1 = sin(ang * 2.0) * 0.5 + 0.5;
+          float arc2 = sin(ang * 3.0 + 1.7) * 0.5 + 0.5;
+          float trim = mix(0.38, 0.94, age);
+          float arcEnv = smoothstep(trim, trim + 0.22, max(arc1, arc2 * 0.82));
+          // Taper radial thickness smoothly to needle tips at both ends of each broken arc!
+          float radialEdge = 1.0 - abs(rNorm - 0.5) * 2.0;
+          float mask = smoothstep(0.10, 0.55, radialEdge * arcEnv);
+          if (mask < 0.04) discard;
+          vec3 col = mix(uPortalCol * 1.05, uExplosionCol * 1.15, sin(ang) * 0.5 + 0.5);
+          col = mix(col, vec3(0.55, 0.92, 1.0), smoothstep(0.70, 0.98, mask) * 0.28);
+          float alpha = mask * (1.0 - smoothstep(0.55, 1.0, age)) * 0.85;
+          gl_FragColor = vec4(col * 1.08, alpha);
+        }
+      `
+			});
+			this._materials.energyArc = arcMat;
+			this.energyArcInst = new three.InstancedMesh(arcGeo, arcMat, maxArcs);
+			this.energyArcInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.energyArcInst.frustumCulled = false;
+			this.energyArcInst.renderOrder = 13;
+			this.root.add(this.energyArcInst);
+			const maxStreaks = 120;
+			const streakMat = new three.MeshBasicMaterial({
+				color: 16777215,
+				transparent: true,
+				opacity: .92,
+				blending: three.AdditiveBlending,
+				depthWrite: false
+			});
+			this._materials.energyStreak = streakMat;
+			this.streakInst = new three.InstancedMesh(this._geometries.energyStreak, streakMat, maxStreaks);
+			this.streakInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this._initInstanceColor(this.streakInst, maxStreaks);
+			this.streakInst.frustumCulled = false;
+			this.streakInst.renderOrder = 13;
+			this.root.add(this.streakInst);
+			const maxShards = 56;
+			const shardGeo = this._geometries.dimShard.clone();
+			const shardTintAttr = new three.InstancedBufferAttribute(new Float32Array(maxShards), 1);
+			shardTintAttr.setUsage(three.DynamicDrawUsage);
+			shardGeo.setAttribute("aTint", shardTintAttr);
+			this._geometries.shardInstGeo = shardGeo;
+			const shardMat = new three.ShaderMaterial({
+				side: three.FrontSide,
+				uniforms: {
+					uPortalCol: this._uniforms.uPortalCol,
+					uExplosionCol: this._uniforms.uExplosionCol
+				},
+				vertexShader: `
+        attribute float aTint; varying float vTint; varying float vFacet;
+        void main() {
+          vTint = aTint;
+          vec4 mv = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vec3 N = normalize(normalMatrix * (mat3(instanceMatrix) * normal));
+          vFacet = clamp(dot(N, normalize(-mv.xyz)), 0.0, 1.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+				fragmentShader: `
+        uniform vec3 uPortalCol; uniform vec3 uExplosionCol;
+        varying float vTint; varying float vFacet;
+        void main() {
+          vec3 base = mix(vec3(0.28, 0.85, 1.0), uExplosionCol * 1.25, vTint);
+          vec3 col = mix(uPortalCol * 0.55, base, smoothstep(0.18, 0.65, vFacet));
+          col = mix(col, vec3(0.95, 0.99, 1.0), smoothstep(0.74, 0.94, vFacet));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+			});
+			this._materials.dimShard = shardMat;
+			this.shardInst = new three.InstancedMesh(shardGeo, shardMat, maxShards);
+			this.shardInst.instanceMatrix.setUsage(three.DynamicDrawUsage);
+			this.shardInst.frustumCulled = false;
+			this.shardInst.renderOrder = 14;
+			this.root.add(this.shardInst);
+		}
+		setVisualOptions({ quantity, arrowSize, blastSize, blastGlow }) {
+			if (quantity === this.quantity && arrowSize === this.arrowSize && blastSize === this.blastSize && blastGlow === this.blastGlow) return false;
+			if (quantity !== this.quantity) {
+				this.quantity = quantity;
+				this.selectedMeteors = quantity === this.maxMeteors ? null : new Uint8Array(this.maxMeteors);
+				if (this.selectedMeteors) {
+					const order = this.impactOrder;
+					const chosen = Array.from({ length: quantity }, (_, i) => order[Math.round(i * (order.length - 1) / (quantity - 1))].id);
+					const primary = this.explosions.findIndex((ex) => ex.isMajor);
+					if (!chosen.includes(primary)) {
+						let nearest = 1;
+						for (let i = 2; i < chosen.length - 1; i++) if (Math.abs(this.meteors[chosen[i]].impactTime - this.meteors[primary].impactTime) < Math.abs(this.meteors[chosen[nearest]].impactTime - this.meteors[primary].impactTime)) nearest = i;
+						chosen[nearest] = primary;
+					}
+					for (const id of chosen) this.selectedMeteors[id] = 1;
+				}
+				this.impactTimes = Object.freeze(this.impactOrder.filter((m) => !this.selectedMeteors || this.selectedMeteors[m.id]).map((m) => m.impactTime));
+			}
+			this.arrowSize = arrowSize;
+			this.blastSize = blastSize;
+			this.blastGlow = blastGlow;
+			this._materials.impactFlash.uniforms.uBlastGlow.value = blastGlow;
+			this._dirty = true;
+			return true;
+		}
+		setTime(t) {
+			const clamped = Math.max(0, Math.min(this.duration, t));
+			if (!this._dirty && Math.abs(clamped - this._lastEvalTime) < 1e-6) return;
+			this._dirty = false;
+			this._lastEvalTime = clamped;
+			this.time = clamped;
+			this._uniforms.uTime.value = this.time;
+			const pCount = Math.min(this.portalSlots.length, Math.max(1, Math.round(this.params.portalCount)));
+			const activeMeteorsCount = this.maxMeteors;
+			const selectedMeteors = this.selectedMeteors;
+			const coreStateAttr = this._geometries.portalCoreInst.attributes.aPortalState;
+			const borderStateAttr = this._geometries.portalBorderInst.attributes.aPortalState;
+			const slitAlphaAttr = this._geometries.portalSlitInst.attributes.aAlpha;
+			const ringStateAttr = this._geometries.portalRingInst.attributes.aRingState;
+			let activePortals = 0, activeSlits = 0, activeRings = 0;
+			for (let i = 0; i < pCount; i++) {
+				const s = this.portalSlots[i];
+				const openAge = this.time - s.openAt;
+				if (openAge < 0) continue;
+				const closeAge = this.time - s.closeAt;
+				if (closeAge >= 1.45) continue;
+				const openT = this._clamp01(openAge / .34);
+				const popScale = this._easeOutBack(openT);
+				const sx = s.scale * s.ax * (.25 + .75 * popScale);
+				const sy = s.scale * s.ay * (.06 + .94 * this._smoothstep(.08, 1, openT));
+				const barragePulse = this.time >= 1.5 && this.time <= 5.5 ? 1 + .035 * Math.sin(this.time * 18 + i * 2.1) : 1;
+				const closeT = closeAge > 0 ? this._clamp01(closeAge / 1.45) : 0;
+				const dissolveVal = closeT > 0 ? Math.pow(closeT, 1.08) * 1.02 : (1 - this._smoothstep(0, .25, openT)) * .45;
+				const shrinkClose = 1 - .14 * closeT;
+				const openProg = this._smoothstep(0, .18, openT);
+				this._v3.set(sx * barragePulse * shrinkClose, sy * barragePulse * shrinkClose, 1);
+				this._m1.compose(s.pos, s.quat, this._v3);
+				this.portalCoreInst.setMatrixAt(activePortals, this._m1);
+				coreStateAttr.setXYZ(activePortals, dissolveVal, openProg, i * .37);
+				this._m1.compose(s.backOffset, s.quat, this._v3);
+				this.portalBorderInst.setMatrixAt(activePortals, this._m1);
+				borderStateAttr.setXYZ(activePortals, dissolveVal, this._smoothstep(0, .22, openT), i * .37 + .11);
+				activePortals++;
+				if (openAge < .3) {
+					const slitAlpha = Math.sin(openAge / .3 * Math.PI) * 1.15;
+					if (slitAlpha > .01) {
+						this._v3.set(s.scale * (.4 + .9 * openT), s.scale * (1.2 - .8 * openT), 1);
+						this._m1.compose(s.frontSlitPos, s.quat, this._v3);
+						this.portalSlitInst.setMatrixAt(activeSlits, this._m1);
+						slitAlphaAttr.setX(activeSlits, slitAlpha);
+						activeSlits++;
+					}
+				}
+				const ringAlpha = this._smoothstep(.1, .4, openT) * (1 - this._smoothstep(0, .72, closeT));
+				if (ringAlpha > .02) {
+					this._v3.set(1.62 * sx, .58 * sy, 1);
+					this._m1.compose(s.frontRingPos, s.quat, this._v3);
+					this.portalRingInst.setMatrixAt(activeRings, this._m1);
+					ringStateAttr.setXY(activeRings, ringAlpha, (i % 2 === 0 ? 1 : -1) * (1 + i * .85));
+					activeRings++;
+				}
+			}
+			this._commitInst(this.portalCoreInst, activePortals, false);
+			this._commitAttr(coreStateAttr, activePortals, 3);
+			this._commitInst(this.portalBorderInst, activePortals, false);
+			this._commitAttr(borderStateAttr, activePortals, 3);
+			this._commitInst(this.portalSlitInst, activeSlits, false);
+			this._commitAttr(slitAlphaAttr, activeSlits, 1);
+			this._commitInst(this.portalRingInst, activeRings, false);
+			this._commitAttr(ringStateAttr, activeRings, 2);
+			let moteCount = 0;
+			if (this.time < 1.85) {
+				const globalFade = 1 - this._smoothstep(1.35, 1.85, this.time);
+				this._col1.set(this.params.portalColor).lerp(this._colWhite, .55);
+				this._col2.set(this.params.portalAccent).lerp(this._colWhite, .45);
+				for (let i = 0; i < this.suctionMotes.length; i++) {
+					const mt = this.suctionMotes[i];
+					const slot = this.portalSlots[mt.portalIdx % pCount];
+					if (this.time < slot.openAt + .04) continue;
+					const cycle = (this.time * mt.speed + mt.phase) % 1;
+					const r = mt.dist * (1 - cycle);
+					const ang = mt.ang + cycle * 2.2;
+					this._v1.set(slot.pos.x + Math.cos(ang) * r, slot.pos.y + mt.elev * (1 - cycle) + Math.sin(ang) * r * .4, slot.pos.z + Math.sin(ang) * r * .7);
+					this._v2.copy(slot.pos).sub(this._v1).normalize();
+					this._q1.setFromUnitVectors(this._fwd, this._v2);
+					const sc = mt.size * Math.sin(cycle * Math.PI) * globalFade;
+					if (sc <= .01) continue;
+					this._v3.set(sc * .65, sc * .65, sc * 1.9);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.moteInst.setMatrixAt(moteCount, this._m1);
+					this.moteInst.setColorAt(moteCount, i % 2 === 0 ? this._col1 : this._col2);
+					moteCount++;
+				}
+			}
+			this._commitInst(this.moteInst, moteCount, true);
+			if (this.time < 1.32) {
+				this._commitInst(this.muzzleInst, 0, true);
+				this._commitInst(this.meteorCoreInst, 0, false);
+				this._commitInst(this.meteorSheathInst, 0, false);
+				this._commitInst(this.meteorTrailInst, 0, false);
+				this._commitInst(this.sparkInst, 0, true);
+				this._commitInst(this.shockInst, 0, true);
+				this._commitInst(this.cloudInst, 0, false);
+				this._commitInst(this.spikeInst, 0, false);
+				this._commitInst(this.rockInst, 0, false);
+				this._commitInst(this.smokeInst, 0, false);
+				this._commitInst(this.impactFlashInst, 0, false);
+				this._commitInst(this.energyArcInst, 0, false);
+				this._commitInst(this.streakInst, 0, true);
+				this._commitInst(this.shardInst, 0, false);
+				this._commitInst(this.crackGlowInst, 0, false);
+				this._commitInst(this.crackSparkInst, 0, true);
+				this.scorchMesh.visible = false;
+				return;
+			}
+			let muzzleCount = 0, meteorCount = 0;
+			const coreClipAttr = this._geometries.meteorCoreInst.attributes.aClipPlane;
+			const sheathClipAttr = this._geometries.meteorSheathInst.attributes.aClipPlane;
+			const trailClipAttr = this._geometries.meteorTrailInst.attributes.aClipPlane;
+			const coreDisAttr = this._geometries.meteorCoreInst.attributes.aDissolve;
+			const sheathDisAttr = this._geometries.meteorSheathInst.attributes.aDissolve;
+			const trailDisAttr = this._geometries.meteorTrailInst.attributes.aDissolve;
+			if (this.time >= 1.32 && this.time < 6.35) {
+				this._col1.set(this.params.meteorColor).lerp(this._colWhite, .5);
+				const emergeDur = .14;
+				const impactFadeDur = .24;
+				for (let i = 0; i < activeMeteorsCount; i++) {
+					if (selectedMeteors && !selectedMeteors[i]) continue;
+					const m = this.meteors[i];
+					const age = this.time - m.launchTime;
+					if (age < -.14 || age > m.flightDur + impactFadeDur) continue;
+					const pSlot = this.portalSlots[m.portalIdx % pCount];
+					this._v4.copy(pSlot.pos);
+					this._v2.copy(m.target).sub(this._v4).normalize();
+					const burstAge = age + emergeDur * .55;
+					if (burstAge >= 0 && burstAge < .26 && muzzleCount < 20) {
+						const mt = burstAge / .26;
+						const mScale = (.45 + mt * 1.45) * m.scale;
+						this._q1.setFromUnitVectors(this._up, pSlot.aimDir);
+						this._v3.set(mScale, 1, mScale);
+						this._m1.compose(this._v4, this._q1, this._v3);
+						this.muzzleInst.setMatrixAt(muzzleCount, this._m1);
+						this._col3.copy(this._col1).multiplyScalar((1 - mt) * .95);
+						this.muzzleInst.setColorAt(muzzleCount, this._col3);
+						muzzleCount++;
+					}
+					if (meteorCount < 36) {
+						const s = m.scale * this.arrowSize;
+						const behindDist = 1.95 * s;
+						let dissolve = 0;
+						if (age < 0) {
+							const eu = (age + emergeDur) / emergeDur;
+							const slide = -behindDist + (behindDist + .15) * (eu * eu * (3 - 2 * eu));
+							this._v1.copy(this._v4).addScaledVector(this._v2, slide);
+						} else if (age <= m.flightDur) {
+							const u = age * m.invFlightDur;
+							const easeU = u * (.76 + .24 * u);
+							this._v1.lerpVectors(this._v4, m.target, easeU);
+							this._v1.addScaledVector(this._v2, .15 * (1 - easeU));
+						} else {
+							const du = (age - m.flightDur) / impactFadeDur;
+							dissolve = Math.pow(du, .85) * 1.04;
+							this._v1.copy(m.target).addScaledVector(this._v2, .22);
+						}
+						this._q1.setFromUnitVectors(this._fwd, this._v2);
+						const planeW = -pSlot.aimDir.dot(pSlot.pos);
+						this._v3.set(s * .95, s * .95, s * 1.05);
+						this._m1.compose(this._v1, this._q1, this._v3);
+						this.meteorCoreInst.setMatrixAt(meteorCount, this._m1);
+						coreClipAttr.setXYZW(meteorCount, pSlot.aimDir.x, pSlot.aimDir.y, pSlot.aimDir.z, planeW);
+						coreDisAttr.setX(meteorCount, dissolve);
+						this._v3.set(s * 1.08, s * 1.08, s * 1.12);
+						this._m1.compose(this._v1, this._q1, this._v3);
+						this.meteorSheathInst.setMatrixAt(meteorCount, this._m1);
+						sheathClipAttr.setXYZW(meteorCount, pSlot.aimDir.x, pSlot.aimDir.y, pSlot.aimDir.z, planeW);
+						sheathDisAttr.setX(meteorCount, dissolve);
+						const trailLen = 8.8 * s;
+						this._v3.set(s * .9, s * .9, trailLen);
+						this._m1.compose(this._v1, this._q1, this._v3);
+						this.meteorTrailInst.setMatrixAt(meteorCount, this._m1);
+						trailClipAttr.setXYZW(meteorCount, pSlot.aimDir.x, pSlot.aimDir.y, pSlot.aimDir.z, planeW);
+						trailDisAttr.setX(meteorCount, dissolve);
+						meteorCount++;
+					}
+				}
+			}
+			this._commitInst(this.muzzleInst, muzzleCount, true);
+			this._commitInst(this.meteorCoreInst, meteorCount, false);
+			this._commitAttr(coreClipAttr, meteorCount, 4);
+			this._commitAttr(coreDisAttr, meteorCount, 1);
+			this._commitInst(this.meteorSheathInst, meteorCount, false);
+			this._commitAttr(sheathClipAttr, meteorCount, 4);
+			this._commitAttr(sheathDisAttr, meteorCount, 1);
+			this._commitInst(this.meteorTrailInst, meteorCount, false);
+			this._commitAttr(trailClipAttr, meteorCount, 4);
+			this._commitAttr(trailDisAttr, meteorCount, 1);
+			let sparkCount = 0;
+			if (this.time < 6.2) {
+				this._col1.set(this.params.meteorColor).lerp(this._colWhite, .45);
+				this._col2.set(this.params.portalAccent).lerp(this._colWhite, .45);
+				for (let i = 0; i < this.trailSparks.length; i++) {
+					const sp = this.trailSparks[i];
+					if (selectedMeteors && !selectedMeteors[sp.meteorIdx]) continue;
+					const m = this.meteors[sp.meteorIdx];
+					const age = this.time - (m.launchTime + sp.lag);
+					if (age < 0 || age > m.flightDur + .18) continue;
+					const u = this._clamp01(age * m.invFlightDur);
+					const pSlot = this.portalSlots[m.portalIdx % pCount];
+					this._v4.copy(pSlot.pos).addScaledVector(pSlot.aimDir, .14);
+					this._v1.lerpVectors(this._v4, m.target, u * (.76 + .24 * u));
+					this._v1.x += sp.spreadX * (.35 + u);
+					this._v1.y += sp.spreadY * (.35 + u);
+					this._v1.z += sp.spreadZ * (.35 + u);
+					this._v2.copy(m.target).sub(this._v4).normalize();
+					this._q1.setFromUnitVectors(this._fwd, this._v2);
+					const sc = sp.scale * (1 - this._smoothstep(m.flightDur - .05, m.flightDur + .18, age));
+					if (sc <= .02) continue;
+					this._v3.set(sc * .65, sc * .65, sc * 2.1);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.sparkInst.setMatrixAt(sparkCount, this._m1);
+					this.sparkInst.setColorAt(sparkCount, i % 3 === 0 ? this._col2 : this._col1);
+					sparkCount++;
+				}
+			}
+			this._commitInst(this.sparkInst, sparkCount, true);
+			const scorchRamp = this._smoothstep(1.85, 2.75, this.time);
+			const scorchDissolve = this._smoothstep(5.85, 7.35, this.time);
+			this._materials.scorch.uniforms.uIntensity.value = scorchRamp * (1 - scorchDissolve * .85);
+			this._materials.scorch.uniforms.uDissolve.value = scorchDissolve;
+			this.scorchMesh.visible = scorchRamp > .01 && scorchDissolve < .99;
+			let cloudCount = 0, spikeCount = 0, shockCount = 0, rockCount = 0, smokeCount = 0;
+			let flashCount = 0, arcCount = 0, streakCount = 0, shardCount = 0;
+			let crackCount = 0, crackSparkCount = 0;
+			const cloudLifeAttr = this._geometries.cloudInstGeo.attributes.aLife;
+			const smokeLifeAttr = this._geometries.smokeInstGeo.attributes.aLife;
+			const spikeTintAttr = this._geometries.spikeInstGeo.attributes.aTint;
+			const flashAgeAttr = this._geometries.flashInstGeo.attributes.aAge;
+			const arcStateAttr = this._geometries.arcInstGeo.attributes.aArcState;
+			const shardTintAttr = this._geometries.shardInstGeo.attributes.aTint;
+			const crackGlowAttr = this._geometries.crackGlowInst.attributes.aCrackState;
+			this._col1.set(this.params.portalColor).lerp(this._colSpikeBlueRef, .35);
+			this._col2.set(this.params.explosionColor).lerp(this._colSpikeMagRef, .35);
+			const blastSize = this.blastSize;
+			for (let i = 0; i < activeMeteorsCount; i++) {
+				if (selectedMeteors && !selectedMeteors[i]) continue;
+				const ex = this.explosions[i];
+				const age = this.time - ex.time;
+				if (age < 0 || age > 1.95) continue;
+				const blastScale = ex.scale * blastSize;
+				if (age < .1 && flashCount < 18) {
+					const fu = age / .1;
+					const fScale = (ex.isMajor ? 1.45 : .9) * blastScale * (1 - fu * .45);
+					this._v1.set(ex.pos.x, .48 * blastScale, ex.pos.z);
+					this._q1.setFromAxisAngle(this._up, i * 1.7 + fu * .9);
+					this._v3.set(fScale, fScale, fScale);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.impactFlashInst.setMatrixAt(flashCount, this._m1);
+					flashAgeAttr.setX(flashCount, fu);
+					flashCount++;
+				}
+				if (age < 1.85 && crackCount < 24 && (ex.isMajor || i % 2 === 0)) {
+					const cu = age / 1.85;
+					const shatterGrow = .35 + .65 * Math.pow(this._smoothstep(0, .08, age), .45);
+					const cRad = (ex.isMajor ? 2.55 : 1.55) * blastScale * shatterGrow;
+					this._q1.setFromAxisAngle(this._up, ex.crackRot);
+					this._v3.set(cRad, 1, cRad);
+					this._v1.set(ex.pos.x, .026 + crackCount % 5 * .002, ex.pos.z);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.crackGlowInst.setMatrixAt(crackCount, this._m1);
+					crackGlowAttr.setXY(crackCount, cu, i * .27);
+					crackCount++;
+				}
+				if (age > .05 && age < 1.55 && crackSparkCount < 72) for (let cs = 0; cs < ex.crackSparks.length; cs++) {
+					if (crackSparkCount >= 72) break;
+					const sp = ex.crackSparks[cs];
+					const sAge = age - sp.delay;
+					if (sAge <= 0 || sAge > 1.05) continue;
+					const su = sAge / 1.05;
+					const sc = sp.scale * blastScale * Math.sin(su * Math.PI);
+					if (sc < .02) continue;
+					this._v1.set(ex.pos.x + sp.ox * blastScale + sp.driftX * sAge * blastSize, .08 + sp.spdY * sAge * blastSize, ex.pos.z + sp.oz * blastScale + sp.driftZ * sAge * blastSize);
+					this._q1.setFromUnitVectors(this._fwd, this._up);
+					this._v3.set(sc * .35, sc * .35, sc * 1.45);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.crackSparkInst.setMatrixAt(crackSparkCount, this._m1);
+					this._col3.copy(sp.tint > .55 ? this._col2 : this._col1).lerp(this._colWhite, .45);
+					this.crackSparkInst.setColorAt(crackSparkCount, this._col3);
+					crackSparkCount++;
+				}
+				if (age < .44 && shockCount < 24) {
+					const st = age / .44;
+					const r = (.85 + Math.pow(st, .48) * 3.65) * blastScale;
+					this._v1.set(ex.pos.x, .09 + st * .05, ex.pos.z);
+					this._q1.setFromAxisAngle(this._up, i * 1.37);
+					this._v3.set(r, 1, r);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.shockInst.setMatrixAt(shockCount, this._m1);
+					this._col3.copy(this._col1).lerp(this._col2, st).multiplyScalar(this.params.lightBackground ? .85 * (1 - st * .55) : (1 - st) * .95);
+					this.shockInst.setColorAt(shockCount, this._col3.multiplyScalar(this.blastGlow));
+					shockCount++;
+				}
+				if (ex.arcs.length > 0 && age > .03 && age < .62 && arcCount < 32) {
+					const au = (age - .03) / .59;
+					const expand = Math.pow(this._smoothstep(0, .45, au), .55) * (.72 + .38 * au);
+					for (let a = 0; a < ex.arcs.length; a++) {
+						if (arcCount >= 32) break;
+						const ar = ex.arcs[a];
+						const rad = ar.maxR * blastScale * expand;
+						this._v1.set(ex.pos.x, ar.yOff * blastScale + au * .45 * blastSize, ex.pos.z);
+						this._v3.set(rad, rad, 1);
+						this._m1.compose(this._v1, ar.quat, this._v3);
+						this.energyArcInst.setMatrixAt(arcCount, this._m1);
+						arcStateAttr.setXYZ(arcCount, au, ar.dirSign * (ar.phase + .5), a);
+						arcCount++;
+					}
+				}
+				const cloudDur = ex.isMajor ? .92 : .64;
+				if (age < cloudDur && cloudCount < 96) for (let p = 0; p < ex.puffs.length; p++) {
+					if (cloudCount >= 96) break;
+					const pf = ex.puffs[p];
+					const pAge = age - pf.delay;
+					if (pAge <= 0 || pAge >= cloudDur) continue;
+					const u = pAge / cloudDur;
+					const grow = (.48 + .52 * Math.pow(this._smoothstep(0, .16, u), .45)) * (.88 + .36 * u);
+					const rad = pf.r * blastScale * grow;
+					this._v1.set(ex.pos.x + pf.ox * blastScale * (.68 + .52 * u), ex.pos.y + pf.oy * blastScale * (.55 + .7 * u), ex.pos.z + pf.oz * blastScale * (.68 + .52 * u));
+					this._q1.setFromAxisAngle(this._up, pf.rotY + u * .45);
+					this._v3.set(rad, rad * (.94 + .14 * (1 - u)), rad);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.cloudInst.setMatrixAt(cloudCount, this._m1);
+					cloudLifeAttr.setXY(cloudCount, u, i * .19 + p * .73);
+					cloudCount++;
+				}
+				const spikeDur = ex.isMajor ? .52 : .36;
+				if (age < spikeDur && spikeCount < 192) {
+					const u = age / spikeDur;
+					const shoot = .62 + .38 * Math.pow(this._smoothstep(0, .14, u), .4);
+					const taper = 1 - this._smoothstep(.28, 1, u);
+					for (let s = 0; s < ex.spikes.length; s++) {
+						if (spikeCount >= 192) break;
+						const sp = ex.spikes[s];
+						const len = sp.len * blastScale * shoot * (.5 + .5 * taper);
+						const wid = sp.width * blastScale * taper * 1.42;
+						if (len < .05 || wid < .025) continue;
+						const pullDist = (.1 + Math.pow(u, 1.15) * .85) * blastScale;
+						this._v1.set(ex.pos.x, ex.pos.y + .58 * blastScale, ex.pos.z).addScaledVector(sp.dir, pullDist);
+						this._v3.set(wid, len, wid);
+						this._m1.compose(this._v1, sp.quat, this._v3);
+						this.spikeInst.setMatrixAt(spikeCount, this._m1);
+						spikeTintAttr.setX(spikeCount, sp.tint);
+						spikeCount++;
+					}
+				}
+				const streakDur = ex.isMajor ? .42 : .3;
+				if (age < streakDur && streakCount < 120) {
+					const u = age / streakDur;
+					const fade = 1 - this._smoothstep(.3, 1, u);
+					for (let k = 0; k < ex.streaks.length; k++) {
+						if (streakCount >= 120) break;
+						const st = ex.streaks[k];
+						const travel = (.45 + Math.pow(u, .65) * st.spd * streakDur) * blastScale;
+						const len = st.len * blastScale * (.55 + .45 * fade);
+						const wid = (.85 + .45 * fade) * blastScale * fade;
+						if (wid < .04) continue;
+						this._v1.set(ex.pos.x, ex.pos.y + .42 * blastScale, ex.pos.z).addScaledVector(st.dir, travel);
+						this._v3.set(wid, len, wid);
+						this._m1.compose(this._v1, st.quat, this._v3);
+						this.streakInst.setMatrixAt(streakCount, this._m1);
+						const shift = this._smoothstep(.38, .95, u) * .85 + st.tint * .22;
+						this._col3.set(this.params.meteorColor).lerp(this._col2, this._clamp01(shift));
+						if (st.tint > .75) this._col3.lerp(this._colWhite, .35);
+						this._col3.multiplyScalar(this.params.lightBackground ? .85 : .55 + .45 * fade);
+						this.streakInst.setColorAt(streakCount, this._col3);
+						streakCount++;
+					}
+				}
+				if (age < 1.28 && rockCount < 84) {
+					const u = age / 1.28;
+					const shrink = 1 - this._smoothstep(.75, 1, u);
+					for (let r = 0; r < ex.rocks.length; r++) {
+						if (rockCount >= 84) break;
+						const rk = ex.rocks[r];
+						let py = .22 + rk.vy * age - 7.75 * age * age;
+						if (py < .14) py = .14 + Math.abs(py - .14) * .28;
+						this._v1.set(ex.pos.x + rk.vx * age * blastSize, py * blastSize, ex.pos.z + rk.vz * age * blastSize);
+						this._euler.set(rk.rx * age, rk.ry * age, (rk.rx + rk.ry) * .5 * age);
+						this._q1.setFromEuler(this._euler);
+						const sc = rk.scale * blastScale * shrink;
+						this._v3.set(sc, sc, sc);
+						this._m1.compose(this._v1, this._q1, this._v3);
+						this.rockInst.setMatrixAt(rockCount, this._m1);
+						rockCount++;
+					}
+				}
+				if (age < 1.05 && shardCount < 56) {
+					const u = age / 1.05;
+					const shrink = 1 - this._smoothstep(.62, 1, u);
+					for (let d = 0; d < ex.shards.length; d++) {
+						if (shardCount >= 56) break;
+						const sh = ex.shards[d];
+						let py = .28 + sh.vy * age - 6 * age * age;
+						if (py < .12) py = .12;
+						this._v1.set(ex.pos.x + sh.vx * age * blastSize, py * blastSize, ex.pos.z + sh.vz * age * blastSize);
+						this._euler.set(sh.rx * age, sh.ry * age, sh.rx * .6 * age);
+						this._q1.setFromEuler(this._euler);
+						const sc = sh.scale * blastScale * shrink;
+						this._v3.set(sc, sc, sc);
+						this._m1.compose(this._v1, this._q1, this._v3);
+						this.shardInst.setMatrixAt(shardCount, this._m1);
+						shardTintAttr.setX(shardCount, sh.tint);
+						shardCount++;
+					}
+				}
+				if (ex.isMajor && age > .24 && age < 1.46 && smokeCount < 48) {
+					const su = (age - .24) / 1.22;
+					this._v1.set(ex.pos.x + Math.sin(i * 2.3) * .52 * su * blastSize, .74 + su * 2.85 * blastScale, ex.pos.z + Math.cos(i * 1.9) * .52 * su * blastSize);
+					const rad = (.82 + su * 1.15) * blastScale;
+					this._q1.setFromAxisAngle(this._up, i + su);
+					this._v3.set(rad, rad * .88, rad);
+					this._m1.compose(this._v1, this._q1, this._v3);
+					this.smokeInst.setMatrixAt(smokeCount, this._m1);
+					smokeLifeAttr.setXY(smokeCount, su, i * .41);
+					smokeCount++;
+				}
+			}
+			this._commitInst(this.impactFlashInst, flashCount, false);
+			this._commitAttr(flashAgeAttr, flashCount, 1);
+			this._commitInst(this.shockInst, shockCount, true);
+			this._commitInst(this.energyArcInst, arcCount, false);
+			this._commitAttr(arcStateAttr, arcCount, 3);
+			this._commitInst(this.cloudInst, cloudCount, false);
+			this._commitAttr(cloudLifeAttr, cloudCount, 2);
+			this._commitInst(this.spikeInst, spikeCount, false);
+			this._commitAttr(spikeTintAttr, spikeCount, 1);
+			this._commitInst(this.streakInst, streakCount, true);
+			this._commitInst(this.rockInst, rockCount, false);
+			this._commitInst(this.shardInst, shardCount, false);
+			this._commitAttr(shardTintAttr, shardCount, 1);
+			this._commitInst(this.smokeInst, smokeCount, false);
+			this._commitAttr(smokeLifeAttr, smokeCount, 2);
+			this._commitInst(this.crackGlowInst, crackCount, false);
+			this._commitAttr(crackGlowAttr, crackCount, 2);
+			this._commitInst(this.crackSparkInst, crackSparkCount, true);
+		}
+		dispose() {
+			for (const layer of this.root.children) if (layer.isInstancedMesh) layer.dispose();
+			this.root.removeFromParent();
+			this.root.clear();
+			Object.values(this._textures).forEach((t) => t && t.dispose());
+			Object.values(this._geometries).forEach((g) => g && g.dispose());
+			Object.values(this._materials).forEach((m) => m && m.dispose());
+		}
+	};
+	const layerNames = Object.freeze([
+		"Galaxy portal",
+		"Fractured portal rim",
+		"Portal light slit",
+		"Portal rune rim",
+		"Portal suction motes",
+		"Launch flash",
+		"Arrow core",
+		"Sculpted arrowhead",
+		"Crossed arrow trail",
+		"Trail sparks",
+		"Scorch field",
+		"Ground fractures",
+		"Ground sparks",
+		"Blast clouds",
+		"Blast spikes",
+		"Shock rings",
+		"Flying rocks",
+		"Rising smoke",
+		"White-hot impact flash",
+		"Broken energy rings",
+		"Radial streaks",
+		"Dimensional shards"
+	]);
+	function normalizeHyperdimensionalMeteorArrowOptions(options = {}) {
+		return {
+			size: finiteRange(options.size, .25, 2, 1),
+			speed: finiteRange(options.speed, .25, 2, 1),
+			...normalizeMeteorArrowControls(options)
+		};
+	}
+	function createHyperdimensionalMeteorArrowEffect(spec, options = {}) {
+		const { duration, maxParticles } = HYPERDIMENSIONAL_METEOR_ARROW;
+		const lifecycle = {
+			start: 1.5,
+			end: 1.65,
+			...spec.lifecycle
+		};
+		const group = new three.Group();
+		group.name = spec.id;
+		group.userData.layerNames = layerNames;
+		const normalize = (options) => ({
+			color: HYPERDIMENSIONAL_METEOR_ARROW.color,
+			density: 1,
+			detail: 1,
+			...normalizeHyperdimensionalMeteorArrowOptions(options)
+		});
+		let settings = normalize(options), cast = null, elapsed = 0, disposed = false;
+		group.scale.setScalar(settings.size);
+		function seek(time) {
+			if (disposed || !Number.isFinite(time)) return;
+			elapsed = three.MathUtils.clamp(time, 0, duration);
+			group.visible = elapsed < duration;
+			if (elapsed > 0 && elapsed < duration && !cast) {
+				cast = new HyperDimensionalMeteorShowerVFX();
+				cast.setVisualOptions(settings);
+				group.userData.primaryImpactTime = cast.explosions.find((ex) => ex.isMajor).time;
+				group.userData.impactTimes = cast.impactTimes;
+				cast.root.children.forEach((layer, i) => {
+					layer.name = layerNames[i];
+				});
+				group.add(cast.root);
+			}
+			cast?.setTime(elapsed);
+		}
+		return {
+			group,
+			lifecycle,
+			duration,
+			maxParticles,
+			get settings() {
+				return settings;
+			},
+			get elapsed() {
+				return elapsed;
+			},
+			get particleCount() {
+				return cast?.root.children.reduce((n, layer) => n + (layer.visible ? layer.count ?? 1 : 0), 0) ?? 0;
+			},
+			get finished() {
+				return disposed || elapsed >= duration;
+			},
+			get phase() {
+				return this.finished ? "finished" : elapsed < lifecycle.start ? "starting" : elapsed >= duration - lifecycle.end ? "ending" : "active";
+			},
+			seek,
+			update(dt) {
+				if (!this.finished && Number.isFinite(dt) && dt > 0) seek(elapsed + dt * settings.speed);
+			},
+			reset() {
+				seek(0);
+			},
+			setOptions(partial = {}) {
+				if (disposed) return;
+				settings = normalize({
+					...settings,
+					...partial
+				});
+				group.scale.setScalar(settings.size);
+				if (cast?.setVisualOptions(settings)) {
+					group.userData.impactTimes = cast.impactTimes;
+					cast.setTime(elapsed);
+				}
+			},
+			dispose() {
+				if (disposed) return;
+				disposed = true;
+				group.visible = false;
+				group.removeFromParent();
+				cast?.dispose();
+				cast = null;
+			}
+		};
+	}
+
+//#endregion
+exports.HYPERDIMENSIONAL_METEOR_ARROW = HYPERDIMENSIONAL_METEOR_ARROW;
+exports.createHyperdimensionalMeteorArrowEffect = createHyperdimensionalMeteorArrowEffect;
+exports.normalizeHyperdimensionalMeteorArrowOptions = normalizeHyperdimensionalMeteorArrowOptions;
+return exports;
+})({}, THREE);
+const HYPERDIMENSIONAL_METEOR_ARROW = __vfxModule.HYPERDIMENSIONAL_METEOR_ARROW;
+const createHyperdimensionalMeteorArrowEffect = __vfxModule.createHyperdimensionalMeteorArrowEffect;
+const normalizeHyperdimensionalMeteorArrowOptions = __vfxModule.normalizeHyperdimensionalMeteorArrowOptions;
+
+
+const defaultOptions = {"size":1,"speed":1,"quantity":60,"arrowSize":1,"blastSize":1,"blastGlow":1};
+F['hyperdimensional-meteor-arrow'] = function (options = {}) { return createHyperdimensionalMeteorArrowEffect({"id":"hyperdimensional-meteor-arrow","lifecycle":{"start":1.5,"end":1.65}},{...defaultOptions,...options}); };
+
+})();
 const P = {
 'arc-ray': [{
   "id": "arc-ray",
