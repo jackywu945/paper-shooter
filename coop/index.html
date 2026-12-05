@@ -4820,15 +4820,21 @@ function copScan() { const o = new V3(); camera.getWorldPosition(o); const L = [
     mRay.set(o, aim.clone().sub(o).normalize()); mRay.far = d; const w = mRay.intersectObjects([...coverMeshes], false)[0]; if (w && w.distance < d - 0.6) continue; L.push({ b, aim, s, k: s.x * s.x + s.y * s.y }); }
   L.sort((a, b) => a.k - b.k); return L; }
 function copUlt() { const P = player; if (!copOn() || P.dead || COP.ultT > 0) return; if (COP.ult < 100) { if (time - COP.said > 0.9) { COP.said = time; pop('大招還沒充滿（' + Math.floor(COP.ult) + '%）', 'neg'); } return; }
-  COP.ult = 0; COP.ultT = 6 + (MOD.pgVisor ? 3 : 0); P.reload = 0; P.ads = false; sfx.copBeep(); sfx.copWhistle(); mFlash(0.25, '#ffd2a0'); shake = Math.max(shake, 0.3); pop('戰術鎖定！', 'ten'); feed('刑事鴿：全部給我站好！', '');
+  COP.ult = 0; COP.ultT = 6 + (MOD.pgVisor ? 3 : 0); P.reload = 0; P.ads = false; copGun2(); sfx.copBeep(); sfx.copWhistle(); mFlash(0.25, '#ffd2a0'); shake = Math.max(shake, 0.3); pop('戰術鎖定！', 'ten'); feed('刑事鴿：全部給我站好！', '');
   const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/pg_ok.png'; cut.querySelector('b').textContent = '戰術鎖定'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
 /* 自動瞄準的一槍：必中、不扣子彈 */
-function copAutoShot(T, k2) { const P = player, w = WEAP[2], mp = new V3(); muzzle.getWorldPosition(mp); const end = T.aim.clone().add(new V3(rs() * 0.12, rs() * 0.12, rs() * 0.12));
+function copAutoShot(T, k2) { const P = player, w = WEAP[2], mp = new V3(), left = COP.side && COP.mz2 && COP.gun2 && COP.gun2.visible; (left ? COP.mz2 : muzzle).getWorldPosition(mp); if (left) { COP.kick2 = 1; COP.fl2T = 0.05; if (COP.fl2) { COP.fl2.rotation.z = R() * PI; COP.fl2.scale.setScalar(0.95 + R() * 0.6); } } const end = T.aim.clone().add(new V3(rs() * 0.12, rs() * 0.12, rs() * 0.12));
   tracer(mp, end, 0.06); COP.inShot = true; damageBot(T.b, 9, end, w.dmg * (k2 || 1), '鎖定射擊'); COP.inShot = false; burst(end, ['#ffffff', '#ffd27a', '#ff8a3a'], 6, 3); }
+/* 大招時左手多一把突擊步槍，兩把輪流開火（傷害不變，純爽） */
+function copGun2() { if (COP.gun2) return COP.gun2; const g = gun.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); g.visible = false; camera.add(g);
+  let m2 = null, f2 = null; g.traverse(o => { if (o.position && Math.abs(o.position.z + 0.66) < 1e-6 && !o.isMesh && o.children.length) m2 = o; }); if (m2) f2 = m2.children.find(c => c.isGroup) || null; COP.gun2 = g; COP.mz2 = m2; COP.fl2 = f2; return g; }
+function copGun2Sync(dt) { const g = COP.gun2; if (!g) return; const on = COP.ultT > 0 && copOn() && !player.dead; g.visible = on && gun.visible; if (!on) return; player.ads = false;
+  g.position.set(-gun.position.x - 0.02, gun.position.y, gun.position.z + (COP.kick2 || 0) * 0.05); g.rotation.set(gun.rotation.x + (COP.kick2 || 0) * 0.08, -gun.rotation.y + 0.06, -gun.rotation.z); g.scale.copy(gun.scale); COP.kick2 = Math.max(0, (COP.kick2 || 0) - dt * 9);
+  if (COP.fl2) { COP.fl2T = (COP.fl2T || 0) - dt; COP.fl2.visible = COP.fl2T > 0; } }
 function copUltShot() { const P = player, w = WEAP[weapon]; if (!COP.vis.length) return false; stats.shots++; P.cd = w.cd * 0.7 * (MOD.pgRate || 1); copHelixTick();
-  copAutoShot(COP.vis[0]); if (MOD.pgVisor && COP.vis[1]) copAutoShot(COP.vis[1], 0.6);
+  COP.side = !COP.side; copAutoShot(COP.vis[0]); if (MOD.pgVisor && COP.vis[1]) copAutoShot(COP.vis[1], 0.6);
   const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const right = new V3().crossVectors(d, camera.up).normalize(), up = new V3().crossVectors(right, d).normalize();
-  P.recoil += w.recAds * 0.4; P.recoilYaw += (R() - 0.5) * 0.004; P.kick = 1; shake = Math.max(shake, w.shake * 0.6); flash.visible = true; flash.rotation.z = R() * PI; flash.scale.setScalar(0.95 + R() * 0.6); flashLight.intensity = 32; flashT = 0.05;
+  P.recoil += w.recAds * 0.4; P.recoilYaw += (R() - 0.5) * 0.004; if (!COP.side) P.kick = 1; shake = Math.max(shake, w.shake * 0.6); if (!COP.side) { flash.visible = true; flashT = 0.05; } flash.rotation.z = R() * PI; flash.scale.setScalar(0.95 + R() * 0.6); flashLight.intensity = 32;
   const m = new THREE.Mesh(confGeo, shellMat); m.scale.set(0.5, 0.35, 1); m.position.copy(o).addScaledVector(d, 0.45).addScaledVector(right, 0.14).addScaledVector(up, -0.09); scene.add(m); bursts.push({ m, v: right.clone().multiplyScalar(2.2 + R()).addScaledVector(up, 2 + R()).addScaledVector(d, R() - 0.5), s: new V3(R() * 20, R() * 20, R() * 20), life: 1.2 });
   sfx.shot(); return true; }
 
@@ -4848,18 +4854,23 @@ function copBangsUpdate(dt) { for (let i = COP.bangs.length - 1; i >= 0; i--) { 
 
 /* ---------- E：治癒法陣。腳底下放一個綠色法陣（00GameDevs 的「療光法陣」），站在裡面每秒補血 ---------- */
 function copHealCast() { const P = player; if (!copOn() || P.dead) return; if (COP.eCd > 0) { pop('治癒法陣冷卻中 ' + Math.ceil(COP.eCd) + ' 秒', 'neg'); return; } COP.eCd = CPCD.e;
-  const RR = 4.5 * (MOD.pgHeal ? 1.3 : 1), p = P.pos.clone(); p.y = heightAt(p.x, p.z) + 0.03; COP.heal = { p, t: 0, dur: 5, R: RR, k: 0 };
-  if (!COP.hfx && window.VFX) { try { COP.hfx = VFX.make('healing-field', { color: '#19b84f', density: 0.45 }); scene.add(COP.hfx.group); } catch (e) { COP.hfx = null; } }
+  const RR = 4.5 * (MOD.pgHeal ? 1.3 : 1), p = P.pos.clone(); p.y = heightAt(p.x, p.z) + 0.03; COP.heal = { p, t: 0, dur: 5, R: RR, k: 0 }; COP.hAcc = 0; copHealDeco(p, RR); mFlash(0.18, '#7dffa0');
+  if (!COP.hfx && window.VFX) { try { COP.hfx = VFX.make('healing-field', { color: '#22d35f', density: 0.7, detail: 1.4 }); scene.add(COP.hfx.group); } catch (e) { COP.hfx = null; } }
   if (COP.hfx) { COP.hfx.reset(); COP.hfx.group.position.copy(p); COP.hfx.group.scale.setScalar(RR / 2.4); COP.hfx.group.visible = true; }
   else if (typeof arRing === 'function') arRing(p.clone().setY(p.y + 0.1), new V3(0, 1, 0), RR, '#7dffb0');
   if (ac) { const t = ac.currentTime; tone(t, 0.5, 0.15, 520, 780, 'sine'); tone(t + 0.12, 0.6, 0.12, 780, 1170, 'sine'); } pop('治癒法陣！', 'ten'); }
+function copHealDeco(p, RR) { if (!COP.hdeco) { const g = new THREE.Group(), mk = (r0, r1, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64), new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -PI / 2; g.add(m); return m; };
+    const edge = mk(0.94, 1, 0.95), fill = mk(0, 0.94, 0.16), pulse = mk(0.86, 0.9, 0.7); const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3.2, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#5dff95', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); col.position.y = 1.6; g.add(col);
+    COP.hdeco = { g, edge, fill, pulse, col }; scene.add(g); }
+  const D = COP.hdeco; D.g.position.copy(p); D.g.position.y += 0.06; D.g.scale.set(RR, 1, RR); D.g.visible = true; return D; }
 function copHealUpdate(dt) { const H = COP.heal; if (!H) return; H.t += dt; if (COP.hfx) COP.hfx.update(dt); const P = player;
+  if (COP.hdeco) { const D = COP.hdeco, live = H.t < H.dur, a = live ? Math.min(1, H.t * 4) : Math.max(0, 1 - (H.t - H.dur) * 2); D.edge.material.opacity = 0.95 * a; D.fill.material.opacity = (0.14 + 0.06 * Math.sin(H.t * 6)) * a; D.col.material.opacity = 0.14 * a * (0.8 + 0.2 * Math.sin(H.t * 4)); const u = (H.t * 0.8) % 1; D.pulse.scale.setScalar(1 - u); D.pulse.material.opacity = 0.7 * a * (1 - u); D.g.visible = a > 0.01; }
   if (H.t < H.dur) { H.k -= dt; const inn = !P.dead && Math.hypot(P.pos.x - H.p.x, P.pos.z - H.p.z) < H.R && Math.abs(P.pos.y - H.p.y) < 3; const per = 14 * (MOD.pgHeal ? 1.5 : 1);
-    if (inn) P.hp = Math.min(typeof P_MAXHP === 'function' ? P_MAXHP() : 100, P.hp + per * dt);
-    if (H.k <= 0) { H.k = 0.5; if (inn) fx(P.pos.x + rs() * 0.5, P.pos.y + 0.6, P.pos.z + rs() * 0.5, 0, 1.6, 0, 0.7, 0.25, 0.05, FC.green || FC.yel, FC.white, true);
+    const mx = typeof P_MAXHP === 'function' ? P_MAXHP() : 100; if (inn) { const h0 = P.hp; P.hp = Math.min(mx, P.hp + per * dt); COP.hAcc = (COP.hAcc || 0) + P.hp - h0; } document.body.classList.toggle('copheal', inn);
+    if (H.k <= 0) { H.k = 0.5; if (inn && COP.hAcc >= 1) { pop('+' + Math.round(COP.hAcc) + ' 生命', 'heal'); COP.hAcc = 0; } for (let k = 0; k < 8; k++) { const a = R() * PI * 2, r = Math.sqrt(R()) * H.R; fx(H.p.x + Math.cos(a) * r, H.p.y + 0.1, H.p.z + Math.sin(a) * r, 0, 1.8 + R(), 0, 0.9, 0.22, 0.03, FC.green || FC.yel, FC.white, true); } if (inn) fx(P.pos.x + rs() * 0.5, P.pos.y + 0.6, P.pos.z + rs() * 0.5, 0, 1.6, 0, 0.7, 0.25, 0.05, FC.green || FC.yel, FC.white, true);
       if (typeof coopHealAllies === 'function') coopHealAllies(H.p, H.R, per * 0.5); } }
   else if (COP.hfx && !COP.hfxStop) { COP.hfxStop = true; try { COP.hfx.stop(); } catch (e) {} }
-  if (H.t > H.dur + 1.2) { if (COP.hfx) COP.hfx.group.visible = false; COP.heal = null; COP.hfxStop = false; } }
+  if (H.t >= H.dur) document.body.classList.remove('copheal'); if (H.t > H.dur + 1.2) { if (COP.hfx) COP.hfx.group.visible = false; if (COP.hdeco) COP.hdeco.g.visible = false; COP.heal = null; COP.hfxStop = false; } }
 
 /* ---------- V：警棍・強制制伏。往前衝一步敲下去，前面一圈全部暈住 ---------- */
 function copBatonSlam() { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), c = P.pos.clone().addScaledVector(f, 2); c.y = P.pos.y; const RR = 3.2 * (MOD.pgBat ? 1.4 : 1); let n = 0;
@@ -4868,13 +4879,13 @@ function copBatonSlam() { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Mat
   shake = Math.max(shake, n ? 0.9 : 0.4); slowT = Math.max(slowT, n ? 0.08 : 0); if (n) { sfx.thwack(); pop('不要動！制伏 ' + n, 'ten'); } }
 
 /* ---------- 每一格 ---------- */
-function copUpdate(dt) { const P = player, on = copOn(); document.body.classList.toggle('cop', on); copBangsUpdate(dt); if (!on) { COP.vis.length = 0; if (COP.heal) copHealUpdate(dt); return; }
+function copUpdate(dt) { const P = player, on = copOn(); document.body.classList.toggle('cop', on); copBangsUpdate(dt); if (!on) { COP.vis.length = 0; if (COP.gun2) COP.gun2.visible = false; if (COP.heal) copHealUpdate(dt); return; }
   for (const k of ['qCd', 'eCd', 'vCd']) COP[k] = Math.max(0, COP[k] - dt); COP.gainT -= dt; WEAP[2].reserve = 999; /* 月神殿：步槍子彈無限，只要換彈匣 */
   if (weapon !== 2 && !P.dead) setWeapon(2, true); /* 跟士兵 76 一樣只有一把突擊步槍 */ copHealUpdate(dt); copMisUpdate(dt);
-  if (COP.ultT <= 0) COP.ult = Math.min(100, COP.ult + 0.6 * (MOD.pgUlt || 1) * dt);
-  if (COP.ultT > 0) { COP.ultT -= dt; const w = WEAP[weapon]; if (w && w.mag) P.ammo = w.mag; P.reload = 0; COP.vis = copScan(); if (COP.ultT <= 0) { COP.vis.length = 0; pop('鎖定結束', 'ammo'); } } else COP.vis.length = 0;
+  if (COP.ultT <= 0 && time > (COP.noGain || 0)) COP.ult = Math.min(100, COP.ult + 0.35 * (MOD.pgUlt || 1) * dt);
+  if (COP.ultT > 0) { COP.ultT -= dt; const w = WEAP[weapon]; if (w && w.mag) P.ammo = w.mag; P.reload = 0; COP.vis = copScan(); if (COP.ultT <= 0) { COP.vis.length = 0; COP.noGain = time + 3; pop('鎖定結束', 'ammo'); } } else COP.vis.length = 0;
   for (const b of bots) { const F = b.pgBurn; if (F) { if (!b.on || b.dead) { b.pgBurn = null; continue; } F.t -= dt; F.k -= dt; if (F.k <= 0) { F.k = 0.5; const [c] = samC(b); aoeHit(b, c, 8, '燃燒彈', null, 0); fx(c.x + rs() * 0.3, c.y, c.z + rs() * 0.3, 0, 2, 0, 0.5, 0.3, 0.05, FC.yel, FC.red, true); } if (F.t <= 0) b.pgBurn = null; } }
-  copLockDraw(); }
+  copGun2Sync(dt); copLockDraw(); }
 /* 大招時每個鎖定目標身上的紅色鎖定框 */
 function copLockDraw() { const box = $('#copLock'); if (!box) return; const L = COP.ultT > 0 ? COP.vis.slice(0, 10) : []; while (box.children.length < L.length) { const e = document.createElement('i'); box.appendChild(e); }
   [...box.children].forEach((e, i) => { const T = L[i]; if (!T) { e.style.display = 'none'; return; } e.style.display = 'block'; e.style.left = ((T.s.x + 1) / 2 * 100) + '%'; e.style.top = ((1 - T.s.y) / 2 * 100) + '%'; e.className = i === 0 ? 'main' : ''; }); box.classList.toggle('on', COP.ultT > 0); }
@@ -4886,7 +4897,7 @@ function copHud() { if (!copOn()) return; $('#cqb').style.width = COP.ult + '%';
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#ctools{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:7px}body.cop #ctools{display:flex}body.cop #tools{display:none!important}#ctools .row{display:flex;gap:8px}' +
     '#ctools .tl.ready{background:#c94a1acc;color:#fff;box-shadow:0 0 14px #ff8a3a}#ctools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
     '#cbar{display:flex;align-items:center;gap:10px;background:#000a;padding:6px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px #ff8a3a66}#cname{font-size:13px;font-weight:700;color:#ffd9b8}#cbar span{font-size:14px;font-weight:700;color:#fff0e0}#cbar em{font:900 22px/1 "Noto Sans TC",sans-serif;font-style:normal;color:#fff;min-width:52px;text-align:right}#cbar .mb{position:relative;width:min(260px,26vw);height:15px;border-radius:8px;background:#26140d;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3}#cqb{display:block;height:100%;width:0;background:linear-gradient(90deg,#c94a1a,#ffd27a);transition:width .1s}#cbar.full{box-shadow:inset 0 0 0 2px #ffd27a,0 0 16px #ff8a3a}' +
-    '#copLock{position:absolute;inset:0;pointer-events:none;display:none}#copLock.on{display:block;box-shadow:inset 0 0 120px #ff3a1a66}#copLock i{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #ff4a2a;border-radius:50%;box-shadow:0 0 10px #ff4a2a}#copLock i::before,#copLock i::after{content:"";position:absolute;left:50%;top:-10px;bottom:-10px;width:3px;margin-left:-1.5px;background:linear-gradient(#ff4a2a 0 10px,transparent 10px calc(100% - 10px),#ff4a2a calc(100% - 10px))}#copLock i::after{transform:rotate(90deg)}#copLock i.main{border-color:#ffd27a;box-shadow:0 0 14px #ffd27a;width:58px;height:58px;margin:-29px 0 0 -29px}' })); }
+    '.pop.heal{color:#5dff95;font-size:30px;text-shadow:0 0 10px #1a8a40}body.copheal .hud::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #3dff7a66}#copLock{position:absolute;inset:0;pointer-events:none;display:none}#copLock.on{display:block;box-shadow:inset 0 0 120px #ff3a1a66}#copLock i{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #ff4a2a;border-radius:50%;box-shadow:0 0 10px #ff4a2a}#copLock i::before,#copLock i::after{content:"";position:absolute;left:50%;top:-10px;bottom:-10px;width:3px;margin-left:-1.5px;background:linear-gradient(#ff4a2a 0 10px,transparent 10px calc(100% - 10px),#ff4a2a calc(100% - 10px))}#copLock i::after{transform:rotate(90deg)}#copLock i.main{border-color:#ffd27a;box-shadow:0 0 14px #ffd27a;width:58px;height:58px;margin:-29px 0 0 -29px}' })); }
 
 /* ---------- 強化卡 ---------- */
 UPGX.pg = { icon: '🕵️', name: '刑事鴿', sfx: '' };
@@ -4921,7 +4932,7 @@ function copMisUpdate(dt) { for (let i = COP.mis.length - 1; i >= 0; i--) { cons
       COP.inShot = true; const r = _ps(); COP.inShot = false; player.cd *= MOD.pgRate || 1; copHelixTick(); return r; } return _ps(); };
   const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (copOn() && b && !b.dead) { if (COP.inShot && player.adsT > 0.7 && tag === undefined) { if (sc >= 8 && sc < 10 && R() < 0.45) { sc = 10; dmg = 100; } dmg *= 1.3 * (MOD.pgAim ? 1.2 : 1); } /* 右鍵瞄準：比較痛、比較容易爆頭 */
       if (COP.inShot && sc === 10) dmg *= MOD.pgHead || 1; const r = _db(b, sc, point, dmg, tag, uv);
-      if (COP.ultT <= 0) { COP.ult = Math.min(100, COP.ult + dmg * 0.055 * (MOD.pgUlt || 1)); COP.gainT = 0.2; }
+      if (COP.ultT <= 0 && time > (COP.noGain || 0) && tag !== '燃燒彈' && tag !== '跳彈') { COP.ult = Math.min(100, COP.ult + Math.min(dmg, 100) * 0.02 * (MOD.pgUlt || 1)); COP.gainT = 0.2; } /* 大約要打中 90 槍才滿；大招結束後 3 秒內不充能 */
       if (COP.inShot) { if (MOD.pgFire && !b.dead) b.pgBurn = { t: 3, k: 0.5 }; if (MOD.pgRico) { let best = null, bd = 7; for (const o of bots) { if (o === b || !copNear(o)) continue; const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; best = o; } } if (best) { const [c] = samC(best); tracer(point.clone(), c, 0.05); COP.inShot = false; _db(best, 5, c, dmg * 0.6, '跳彈'); COP.inShot = true; } } }
       return r; } return _db(b, sc, point, dmg, tag, uv); };
   const _ub = useBaton; useBaton = function () { if (!copOn()) return _ub(); if (COP.vCd > 0) { pop('強制制伏冷卻中 ' + Math.ceil(COP.vCd) + ' 秒', 'neg'); return; } const b0 = batT; _ub(); if (batT > 0 && b0 <= 0) { COP.vCd = CPCD.v; const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); P.vel.x += f.x * 9; P.vel.z += f.z * 9; XT.push({ t: BAT * 0.42, fn: copBatonSlam }); } };
@@ -4929,7 +4940,7 @@ function copMisUpdate(dt) { for (let i = COP.mis.length - 1; i >= 0; i--) { cons
   addEventListener('keydown', e => { if (!playing || !copOn() || UPG.open) return; const c = e.code; if (!['KeyQ', 'KeyE', 'KeyF', 'KeyV', 'Digit1', 'Digit2'].includes(c)) return; e.stopImmediatePropagation(); if (e.repeat || player.dead) return;
     if (c === 'KeyQ') copBang(); else if (c === 'KeyE') copHealCast(); else if (c === 'KeyF') copUlt(); else if (c === 'KeyV') useBaton(); }, true);
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); copUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); copHud(); };
-  const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^pg[A-Z]/.test(k)) delete MOD[k]; Object.assign(MOD, { pgRate: 1, pgUlt: 1 }); WEAP[2].mag = COP_MAG0; WEAP[2].reload = COP_REL0; COP.ult = 0; COP.ultT = 0; COP.qCd = COP.eCd = COP.vCd = 0; COP.nShot = 0; for (const B of COP.bangs) scene.remove(B.g || B.fl); COP.bangs.length = 0; for (const M of COP.mis) scene.remove(M.m); COP.mis.length = 0; if (COP.heal) { COP.heal = null; if (COP.hfx) COP.hfx.group.visible = false; } };
+  const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^pg[A-Z]/.test(k)) delete MOD[k]; Object.assign(MOD, { pgRate: 1, pgUlt: 1 }); WEAP[2].mag = COP_MAG0; WEAP[2].reload = COP_REL0; COP.ult = 0; COP.ultT = 0; COP.noGain = 0; COP.qCd = COP.eCd = COP.vCd = 0; if (COP.gun2) COP.gun2.visible = false; if (COP.hdeco) COP.hdeco.g.visible = false; document.body.classList.remove('copheal'); COP.nShot = 0; for (const B of COP.bangs) scene.remove(B.g || B.fl); COP.bangs.length = 0; for (const M of COP.mis) scene.remove(M.m); COP.mis.length = 0; if (COP.heal) { COP.heal = null; if (COP.hfx) COP.hfx.group.visible = false; } };
   const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (copOn()) dmg *= 0.85; /* 月神殿的刑事鴿穿了防彈背心 */ return _hp(dmg, by, sh); }; }
 window.__cop = { COP, copUlt: () => copUlt(), copBang: () => copBang(), heal: () => copHealCast(), get TP() { return TP; } }; /* 測試用 */
 /* ==COP-END== */
@@ -7665,7 +7676,7 @@ function pvpKiller(id, head) { const R0 = PVP.rems[id]; return { name: pvpName(i
 
 /* ---- 一局結束 ---- */
 function pvpEnd(ts, rows) {
-  if (PVP.ph === 'end') return; PVP.ph = 'end';
+  if (PVP.ph === 'end' || PVP.mode === 'coop') return; /* 月神殿合作只看水晶，不吃對戰的結束（舊版房主傳來的也不理） */ PVP.ph = 'end';
   const my = pvpMe().tm, a = ts[my], b = ts[1 - my];
   playing = false; document.body.classList.remove('playing'); player.fire = false; player.ads = false; pvpChatClose(); try { document.exitPointerLock(); } catch (e) { }
   $('#pvpeH').textContent = a > b ? '勝利！' : a < b ? '落敗⋯⋯' : '平手';
