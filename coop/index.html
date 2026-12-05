@@ -326,7 +326,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
       <button type="button" data-l="3"><img src="ui/lv3.jpg" alt=""><b>頂樓狙擊</b><i>夜晚・只有一把狙擊槍</i></button>
       <button type="button" data-l="4"><img src="ui/lv4.jpg" alt=""><b>警察靶場</b><i>室內・限時十發算分數</i></button>
       <button type="button" data-l="5"><img src="ui/lv5.jpg" alt=""><b>KK 園區</b><i>夜晚・攻堅・四層樓</i></button>
-      <button type="button" data-l="6"><img src="ui/lv6.jpg" alt=""><b>月神殿</b><i>學姊專用・守護水晶</i></button>
+      <button type="button" data-l="6"><img src="ui/lv6.jpg" alt=""><b>月神殿</b><i>四個角色・守護水晶</i></button>
       <button type="button" data-l="7"><img src="ui/lv7.jpg" alt=""><b>異世界單線戰</b><i>試作・推塔・小兵・金幣商店</i></button>
     </div>
     <div class="note" id="mn" hidden></div>
@@ -4077,7 +4077,7 @@ function wolfUpdate(dt) { const W = WOLF, P = player, on = samOn() && playing &&
 WEAP[7] = { name: '風暴大槌', mag: 0, ammo: 0, cd: 0.9, dmg: 70, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.15 };
 var TKCD = { q: 7, e: 9, f: 30 };
 var TK = { sh: 400, broken: false, upT: 0, s: null, combo: 2, comboT: 9, qCd: 0, eCd: 0, fCd: 0, q: null, ch: null, f: null, thr: null, blockT: 0, said: -9, gl: 0, lowT: 0 };
-function tankOn() { return CHAR === 'tank' && (LEVEL <= 1 || LEVEL === 7 || (LEVEL === 6 && window.__coop)) && !(typeof MOB !== 'undefined' && MOB.on); }
+function tankOn() { return CHAR === 'tank' && (LEVEL <= 1 || LEVEL === 7 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
 function tankShMax() { return LEVEL === 7 && typeof LN === 'object' && LN.on ? [0, 220, 330, 440][LN.rk[0]] || 220 : 440; }
 function tankGuard() { return tankOn() && (player.adsT > 0.5 || !!TK.ch) && !TK.broken && !player.dead; } /* 舉盾、或舉著盾衝鋒 */
 
@@ -4280,8 +4280,8 @@ function tankHud() { if (!tankOn()) return; { const g = $('#mchg'); if (g) { con
 { const _mb = mageBlock; mageBlock = function (n) { return _mb(n) || (tankOn() && n !== 7) || (!tankOn() && n === 7); };
   const _ps = playerShoot; playerShoot = function () { if (weapon === 7) return tankSwing(); return _ps(); };
   const _ac = applyChar; applyChar = function () { _ac(); const on = tankOn(); document.body.classList.toggle('tank', on); if (on) { if (weapon !== 7) setWeapon(7, true); tankReset(); tankInit(); tkLoad(); setTimeout(tkUfxInit, 1500); } else if (weapon === 7) setWeapon(1, true); if (!on) tkRoot.visible = false;
-    if (CHAR === 'tank') { const hero = $('#hero'); if (hero && (LEVEL <= 1 || LEVEL === 7)) { hero.src = 'sp/tk_idle.png'; hero.alt = '裝備鴿'; } const bub = $('.herobox .bubble'); if (bub && (LEVEL <= 1 || LEVEL === 7)) bub.textContent = SAY_TK[(R() * SAY_TK.length) | 0]; }
-    document.querySelectorAll('.chr button').forEach(b => b.classList.toggle('on', b.dataset.c === (LEVEL === 6 && (CHAR === 'pig' || CHAR === 'tank') ? 'mage' : CHAR))); };
+    if (CHAR === 'tank') { const hero = $('#hero'); if (hero && (LEVEL <= 1 || LEVEL === 7 || LEVEL === 6)) { hero.src = 'sp/tk_idle.png'; hero.alt = '裝備鴿'; } const bub = $('.herobox .bubble'); if (bub && (LEVEL <= 1 || LEVEL === 7 || LEVEL === 6)) bub.textContent = SAY_TK[(R() * SAY_TK.length) | 0]; }
+    document.querySelectorAll('.chr button').forEach(b => b.classList.toggle('on', b.dataset.c === (LEVEL === 6 && CHAR === 'pig' ? 'mage' : CHAR))); };
   const _ub = useBaton; useBaton = function () { if (tankOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (tankOn()) return; return _us(); };
   const _ss = sockSplat; sockSplat = function () { if (tankGuard() && TK.blockT > 0) return; return _ss(); }; const _sm = slipMark; slipMark = function () { if (tankGuard() && TK.blockT > 0) return; return _sm(); };
   const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (tankOn()) { const P = player; if (TK.f && TK.f.st === 'up') return; /* 天降審判跳在空中：不會受傷 */ if (TK.ch) dmg *= 0.5; dmg *= 0.62; /* 重裝：本來就比較耐打 */
@@ -4304,7 +4304,7 @@ window.__tk = { TK, tkShield, tkRoot, tkHam, tkPiv }; /* 測試用 */
 WEAP[8] = { name: '機械虎爪', mag: 0, ammo: 0, cd: 0.27, dmg: 34, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.15 };
 var TGCD = { q: 8, e: 6, f: 30 }, TGCOST = { r: 18, rc: 16, q: 25, e: 10, f: 60 };
 var TG = { qi: 60, max: 100, s: null, combo: 3, comboT: 9, qCd: 0, eCd: 0, fCd: 0, chg: null, pushT: 0, kick: null, dash: null, ult: null, shots: [], trails: [], marks: [], rings: [], said: -9, heat: 1, gainT: 0 };
-function tigerOn() { return CHAR === 'tiger' && (LEVEL <= 1 || (LEVEL === 6 && !!window.__coop)) && !(typeof MOB !== 'undefined' && MOB.on); }
+function tigerOn() { return CHAR === 'tiger' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
 function tigerBusy() { return !!(TG.kick || TG.dash || TG.ult); }
 
 /* ---------- 雙手（第一人稱）：右手是模型本身，左手左右鏡射 ---------- */
@@ -4366,6 +4366,13 @@ function tgCone(range, half, dmg, tag, stun, kbK, ang, vy, big) { const P = play
     aoeHit(b, c, dmg * (0.9 + R() * 0.2), tag, null, 0); n++; tgHitFx(b, c, h, ang || 0, big);
     if (!tgBig(b) && !b.dead) { if (kbK) b.kb = new V3(vx / (hd || 1) * kbK, 0, vz / (hd || 1) * kbK); if (stun) b.stunT = Math.max(b.stunT || 0, stun); } }
   const d = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); n += samRays(o, d, [-half * 0.6, -half * 0.3, 0, half * 0.3, half * 0.6], range, dmg); return n; }
+/* 往前一條直線（長 len、半寬 hw）：大招用 */
+const TGLEN = 42;
+function tgLine(len, hw, dmg, tag, stun, kbK, big) { const P = player, o = new V3(); camera.getWorldPosition(o); const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); let n = 0;
+  for (const b of bots) { if (!b.on || b.dead || b.rise > 0) continue; const [c, h] = samC(b), vx = c.x - o.x, vz = c.z - o.z, al = vx * f.x + vz * f.z, lat = Math.abs(vx * f.z - vz * f.x), rad = b.lst ? b.lst.r : Math.max(0.4, h * 0.22);
+    if (al < -0.6 || al > len + rad || lat > hw + rad || Math.abs(c.y - o.y + 0.6) > h * 0.5 + 9) continue;
+    aoeHit(b, c, dmg * (0.9 + R() * 0.2), tag, null, 0); n++; tgHitFx(b, c, h, R() * 6.28, big); if (!tgBig(b) && !b.dead) { if (kbK) b.kb = new V3(f.x * kbK, 0, f.z * kbK); if (stun) b.stunT = Math.max(b.stunT || 0, stun); } }
+  n += samRays(o, f, [-0.04, 0, 0.04], len, dmg); return n; }
 /* 以某一點為圓心的一圈 */
 function tgRing(p, RR, dmg, tag, stun, kbK, vy) { let n = 0; for (const b of bots) { if (!b.on || b.dead || b.rise > 0) continue; const [c, h] = samC(b), dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz), d = l - (b.lst ? b.lst.r : 0.3); if (d > RR || Math.abs(botAlt(b) - p.y) > (vy || 3.2)) continue;
     aoeHit(b, c, dmg * (0.9 + R() * 0.2), tag, null, 0); n++; tgHitFx(b, c, h, R() * 6.28, true); if (!tgBig(b) && !b.dead) { if (kbK) b.kb = new V3(dx / (l || 1) * kbK, 0, dz / (l || 1) * kbK); if (stun) b.stunT = Math.max(b.stunT || 0, stun); } }
@@ -4390,7 +4397,7 @@ function tgFire(c) { const P = player, cost = TGCOST.r + TGCOST.rc * c; TG.qi = 
   fxSphere(from, 8 + 8 * c, 6, 0.25, 0.14, 0.02, FC.white, FC.cyan, true, 0, 2); if (typeof arRing === 'function') { arRing(from.clone().addScaledVector(d, 1), d, 1 + 0.7 * c, '#bff8ff'); arRing(from.clone().addScaledVector(d, 2.8), d, 1.5 + c, '#5fe8ff'); }
   if (c >= 1) pop('全力虎嘯！', 'ten'); }
 function tgShotsUpdate(dt) { for (let i = TG.shots.length - 1; i >= 0; i--) { const S = TG.shots[i], p = S.g.position, old = p.clone(), st = S.spd * dt; p.addScaledVector(S.d, st); S.dist += st; S.t += dt; S.hd.material.opacity = 0.85 + 0.15 * Math.sin(S.t * 40);
-    for (const b of bots) { if (!b.on || b.dead || S.hit.has(b) || b.rise > 0) continue; const [c, h] = samC(b), rad = b.lst ? b.lst.r : Math.max(0.4, h * 0.22); if (Math.hypot(c.x - p.x, c.z - p.z) > S.r + rad || Math.abs(c.y - p.y) > h * 0.55 + S.r) continue;
+    for (const b of bots) { if (S.deco) break; if (!b.on || b.dead || S.hit.has(b) || b.rise > 0) continue; const [c, h] = samC(b), rad = b.lst ? b.lst.r : Math.max(0.4, h * 0.22); if (Math.hypot(c.x - p.x, c.z - p.z) > S.r + rad || Math.abs(c.y - p.y) > h * 0.55 + S.r) continue;
       S.hit.add(b); aoeHit(b, c, S.dmg, '虎嘯氣功', null, 0); tgHitFx(b, c, h, R() * 6.28, true); if (!tgBig(b) && !b.dead) { b.kb = new V3(S.d.x * (3 + 4 * S.c), 0, S.d.z * (3 + 4 * S.c)); b.stunT = Math.max(b.stunT || 0, 0.25 + 0.35 * S.c); } sfx.tgHit(S.c > 0.6); shake = Math.max(shake, 0.25); }
     if (!S.bossHit && typeof BOSS === 'object' && BOSS.on && typeof bossMeshes === 'function') { const bm = bossMeshes(); if (bm.length) { mRay.set(old, S.d); mRay.far = st + 0.6; const h = mRay.intersectObjects(bm, false).find(mageOK); if (h) { S.bossHit = true; mageHitObj(h, S.dmg, S.d, h.uv, 1); tgMark(h.point, 3, 0); sfx.tgHit(true); S.dist = S.far; } } }
     for (let j = 0; j < 3 + 3 * S.c; j++) { const q = old.clone().lerp(p, R()); fx(q.x + rs() * S.r * 0.5, q.y + rs() * S.r * 0.5, q.z + rs() * S.r * 0.5, -S.d.x * 3, rs(), -S.d.z * 3, 0.3, 0.35, 0.03, FC.white, FC.cyan, true); }
@@ -4433,17 +4440,18 @@ function tgDashUpdate(dt) { const D = TG.dash, P = player; if (!D) return; D.t +
       if (n) { slowT = Math.max(slowT, 0.07); stats.hits++; tgGain(Math.min(16, 4 * n)); } } }
   else if (D.t - D.land > 0.2) TG.dash = null; }
 
-/* F：白虎咆哮。前方浮現巨大的白虎虛影，對前面一大片爪痕亂舞 11 下，最後一聲虎嘯把人震飛、暈住。放的時候受傷減半 */
+/* F：白虎咆哮。前方上空浮現白虎虛影，雙爪往前連斬 11 下：每一下都是一條 42 公尺長的直線斬擊（爪痕走廊）；最後一聲虎嘯，巨大虎頭沿著那條線衝出去，整條線重擊、震飛、暈住。放的時候受傷減半 */
 function tigerF() { const P = player; if (!tigerOn() || !TG.ready || P.dead || tigerBusy()) return; if (TG.fCd > 0) { pop('白虎咆哮冷卻中 ' + Math.ceil(TG.fCd) + ' 秒', 'neg'); return; } if (TG.qi < TGCOST.f) return tgNoQi(TGCOST.f);
   TG.qi -= TGCOST.f; TG.fCd = TGCD.f; TG.ult = { t: 0, tick: 0.4, n: 0, fin: false, sw: null }; TG.s = null; TG.chg = null; P.ads = false; sfx.tgRoar(1, true); shake = Math.max(shake, 0.5);
   if (!TG.ph) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TG.headTex, transparent: true, color: '#8feaff', blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, opacity: 0 })); s.renderOrder = 5; scene.add(s); TG.ph = s; } TG.ph.visible = true; TG.ph.material.opacity = 0;
   const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/hh_ult.png'; cut.querySelector('b').textContent = '白虎咆哮'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
 function tgUltUpdate(dt) { const U = TG.ult, P = player, S = TG.ph; if (!U) { if (S && S.visible) { S.material.opacity -= dt * 3; if (S.material.opacity <= 0) S.visible = false; } return; } U.t += dt; if (P.dead) { TG.ult = null; return; }
   const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), k = Math.min(1, U.t / 0.35), sz = 9 * (0.5 + 0.5 * k) * (1 + 0.04 * Math.sin(time * 18)); S.position.set(P.pos.x + f.x * 7.5, P.pos.y + 4.6, P.pos.z + f.z * 7.5); S.scale.set(sz * 360 / 512, sz, 1); S.material.opacity = 0.62 * k * (U.fin ? Math.max(0, 1 - (U.t - 1.95) / 0.45) : 1);
-  while (U.t >= U.tick && U.n < 11) { U.tick += 0.14; const i = U.n++ % 2; U.sw = { i, t: 0 }; const a = tgSwAng(i) + rs() * 0.4; tgTrail(rs() * 0.25, rs() * 0.15, a, 0.9, 1.5, 0.2); const n = tgCone(11, 1.05, 24, '白虎咆哮', 0, 0, a, 9); sfx.tgSwing(false); if (n) sfx.tgHit(false); shake = Math.max(shake, 0.3);
-    for (let j = 0; j < 2; j++) { const d = 3 + R() * 7.5, an = P.yaw + rs() * 0.9; tgMark(new V3(P.pos.x - Math.sin(an) * d, P.pos.y + 0.8 + R() * 2.2, P.pos.z - Math.cos(an) * d), 3.2 + R() * 1.6, a); } } /* 空中到處是巨大的爪痕 */
-  if (!U.fin && U.t >= 1.95) { U.fin = true; U.sw = null; const n = tgCone(12, 1.1, 170, '白虎咆哮', 1.6, 10, 0, 9, true); sfx.tgRoar(1.1); if (sfx.mboom) sfx.mboom(0.7, true); mFlash(0.3, '#bff4ff'); shake = Math.max(shake, 1.2); slowT = Math.max(slowT, 0.12); P.kick = 2.2;
-    const o = new V3(P.pos.x, P.pos.y + 1.4, P.pos.z); if (typeof arRing === 'function') for (const [d, s] of [[4, 2.2], [7, 3.4], [10.5, 4.6]]) arRing(o.clone().addScaledVector(f, d), f, s, '#9ff4ff'); for (const b of bots) if (b.on && !b.dead && b.stunT > 1.2 && showStars) showStars(b, true, true); if (n) { stats.hits++; pop('白虎咆哮！', 'ten'); } }
+  while (U.t >= U.tick && U.n < 11) { U.tick += 0.14; const i = U.n++ % 2; U.sw = { i, t: 0 }; const a = tgSwAng(i) + rs() * 0.4; tgTrail(rs() * 0.25, rs() * 0.15, a, 0.9, 1.5, 0.2); const n = tgLine(TGLEN, 2.4, 30, '白虎咆哮', 0.25, 0.6, false); sfx.tgSwing(true); if (n) sfx.tgHit(false); shake = Math.max(shake, 0.35);
+    for (let j = 0; j < 7; j++) { const d = 3 + j * (TGLEN - 3) / 6 + rs() * 2; tgMark(new V3(P.pos.x + f.x * d + f.z * rs() * 1.2, P.pos.y + 1 + R() * 1.6, P.pos.z + f.z * d - f.x * rs() * 1.2), 3.4 + d * 0.07, a); }
+    for (let j = 0; j < 14; j++) { const d = 2 + R() * TGLEN; fx(P.pos.x + f.x * d + rs() * 1.5, P.pos.y + 0.5 + R() * 2.5, P.pos.z + f.z * d + rs() * 1.5, f.x * 6, rs() * 2, f.z * 6, 0.35, 0.3, 0.03, FC.white, FC.cyan, true); } } /* 一路往前、超遠的一條爪痕走廊 */
+  if (!U.fin && U.t >= 1.95) { U.fin = true; U.sw = null; const n = tgLine(TGLEN, 3.4, 220, '白虎咆哮', 1.8, 12, true); { const o2 = new V3(); camera.getWorldPosition(o2); const g = new THREE.Group(), hd = new THREE.Sprite(new THREE.SpriteMaterial({ map: TG.headTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); hd.scale.set(8 * 360 / 512, 8, 1); g.add(hd); const g1 = new THREE.Sprite(glowMat('#38e8ff')); g1.scale.setScalar(8); g1.material.opacity = 0.5; g.add(g1); g.position.copy(o2).addScaledVector(f, 3); scene.add(g); TG.shots.push({ g, hd, d: f.clone(), far: TGLEN, dist: 0, c: 1, dmg: 0, r: 3, spd: 60, hit: new Set(), bossHit: true, t: 0, deco: true }); } /* 最後的虎嘯：巨大虎頭沿著那條線衝出去 */ sfx.tgRoar(1.1); if (sfx.mboom) sfx.mboom(0.7, true); mFlash(0.3, '#bff4ff'); shake = Math.max(shake, 1.2); slowT = Math.max(slowT, 0.12); P.kick = 2.2;
+    const o = new V3(P.pos.x, P.pos.y + 1.4, P.pos.z); if (typeof arRing === 'function') for (const [d, s] of [[4, 2.2], [9, 3.4], [16, 4.6], [26, 5.6], [38, 6.6]]) arRing(o.clone().addScaledVector(f, d), f, s, '#9ff4ff'); for (const b of bots) if (b.on && !b.dead && b.stunT > 1.2 && showStars) showStars(b, true, true); if (n) { stats.hits++; pop('白虎咆哮！', 'ten'); } }
   if (U.t >= 2.4) TG.ult = null; }
 
 function tigerPick(p) { TG.qi = Math.min(TG.max, TG.qi + 40); TG.qCd = Math.max(0, TG.qCd - 2); TG.eCd = Math.max(0, TG.eCd - 2); pop('氣 +40・冷卻 -2 秒', 'ammo'); fxSphere(new V3(p.x, p.y + 0.6, p.z), 14, 3, 0.5, 0.2, 0.02, FC.white, FC.cyan, true, -2, 2); }
@@ -4492,8 +4500,8 @@ const SAY_HU = ['想被抓花臉的，排隊。', '我脾氣很好，只是爪�
 { const _mb = mageBlock; mageBlock = function (n) { return _mb(n) || (tigerOn() && n !== 8) || (!tigerOn() && n === 8); };
   const _ps = playerShoot; playerShoot = function () { if (weapon === 8) return tigerSwing(); return _ps(); };
   const _ac = applyChar; applyChar = function () { _ac(); const on = tigerOn(); document.body.classList.toggle('tiger', on); if (on) { if (weapon !== 8) setWeapon(8, true); tigerReset(); tigerInit(); } else if (weapon === 8) setWeapon(1, true); if (!on) tgRoot.visible = false;
-    { const hero = $('#hero'); if (hero) { const tg = CHAR === 'tiger' && LEVEL <= 1; hero.style.height = tg ? '84%' : ''; hero.style.marginTop = tg ? '16%' : ''; } } /* 虎虎的圖比較寬，縮小一點才不會蓋住標題 */
-    if (CHAR === 'tiger') { const hero = $('#hero'); if (hero && LEVEL <= 1) { hero.src = 'sp/hh_idle.png'; hero.alt = '虎虎'; } const bub = $('.herobox .bubble'); if (bub && LEVEL <= 1) bub.textContent = SAY_HU[(R() * SAY_HU.length) | 0]; } };
+    { const hero = $('#hero'); if (hero) { const tg = CHAR === 'tiger' && (LEVEL <= 1 || LEVEL === 6); hero.style.height = tg ? '84%' : ''; hero.style.marginTop = tg ? '16%' : ''; } } /* 虎虎的圖比較寬，縮小一點才不會蓋住標題 */
+    if (CHAR === 'tiger') { const hero = $('#hero'); if (hero && (LEVEL <= 1 || LEVEL === 6)) { hero.src = 'sp/hh_idle.png'; hero.alt = '虎虎'; } const bub = $('.herobox .bubble'); if (bub && (LEVEL <= 1 || LEVEL === 6)) bub.textContent = SAY_HU[(R() * SAY_HU.length) | 0]; } };
   const _ub = useBaton; useBaton = function () { if (tigerOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (tigerOn()) return; return _us(); };
   const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (tigerOn() && TG.kick) return; /* 風刃旋風：無敵 */ if (tigerOn() && ((TG.dash && TG.dash.land < 0) || TG.ult)) dmg *= 0.5; /* 虎撲在空中、放大招時：受傷減半 */ return _hp(dmg, by, sh); };
   const _die = die; die = function (k) { _die(k); if (tigerOn()) { const e = $('#deadov .ko'); if (e) e.src = 'sp/hh_down.png'; TG.chg = null; TG.s = null; } };
