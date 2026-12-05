@@ -1111,7 +1111,7 @@ function bkTex(url, srgb) { const t = new THREE.TextureLoader().load(url); t.fli
 function bkLoad(key) { // 讀一個模型：回傳 { parts: [{ name, geo, mat }] }
   return bkCache[key] || (bkCache[key] = fetch('bk/' + key + '.json').then(r => r.json()).then(j => {
     const mats = j.mats.map((m, i) => { const o = { color: new THREE.Color().setRGB(m.color[0], m.color[1], m.color[2]), metalness: m.metal, roughness: m.rough, envMap: bkEnv, envMapIntensity: bkEnvI };
-      if (m.c) o.map = bkTex(`bk/${key}_${i}_c.jpg`, true); if (m.n) { o.normalMap = bkTex(`bk/${key}_${i}_n.jpg`); o.normalScale = new THREE.Vector2(1, -1); } if (m.o) o.roughnessMap = o.metalnessMap = bkTex(`bk/${key}_${i}_o.jpg`);
+      const U = t => j.tex && j.tex[i + '_' + t] ? 'data:image/jpeg;base64,' + j.tex[i + '_' + t] : `bk/${key}_${i}_${t}.jpg`; if (m.c) o.map = bkTex(U('c'), true); if (m.n) { o.normalMap = bkTex(U('n')); o.normalScale = new THREE.Vector2(1, -1); } if (m.o) o.roughnessMap = o.metalnessMap = bkTex(U('o'));
       const mat = new THREE.MeshStandardMaterial(o); bkMats.push(mat); return mat; });
     const parts = j.parts.map(p => { const bs = atob(p.d), u8 = new Uint8Array(bs.length); for (let k = 0; k < bs.length; k++) u8[k] = bs.charCodeAt(k);
       const buf = u8.buffer, n = p.n, q = new Int16Array(buf, 0, n * 3), pos = new Float32Array(n * 3), k = j.s / 32767; for (let i = 0; i < n * 3; i++) pos[i] = q[i] * k;
@@ -1934,11 +1934,11 @@ function lanShot(a, b) { // 子彈從 a 飛到 b，路上碰到的燈籠都會�
 function lanReset() { if (!LAN) return; LAN.im.instanceMatrix.array.set(LAN.homeM); LAN.im.instanceMatrix.needsUpdate = true; LAN.pos.set(LAN.home); LAN.glow.attributes.position.needsUpdate = true; LAN.alive.fill(1); }
 function loadStall(i) { if (!stallCache[i]) stallCache[i] = loadStall0(i); return stallCache[i].then(m => new THREE.Mesh(m.geometry, m.material)); } // 同一款只讀一次，多擺幾攤共用
 async function loadStall0(i) { // 讀一個攤位模型（已經轉成比較小的檔）
-  const id = String(i).padStart(2, '0'), g = new THREE.BufferGeometry(), bs = atob((await (await fetch('nm/s' + id + '.json')).json()).d), u8 = new Uint8Array(bs.length); for (let k = 0; k < bs.length; k++) u8[k] = bs.charCodeAt(k);
+  const id = String(i).padStart(2, '0'), g = new THREE.BufferGeometry(), sj = await (await fetch('nm/s' + id + '.json')).json(), bs = atob(sj.d), u8 = new Uint8Array(bs.length); for (let k = 0; k < bs.length; k++) u8[k] = bs.charCodeAt(k);
   const buf = u8.buffer, h = new Uint32Array(buf, 0, 2), n = h[0], ni = h[1];
   g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(buf, 8, n * 3), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(buf, 8 + n * 6, n * 2), 2, true));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, 8 + n * 10, ni), 1)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, 8 + n * 10 + ni * 2, n * 3), 3, true));
-  const t = await new Promise((ok, no) => new THREE.TextureLoader().load('nm/s' + id + '.jpg', ok, undefined, no)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = await new Promise((ok, no) => new THREE.TextureLoader().load(sj.t ? 'data:image/jpeg;base64,' + sj.t : 'nm/s' + id + '.jpg', ok, undefined, no)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.42 })); // 霧面的攤位用省力的材質就夠了
 }
 function buildMarket() {
