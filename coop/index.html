@@ -3724,13 +3724,13 @@ CARDS.push({ id: 'budRate', s: '*', t: '勤快學妹', d: '學妹射羽毛更快
 { const d = document.createElement('div'); d.id = 'upg'; d.innerHTML = '<h3></h3><div class="cards"></div><p>按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 選一張（也可以直接點）</p>'; $('.hud').appendChild(d);
   const s = document.createElement('div'); s.id = 'mschool'; $('#mbar').prepend(s); const p = document.createElement('div'); p.id = 'mupg'; p.innerHTML = '<b></b>'; $('#mbar').appendChild(p); }
 function upgOpen() {
-  const SM = samOn(), pool = CARDS.filter(c => (SM ? c.s === 'kat' : (c.s === '*' || c.s === SCHOOL)) && !(c.once && UPG.took[c.id]) && (UPG.took[c.id] || 0) < 3 && (!c.req || c.req()) && (!c.lv || c.lv === LEVEL)), pick = [];
-  const own = pool.filter(c => c.s === (SM ? 'kat' : SCHOOL)), evo = own.filter(c => c.evo).concat(pool.filter(c => c.evo && c.s === '*')); if (evo.length) pick.push(evo[0]); else if (own.length) pick.push(own.splice((R() * own.length) | 0, 1)[0]); /* 進化卡條件到了就一定會出現 */ /* 至少一張是自己流派的 */
+  const XK = typeof upgKey === 'function' ? upgKey() : null, SM = samOn(), pool = CARDS.filter(c => (XK ? c.s === XK : SM ? c.s === 'kat' : (c.s === '*' || c.s === SCHOOL)) && !(c.once && UPG.took[c.id]) && (UPG.took[c.id] || 0) < 3 && (!c.req || c.req()) && (!c.lv || c.lv === LEVEL)), pick = [];
+  const own = pool.filter(c => c.s === (XK || (SM ? 'kat' : SCHOOL))), evo = own.filter(c => c.evo).concat(pool.filter(c => c.evo && c.s === '*')); if (evo.length) pick.push(evo[0]); else if (own.length) pick.push(own.splice((R() * own.length) | 0, 1)[0]); /* 進化卡條件到了就一定會出現 */ /* 至少一張是自己流派的 */
   const rest = pool.filter(c => !pick.includes(c)); while (pick.length < 3 && rest.length) pick.push(rest.splice((R() * rest.length) | 0, 1)[0]);
   pick.sort(() => R() - 0.5); UPG.open = pick; player.fire = false; player.ads = false; MAGE.chg = 0; if (MAGE.q) mageBeamStop();
-  const S = SM ? { icon: '⚔️', name: '武士' } : SCH(), box = $('#upg'); SAM.chg = 0; SAM.full = false; box.querySelector('h3').textContent = `${S.icon} ${S.name}系 強化 ${UPG.n + 1} / ${UPG.max}`;
+  const S = XK ? UPGX[XK] : SM ? { icon: '⚔️', name: '武士' } : SCH(), box = $('#upg'); SAM.chg = 0; SAM.full = false; box.querySelector('h3').textContent = `${S.icon} ${S.name}${S.sfx === undefined ? '系' : S.sfx} 強化 ${UPG.n + 1} / ${UPG.max}`;
   box.querySelector('.cards').innerHTML = pick.map((c, i) => `<button type="button" data-i="${i}" class="${c.evo ? 'own evo' : c.s === '*' ? '' : 'own'}"><kbd>${i + 1}</kbd><b>${c.t}</b><i>${c.d}</i>${UPG.took[c.id] ? `<small>已有 ${UPG.took[c.id]} 層</small>` : ''}</button>`).join('');
-  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => upgPick(+b.dataset.i))); box.classList.add('on'); sfx.chgFull(); mVoice(['attack1', 'attack3'], true);
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => upgPick(+b.dataset.i))); box.classList.add('on'); sfx.chgFull(); if (!XK) mVoice(['attack1', 'attack3'], true);
 }
 function upgPick(i) { const c = UPG.open && UPG.open[i]; if (!c) return; c.f(); UPG.took[c.id] = (UPG.took[c.id] || 0) + 1; UPG.n++; UPG.next = stats.kills + UPG.need + UPG.n * 4; upgClose(); pop(c.t + '！', 'ten'); sfx.pick(); fxSphere(player.pos.clone().setY(player.pos.y + 1), 30, 4, 0.6, 0.25, 0.02, FC.white, FC.grn, true, -3, 2); }
 function upgClose() { UPG.open = null; $('#upg').classList.remove('on'); }
@@ -4592,11 +4592,12 @@ function owShoot(c, heavy, extra) { const P = player, o = new V3(), d = new V3()
   OW.d = 0; OW.twang = 1; OW.nockT = heavy ? 0.3 : 0.2; OW.raiseT = 1.3; P.kick = Math.max(P.kick, heavy ? 1.0 + 1.8 * c : 0.5); P.recoil += heavy ? 0.02 + 0.04 * c : 0.008; shake = Math.max(shake, heavy ? 0.25 + 0.5 * c : 0.08); stats.shots++; sfx.owShot(heavy ? 0.8 + 0.5 * c : 0.8, heavy);
   if (heavy) { const mz = from.clone().addScaledVector(dir, 1.6); owFlash(mz, 0.8 + 1.4 * c, 0.22); if (typeof arRing === 'function') { arRing(from.clone().addScaledVector(dir, 2.5), dir, 0.3 + 0.5 * c, '#fff3c4'); if (c > 0.5) arRing(from.clone().addScaledVector(dir, 5), dir, 0.6 + 0.8 * c, '#ffd36a'); } mFlash(0.08 + 0.18 * c, '#fff3c4');
     for (let k = 0; k < 10 + 20 * c; k++) { const a = R() * 6.28, q = 2 + R() * 4 * (0.5 + c); fx(mz.x, mz.y, mz.z, Math.cos(a) * q * 0.6 + dir.x * 3, Math.sin(a) * q * 0.6 + dir.y * 3, dir.z * 3 + rs() * q * 0.6, 0.35, 0.08, 0.01, FC.white, FC.yel, true); } }
+  if (!heavy && !extra && MOD.owTri && (OW.n4 = (OW.n4 || 0) + 1) % 4 === 0) for (const sg of [-1, 1]) owArrow(dir.clone().applyAxisAngle(new V3(0, 1, 0), sg * 0.07), from.clone(), { far: A.far, dmg: A.dmg, r: 0.36 }); /* 三連矢 */
   if (full) { owLance(from.clone().addScaledVector(dir, 0.8), tgt, 0.55, 0.45); slowT = Math.max(slowT, 0.05); sfx.owBoom(0.5); pop('聖光貫矢！', 'ten'); } return A; }
 function owArrowsUpdate(dt) { for (let i = OW.arrows.length - 1; i >= 0; i--) { const A = OW.arrows[i], p = A.g.position, old = p.clone(), st = Math.min(A.spd * dt, A.far - A.dist + 0.01); p.addScaledVector(A.d, st); A.dist += st; let dead = A.dist >= A.far, wall = dead; { const L = Math.max(0, Math.min(A.dist - 2.2, A.tl)) / A.sc, w = A.tw / A.sc * (A.heavy ? 1 + 0.15 * Math.sin(A.dist * 3) : 1); A.tr.scale.set(w, w, Math.max(0.001, L)); }
     if (A.dmg > 0) { for (const b of bots) { if (!b.on || b.dead || A.hit.has(b) || b.rise > 0 || b.hide) continue; const [c, h] = samC(b), rad = (b.lst ? b.lst.r : Math.max(0.4, h * 0.22)) + A.r, vx = c.x - old.x, vy = c.y - old.y, vz = c.z - old.z, tt = Math.max(0, Math.min(st, vx * A.d.x + vy * A.d.y + vz * A.d.z)), qx = old.x + A.d.x * tt, qy = old.y + A.d.y * tt, qz = old.z + A.d.z * tt;
-        if (Math.hypot(qx - c.x, qz - c.z) > rad || Math.abs(qy - c.y) > h * 0.5 + A.r) continue; A.hit.add(b); const pt = new V3(qx, qy, qz), head = !A.ice && !owBig(b) && qy > c.y + h * 0.2, dmg = A.dmg * (head ? 1.6 : 1);
-        aoeHit(b, pt, dmg, A.ice ? '冰矢' : head ? '爆頭' : A.full ? '聖光貫矢' : A.emp ? '聖光箭' : A.heavy ? '滿弓' : '速射', null, 0); if (A.heavy) slowT = Math.max(slowT, 0.03 + 0.04 * A.c); stats.hits++; owSpark(pt, A.heavy || head, A.ice); sfxAt(pt, () => sfx.owHit(A.heavy || head)); owGain(A.heavy ? 3 : head ? 7 : 4); if (head) pop('爆頭！', 'ten');
+        if (Math.hypot(qx - c.x, qz - c.z) > rad || Math.abs(qy - c.y) > h * 0.5 + A.r) continue; A.hit.add(b); const pt = new V3(qx, qy, qz), head = !A.ice && !owBig(b) && qy > c.y + h * 0.2, dmg = A.dmg * (head ? (MOD.owHead || 1.6) : 1);
+        aoeHit(b, pt, dmg, A.ice ? '冰矢' : head ? '爆頭' : A.full ? '聖光貫矢' : A.emp ? '聖光箭' : A.heavy ? '滿弓' : '速射', null, 0); if (A.heavy) slowT = Math.max(slowT, 0.03 + 0.04 * A.c); if (MOD.owMark) owMarkB(b); if (A.full && MOD.owChain) owMini(pt); stats.hits++; owSpark(pt, A.heavy || head, A.ice); sfxAt(pt, () => sfx.owHit(A.heavy || head)); owGain(A.heavy ? 3 : head ? 7 : 4); if (head) pop('爆頭！', 'ten');
         if (!owBig(b) && !b.dead) { if (A.heavy) { b.kb = new V3(A.d.x * (2 + 3 * A.c), 0, A.d.z * (2 + 3 * A.c)); b.stunT = Math.max(b.stunT || 0, 0.15 + 0.3 * A.c); } else b.kb = new V3(A.d.x * 0.8, 0, A.d.z * 0.8); }
         if (A.ice) { owIce(pt); dead = true; wall = false; break; } if (A.pierce-- <= 0) { dead = true; wall = false; p.copy(pt); break; } }
       if (!dead && A.sr < 2) { const n = samRays(old, A.d, [0], st + 0.3, A.dmg); if (n) { A.sr += n; stats.hits++; owSpark(p, false, A.ice); if (!A.heavy) { dead = true; wall = false; } } } }
@@ -4605,21 +4606,25 @@ function owArrowsUpdate(dt) { for (let i = OW.arrows.length - 1; i >= 0; i--) { 
 /* 聖光貫矢的終點：一圈聖光爆炸 */
 function owNova(pt) { const n = owRing(pt, 3.8, 90, '聖光爆', 0.6, 5); owFlash(pt, 6, 0.5, 0); owFlash(pt, 3.5, 0.35, Math.PI / 4); fxSphere(pt, 34, 9, 0.5, 0.35, 0.03, FC.white, FC.yel, true, 0, 2); if (typeof arRing === 'function') { const g = pt.clone(); g.y = heightAt(g.x, g.z) + 0.3; arRing(g, new V3(0, 1, 0), 3.8, '#fff3c4'); arRing(pt, new V3(0, 1, 0), 2.2, '#ffd36a'); }
   sfxAt(pt, () => sfx.owBoom(0.9)); if (pt.distanceTo(player.pos) < 30) shake = Math.max(shake, 0.45); if (n) pop('聖光爆 ' + n, 'ten'); }
+/* 獵鷹之眼：標記 4 秒（被標記的敵人受到的傷害 +15%，在卡片模組裡算） */
+function owMarkB(b) { if (!b || b.dead) return; if (!(b.owMark > time)) { const [c, h] = samC(b); owFlash(c.clone().setY(c.y + h * 0.6), 0.7, 0.3, 0); } b.owMark = time + 4; }
+/* 聖光連爆：聖光貫矢穿過的每個敵人身上小爆一次 */
+function owMini(pt) { owRing(pt, 2.2, 45, '聖光連爆', 0.3, 2.5); owFlash(pt, 2.6, 0.28, Math.PI / 4); fxSphere(pt, 14, 6, 0.35, 0.25, 0.02, FC.white, FC.yel, true, 0, 2); sfxAt(pt, () => sfx.owHit(true)); }
 function owIce(pt) { const g = pt.clone(); g.y = Math.max(heightAt(g.x, g.z), g.y - 1.2); let n = 0; for (const b of bots) { if (!b.on || b.dead || b.hide) continue; const [c] = samC(b); if (Math.hypot(c.x - pt.x, c.z - pt.z) > 3.2 || Math.abs(c.y - pt.y) > 4) continue; n++; if (!owBig(b)) { b.stunT = Math.max(b.stunT || 0, 1.6); if (typeof showStars === 'function') showStars(b, true, true); } aoeHit(b, c, 30, '冰封', null, 0); }
   fxSphere(pt, 26, 6, 0.5, 0.3, 0.03, FC.white, FC.cyan, true, 0, 2); if (typeof arRing === 'function') arRing(g.clone().setY(g.y + 0.3), new V3(0, 1, 0), 3.2, '#9fe4ff'); sfxAt(pt, () => { if (ac) { const t = ac.currentTime; noise(t, 0.25, 0.3, 9000, 3000, 'highpass'); tone(t, 0.3, 0.14, 1800, 900, 'sine'); } }); if (n) pop('冰封 ' + n, 'ammo'); }
 
 /* ---------- 左鍵：速射 ---------- */
-function owlShot() { const P = player; if (!owlOn() || !OW.ready || OW.chg || OW.flip || OW.s) { P.cd = 0.05; return; } OW.s = { t: 0, shot: false }; P.cd = WEAP[9].cd; P.ammo = 1; OW.raiseT = 1.3; }
+function owlShot() { const P = player; if (!owlOn() || !OW.ready || OW.chg || OW.flip || OW.s) { P.cd = 0.05; return; } OW.s = { t: 0, shot: false }; P.cd = WEAP[9].cd * (MOD.owRate || 1); P.ammo = 1; OW.raiseT = 1.3; }
 /* 往天上射一箭（箭雨、流星的起手式，只有畫面） */
 function owSkyShot() { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), from = OW.ar.localToWorld(new V3(0, 0, -0.5)), dir = new V3(f.x * 0.45, 0.9, f.z * 0.45).normalize(); owArrow(dir, from, { far: 60, spd: 90, c: 1, sc: 2 }); OW.sky = 0.5; OW.d = 0; OW.twang = 1; OW.nockT = 0.35; OW.raiseT = 1.5; P.kick = Math.max(P.kick, 1.2); sfx.owShot(1, true); }
 
 /* ---------- Q：星穹箭雨。準心指的地方下一陣箭雨，最後一支巨箭落下 ---------- */
-function owVfxInit() { if (OW.vfx || !window.VFX) return; try { const mk = (id, o) => { const f = VFX.make(id, o); f.group.visible = false; scene.add(f.group); return f; }; OW.vfx = { rain: mk('celestial-arrow-rain', { speed: 1.5 }), met: mk('hyperdimensional-meteor-arrow', { speed: 1.5, size: 1.25 }) };
+function owVfxInit() { if (OW.vfx || !window.VFX) return; try { const mk = (id, o) => { const f = VFX.make(id, o); f.group.visible = false; scene.add(f.group); return f; }; OW.vfx = { rain: mk('celestial-arrow-rain', { speed: 1.5 }), rain2: mk('celestial-arrow-rain', { speed: 1.5 }), met: mk('hyperdimensional-meteor-arrow', { speed: 1.5, size: 1.25 }) };
     const p = new V3(), d = new V3(); camera.getWorldPosition(p); camera.getWorldDirection(d); for (const k in OW.vfx) { const g = OW.vfx[k].group; g.visible = true; g.position.copy(p).addScaledVector(d, 12); OW.vfx[k].update(1.2); owHolify(g); } renderer.compile(scene, camera); for (const k in OW.vfx) { OW.vfx[k].reset(); OW.vfx[k].group.visible = false; } } catch (e) { OW.vfx = OW.vfx || {}; } }
-function owZone(kind, p) { owVfxInit(); const f = OW.vfx && OW.vfx[kind]; for (const z of OW.zones) if (z.kind === kind) z.t = 99; if (f) { f.reset(); owHolify(f.group); f.group.position.copy(p); f.group.rotation.y = player.yaw; f.group.visible = true; }
-  OW.zones.push(kind === 'rain' ? { kind, p, t: 0, f, dur: 3.1, tick: 0.55, end: 1.62, gap: 0.21, dmg: 22, R: 5.4, big: 1.68, done: false } : { kind, p, t: 0, f, dur: 5.1, tick: 1.0, end: 3.75, gap: 0.3, dmg: 44, R: 8.2, big: 3.8, done: false }); }
+function owZone(kind, p) { owVfxInit(); const f = OW.vfx && OW.vfx[kind]; for (const z of OW.zones) if (z.kind === kind) z.t = 99; if (f) { f.reset(); owHolify(f.group); f.group.position.copy(p); f.group.scale.setScalar(kind === 'met' ? 1 : (MOD.owRain || 1)); f.group.rotation.y = player.yaw; f.group.visible = true; }
+  OW.zones.push(kind !== 'met' ? { kind, p, t: 0, f, dur: 3.1, tick: 0.55, end: 1.62, gap: 0.21, dmg: 22, R: 5.4 * (MOD.owRain || 1), big: 1.68, done: false } : { kind, p, t: 0, f, dur: 5.1, tick: 1.0, end: 3.75, gap: 0.3, dmg: 44, R: 8.2, big: 3.8, done: false }); }
 function owlQ() { const P = player; if (!owlOn() || !OW.ready || P.dead || OW.flip) return; if (OW.qCd > 0) { pop('星穹箭雨冷卻中 ' + Math.ceil(OW.qCd) + ' 秒', 'neg'); return; } if (OW.fo < OWCOST.q) return owNoFo(OWCOST.q);
-  OW.fo -= OWCOST.q; OW.qCd = OWCD.q; OW.chg = null; OW.s = null; P.ads = false; owSkyShot(); owZone('rain', owAim(34)); sfx.owRain(); pop('星穹箭雨', 'ten'); }
+  OW.fo -= OWCOST.q; OW.qCd = OWCD.q; OW.chg = null; OW.s = null; P.ads = false; owSkyShot(); const ap = owAim(34); owZone('rain', ap); if (MOD.owRain2) { const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), sd = new V3(-f.z, 0, f.x), p2 = ap.clone().addScaledVector(sd, 7.5 * (R() < 0.5 ? 1 : -1)).addScaledVector(f, 2); const rr = Math.hypot(p2.x, p2.z), mx = arenaR - 1.5; if (rr > mx) { p2.x *= mx / rr; p2.z *= mx / rr; } p2.y = heightAt(p2.x, p2.z); owZone('rain2', p2); } sfx.owRain(); pop('星穹箭雨', 'ten'); }
 function owZonesUpdate(dt) { for (let i = OW.zones.length - 1; i >= 0; i--) { const z = OW.zones[i]; z.t += dt; if (z.f && z.t < 90) z.f.update(dt); const met = z.kind === 'met';
     while (z.t >= z.tick && z.tick <= z.end) { z.tick += z.gap; const n = owRing(z.p, z.R, z.dmg, met ? '流星審判' : '星穹箭雨', met ? 0.25 : 0.12, 0); if (n) { owGain(met ? 0 : 1); sfxAt(z.p, () => sfx.owHit(met)); } if (met) { sfxAt(z.p, () => sfx.owBoom(0.5)); if (z.p.distanceTo(player.pos) < 30) shake = Math.max(shake, 0.25); }
       if (!z.f) for (let k = 0; k < 6; k++) { const a = R() * 6.28, r = R() * z.R; fx(z.p.x + Math.cos(a) * r, z.p.y + 6, z.p.z + Math.sin(a) * r, 0, -30, 0, 0.22, 0.25, 0.05, FC.white, FC.yel, true); } }
@@ -4632,10 +4637,10 @@ function owlE() { const P = player; if (!owlOn() || !OW.ready || P.dead || OW.fl
   const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), f = new V3(cy * mx + sy * mz, 0, -sy * mx + cy * mz).normalize(), o = new V3(); camera.getWorldPosition(o); let dist = 6.5;
   for (const y of [o.y - 0.2, P.pos.y + 0.5]) { mRay.set(new V3(o.x, y, o.z), f); mRay.far = dist + 0.8; const h = mRay.intersectObjects([...coverMeshes], false)[0]; if (h) dist = Math.min(dist, Math.max(0.3, h.distance - 0.9)); }
   const to = new V3(P.pos.x + f.x * dist, 0, P.pos.z + f.z * dist), rr = Math.hypot(to.x, to.z), lim = arenaR - 2; if (rr > lim) { to.x *= lim / rr; to.z *= lim / rr; } pushOut(to, 0.5, 0); to.y = heightAt(to.x, to.z);
-  OW.fo -= OWCOST.e; OW.eCd = OWCD.e; OW.chg = null; OW.s = null; P.ads = false; OW.flip = { t: 0, from: P.pos.clone(), to, dur: 0.22, peak: 0.35, f }; OW.emp = 3; OW.raiseT = 1.5;
+  OW.fo -= OWCOST.e; OW.eCd = OWCD.e; OW.chg = null; OW.s = null; P.ads = false; OW.flip = { t: 0, from: P.pos.clone(), to, dur: 0.22, peak: 0.35, f }; OW.emp = MOD.owEmp || 3; OW.raiseT = 1.5;
   const c = P.pos.clone().setY(P.pos.y + 1.1); owFlash(c, 2.6, 0.3); mFlash(0.12, '#fff3c4'); if (typeof arRing === 'function') arRing(P.pos.clone().setY(P.pos.y + 0.2), new V3(0, 1, 0), 2.4, '#fff3c4');
   for (let k = 0; k < 26; k++) { const a = R() * 6.28, q = 2 + R() * 3; fx(c.x + rs() * 0.4, c.y + rs() * 0.6, c.z + rs() * 0.4, Math.cos(a) * q, 1 + R() * 2, Math.sin(a) * q, 0.7 + R() * 0.4, 0.09, 0.06, FC.white, FC.white, false, 1, -3, 2.5); } /* 白羽毛散開 */
-  if (ac) { const t = ac.currentTime; noise(t, 0.25, 0.3, 600, 3200, 'bandpass'); tone(t, 0.3, 0.1, 1320, 2640, 'sine'); } pop('光翼疾閃・聖光箭 ×3', 'ten'); }
+  if (ac) { const t = ac.currentTime; noise(t, 0.25, 0.3, 600, 3200, 'bandpass'); tone(t, 0.3, 0.1, 1320, 2640, 'sine'); } pop('光翼疾閃・聖光箭 ×' + OW.emp, 'ten'); }
 function owFlipUpdate(dt) { const D = OW.flip, P = player; if (!D) return; D.t += dt; if (P.dead) { OW.flip = null; return; } const u = Math.min(1, D.t / D.dur), e = u * (2 - u); P.pos.x = D.from.x + (D.to.x - D.from.x) * e; P.pos.z = D.from.z + (D.to.z - D.from.z) * e; P.pos.y = D.from.y + (D.to.y - D.from.y) * u + Math.sin(PI * u) * D.peak; P.vel.set(0, 0, 0); P.onGround = false;
   fx(P.pos.x + rs() * 0.4, P.pos.y + 0.4 + R() * 0.8, P.pos.z + rs() * 0.4, 0, 0.5, 0, 0.3, 0.12, 0.02, FC.white, FC.white, true); if (u >= 1) { P.pos.copy(D.to); P.onGround = true; OW.flip = null; } }
 
@@ -4651,11 +4656,11 @@ addEventListener('keydown', e => { if (!playing || !owlOn() || e.repeat || playe
 /* ---------- 每一格 ---------- */
 const OWP = { rest: [-0.03, -0.315, -0.5, -84], aim: [-0.077, -0.215, -0.56, -78] };
 function owlUpdate(dt) { const P = player, on = owlOn(); owZonesUpdate(dt); owFxUpdate(dt); if (OW.ready) owArrowsUpdate(dt); if (!on) { owRoot.visible = false; return; }
-  P.ammo = 1; owRoot.visible = OW.ready && !P.dead && playing && weapon === 9; OW.qCd = Math.max(0, OW.qCd - dt); OW.eCd = Math.max(0, OW.eCd - dt); OW.fCd = Math.max(0, OW.fCd - dt); OW.gainT -= dt; if (!OW.chg) OW.fo = Math.min(OW.max, OW.fo + 6 * dt); owFlipUpdate(dt); if (!OW.ready) return;
+  P.ammo = 1; owRoot.visible = OW.ready && !P.dead && playing && weapon === 9; OW.qCd = Math.max(0, OW.qCd - dt); OW.eCd = Math.max(0, OW.eCd - dt); OW.fCd = Math.max(0, OW.fCd - dt); OW.gainT -= dt; if (!OW.chg) OW.fo = Math.min(OW.max, OW.fo + 6 * (MOD.owFo || 1) * dt); owFlipUpdate(dt); if (!OW.ready) return;
   let dT = 0, kd = 16;
-  if (OW.s) { const S = OW.s; S.t += dt; OW.raiseT = 1.3; if (S.t < 0.15) { dT = 0.72; kd = 30; if (!S.snd) { S.snd = true; sfx.owDraw(); } } else if (!S.shot) { S.shot = true; if (!P.dead) { if (OW.emp > 0) { OW.emp--; owShoot(0.6, true, { emp: true }); } else owShoot(0, false); } } if (S.t > 0.34) OW.s = null; }
+  if (OW.s) { const S = OW.s; S.t += dt; OW.raiseT = 1.3; if (S.t < 0.15) { dT = 0.72; kd = 30; if (!S.snd) { S.snd = true; sfx.owDraw(); } } else if (!S.shot) { S.shot = true; if (!P.dead) { if (OW.emp > 0) { OW.emp--; owShoot(0.6, true, { emp: true }); } else if (MOD.owStar && OW.zones.some(z => z.kind === 'met')) owShoot(0.6, true, { emp: true }); else owShoot(0, false); } } if (S.t > 0.34) OW.s = null; }
   if (P.ads && !OW.chg) { if (OW.flip || P.dead || OW.s) P.ads = OW.s ? P.ads : false; else if (OW.fo < OWCOST.r) { P.ads = false; owNoFo(OWCOST.r); } else { OW.chg = { t: 0, c: 0 }; sfx.owDraw(); } }
-  if (OW.chg) { const C = OW.chg; C.t += dt; C.c = Math.max(0, Math.min(1, (C.t - 0.12) / 0.85, (OW.fo - OWCOST.r) / OWCOST.rc)); dT = 0.4 + 0.6 * C.c; kd = 14; OW.raiseT = 1.3;
+  if (OW.chg) { const C = OW.chg; C.t += dt; C.c = Math.max(0, Math.min(1, (C.t - 0.12) / (0.85 * (MOD.owDraw || 1)), (OW.fo - OWCOST.r) / OWCOST.rc)); dT = 0.4 + 0.6 * C.c; kd = 14; OW.raiseT = 1.3;
     if (C.c >= 1 && !C.full) { C.full = true; if (ac) { const a0 = ac.currentTime; tone(a0, 0.12, 0.14, 990, 1480, 'triangle'); tone(a0 + 0.08, 0.3, 0.12, 1480, 1480, 'triangle'); tone(a0 + 0.1, 0.5, 0.08, 2960, 2960, 'sine'); } shake = Math.max(shake, 0.12); }
     { const h = OW.ar.localToWorld(new V3(0, 0, -0.8)); for (let j = 0; j < 1 + 3 * C.c; j++) { const a = R() * 6.28, e = rs() * 1.2, r = 0.35 + R() * 0.3, ox = Math.cos(a) * Math.cos(e) * r, oy = Math.sin(e) * r, oz = Math.sin(a) * Math.cos(e) * r; fx(h.x + ox, h.y + oy, h.z + oz, -ox * 3.2, -oy * 3.2, -oz * 3.2, 0.3, 0.035, 0.01, FC.yel, FC.white, true); } } /* 光往箭頭聚過來 */
     if (!P.ads || P.dead) { OW.chg = null; if (!P.dead && C.t > 0.1) { OW.fo = Math.max(0, OW.fo - (OWCOST.r + OWCOST.rc * C.c)); owShoot(C.c, true); } } }
@@ -4691,6 +4696,110 @@ const SAY_OW = ['……嗯？輪到我了嗎。', '我在瞄準。不是在發�
   try { if (localStorage.getItem('bf-char') === 'owl') { CHAR = 'owl'; applyChar(); } } catch (e) { } }
 window.__ow = { OW, owRoot, OWP, owlF: () => owlF(), owAim: r => owAim(r) }; /* 測試用 */
 /* ==OWL-END== */
+/* ==XCARD-BEGIN== 裝備鴿、虎虎、梟的三選一強化卡（照學姊、武士的規則：打倒一定數量的怪跳出來，同一張最多 3 層，⭐ 進化卡只拿一次）。
+   卡片效果用 MOD 上的欄位；傷害加成統一在 aoeHit 裡照「招式名稱」算。 */
+const XMOD0 = () => ({ tkDmg: 1, tkSh: 1, tkReflect: false, tkSlow: false, tkChain: 0, tkStun: false, tkArmor: 1, tkEmber: false, tkBoomer: false, tkQuake: false, tkGrit: false,
+  huDmg: 1, huQi: 1, huX: 1, huLeech: false, huBall: 1, huPounce: 1, huBleed: false, huTwin: false, huTornado: false, huAvatar: false,
+  owHead: 1.6, owRate: 1, owDraw: 1, owFo: 1, owRain: 1, owEmp: 3, owMark: false, owTri: false, owRain2: false, owChain: false, owStar: false });
+Object.assign(MOD, XMOD0());
+const XCD0 = { tk: Object.assign({}, TKCD), hu: Object.assign({}, TGCD), ow: Object.assign({}, OWCD) }, XSPIN0 = Object.assign({}, TGSPIN);
+function upgKey() { return tankOn() ? 'tk' : tigerOn() ? 'hu' : owlOn() ? 'ow' : null; }
+const UPGX = { tk: { icon: '🛡️', name: '裝備鴿', sfx: '' }, hu: { icon: '🐯', name: '虎虎', sfx: '' }, ow: { icon: '🦉', name: '梟', sfx: '' } };
+const XT = [], XZ = []; /* XT：延後發生的事；XZ：地上的火、往前走的龍捲 */
+const cdK = (o, k) => { for (const n of ['q', 'e', 'f']) o[n] *= k; };
+CARDS.push(
+  /* ---------- 裝備鴿 ---------- */
+  { id: 'tkDmg', s: 'tk', t: '重鍛槌頭', d: '揮槌（三連擊）傷害 +15%', f: () => MOD.tkDmg *= 1.15 },
+  { id: 'tkSh', s: 'tk', t: '加厚盾牌', d: '盾牌耐久 +30%', f: () => { MOD.tkSh *= 1.3; TK.sh = tankShMax(); } },
+  { id: 'tkReflect', s: 'tk', t: '反震', d: '舉盾擋下攻擊時，把傷害彈回去給打你的怪', once: true, f: () => MOD.tkReflect = true },
+  { id: 'tkSlow', s: 'tk', t: '鐵壁威壓', d: '舉盾時，身邊 4 公尺內的怪移動變慢一半', once: true, f: () => MOD.tkSlow = true },
+  { id: 'tkChain', s: 'tk', t: '迴旋強化', d: '迴旋槌多連鎖 2 個敵人', f: () => MOD.tkChain += 2 },
+  { id: 'tkStun', s: 'tk', t: '衝鋒撞飛', d: 'E 衝鋒路上撞到的怪都會受傷、暈 1 秒', once: true, f: () => MOD.tkStun = true },
+  { id: 'tkArmor', s: 'tk', t: '重裝體魄', d: '受到的傷害 -15%', f: () => MOD.tkArmor *= 0.85 },
+  { id: 'tkCd', s: 'tk', t: '冷卻 -20%', d: '迴旋槌、衝鋒、天降審判都更快能再用', f: () => cdK(TKCD, 0.8) },
+  { id: 'tkEmber', s: 'tk', t: '餘燼', d: '三連擊第三下的砸地，在前方地上留火燒 2 秒', once: true, f: () => MOD.tkEmber = true },
+  { id: 'tkBoomer', s: 'tk', t: '★ 往返迴旋', d: '進化：迴旋槌飛回來的路上，經過的敵人再打一次', once: true, evo: true, req: () => UPG.n >= 3, f: () => MOD.tkBoomer = true },
+  { id: 'tkQuake', s: 'tk', t: '★ 審判餘震', d: '進化：天降審判落地 1 秒後，同一個地方再震一次', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.tkQuake = true },
+  { id: 'tkGrit', s: 'tk', t: '★ 不屈', d: '進化：生命低於 30% 時，受傷再減 30%、揮槌變快', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.tkGrit = true },
+  /* ---------- 虎虎 ---------- */
+  { id: 'huDmg', s: 'hu', t: '利爪', d: '爪擊傷害 +15%', f: () => MOD.huDmg *= 1.15 },
+  { id: 'huQi', s: 'hu', t: '氣脈', d: '氣的自然回復 +50%', f: () => MOD.huQi += 0.5 },
+  { id: 'huX', s: 'hu', t: '連擊專家', d: '第 4 下 X 斬傷害 +30%、暈得更久', f: () => MOD.huX *= 1.3 },
+  { id: 'huLeech', s: 'hu', t: '嗜血', d: '爪擊打中敵人會回一點血', once: true, f: () => MOD.huLeech = true },
+  { id: 'huBall', s: 'hu', t: '大顆氣功', d: '氣功波變大顆、傷害 +20%', f: () => MOD.huBall *= 1.2 },
+  { id: 'huSpin', s: 'hu', t: '旋風加長', d: 'Q 風刃旋風多轉 3 圈', f: () => { TGSPIN.n += 3; TGSPIN.dur += 0.6; } },
+  { id: 'huPounce', s: 'hu', t: '猛虎撲殺', d: 'E 虎撲落地傷害 +40%、冷卻 -2 秒', f: () => { MOD.huPounce *= 1.4; TGCD.e = Math.max(2, TGCD.e - 2); } },
+  { id: 'huCd', s: 'hu', t: '冷卻 -20%', d: '風刃旋風、虎撲、白虎咆哮都更快能再用', f: () => cdK(TGCD, 0.8) },
+  { id: 'huBleed', s: 'hu', t: '撕裂', d: '被爪子抓到的敵人會流血，3 秒內持續掉血', once: true, f: () => MOD.huBleed = true },
+  { id: 'huTwin', s: 'hu', t: '★ 虎嘯雙發', d: '進化：右鍵蓄滿時，一次打出兩顆氣功波', once: true, evo: true, req: () => UPG.n >= 3, f: () => MOD.huTwin = true },
+  { id: 'huTornado', s: 'hu', t: '★ 移動龍捲', d: '進化：Q 轉完留下一個龍捲風，往前推出去一路捲人', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.huTornado = true },
+  { id: 'huAvatar', s: 'hu', t: '★ 白虎附身', d: '進化：放完大招 8 秒內，爪擊帶風刃，打得更遠', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.huAvatar = true },
+  /* ---------- 梟 ---------- */
+  { id: 'owHead', s: 'ow', t: '精準', d: '爆頭傷害從 1.6 倍變 2 倍', once: true, f: () => MOD.owHead = 2 },
+  { id: 'owRate', s: 'ow', t: '快手', d: '速射間隔 -15%', f: () => MOD.owRate *= 0.85 },
+  { id: 'owDraw', s: 'ow', t: '深呼吸', d: '右鍵拉弓更快拉滿（-30% 時間）', f: () => MOD.owDraw *= 0.7 },
+  { id: 'owFo', s: 'ow', t: '靜心', d: '專注回復 +40%', f: () => MOD.owFo += 0.4 },
+  { id: 'owRain', s: 'ow', t: '廣域箭雨', d: 'Q 星穹箭雨範圍 +30%', f: () => MOD.owRain *= 1.3 },
+  { id: 'owEmp', s: 'ow', t: '光翼強化', d: 'E 光翼疾閃給 5 發聖光箭（原本 3 發）', once: true, f: () => MOD.owEmp = 5 },
+  { id: 'owCd', s: 'ow', t: '冷卻 -20%', d: '箭雨、光翼疾閃、流星審判都更快能再用', f: () => cdK(OWCD, 0.8) },
+  { id: 'owMark', s: 'ow', t: '獵鷹之眼', d: '箭打中的敵人被標記 4 秒，打牠多 15% 傷害', once: true, f: () => MOD.owMark = true },
+  { id: 'owTri', s: 'ow', t: '★ 三連矢', d: '進化：左鍵每第 4 發，一次射出 3 支扇形箭', once: true, evo: true, req: () => UPG.n >= 3, f: () => MOD.owTri = true },
+  { id: 'owRain2', s: 'ow', t: '★ 雙陣箭雨', d: '進化：Q 在目標旁邊再下一陣，變成兩陣箭雨', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.owRain2 = true },
+  { id: 'owChain', s: 'ow', t: '★ 聖光連爆', d: '進化：聖光貫矢每穿過一個敵人，就在那裡小爆一次', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.owChain = true },
+  { id: 'owStar', s: 'ow', t: '★ 審判之星', d: '進化：流星審判持續的時候，左鍵全部變成聖光箭', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.owStar = true });
+/* ---------- 傷害加成：照招式名稱 ---------- */
+const XTAG = { 大槌: 'tkDmg', 斧劈: 'tkDmg', 重錘: 'tkDmg', 虎爪: 'huDmg', 'Ｘ斬': 'huX', 虎撲: 'huPounce', 虎嘯氣功: 'huBall' }, XCLAW = { 虎爪: 1, 'Ｘ斬': 1, 風刃: 1 };
+{ const _ah = aoeHit; aoeHit = function (b, pt, d, tag, from, pw) {
+    if (XTAG[tag] && MOD[XTAG[tag]]) d *= MOD[XTAG[tag]]; if (tag === 'Ｘ斬' && MOD.huX > 1 && b && !b.dead) b.stunT = Math.max(b.stunT || 0, 0.3 + (MOD.huX - 1) * 1.2);
+    if (b && b.owMark > time) d *= 1.15;
+    const r = _ah(b, pt, d, tag, from, pw);
+    if (XCLAW[tag] && tigerOn()) { if (MOD.huLeech && !player.dead) player.hp = Math.min(100, player.hp + 1.2); if (MOD.huBleed && b && !b.dead) b.xBleed = { t: 3, k: 0 }; }
+    return r; }; }
+/* ---------- 裝備鴿 ---------- */
+{ const _sm = tankShMax; tankShMax = function () { return _sm() * MOD.tkSh; };
+  const _th = tkThrow; tkThrow = function (c) { const r = _th(c); if (TK.thr) { TK.thr.max += MOD.tkChain; TK.thr.xBack = new Set(); } return r; };
+  const _tu = tkThrowUpdate; tkThrowUpdate = function (dt) { _tu(dt); const T = TK.thr; if (T && MOD.tkBoomer && T.ph === 'back') { const p = T.g.position; for (const b of bots) { if (!b.on || b.dead || b.hide || T.xBack.has(b)) continue; const [c] = samC(b); if (c.distanceTo(p) < 1.8) { T.xBack.add(b); aoeHit(b, c, T.dmg * 0.6, '往返迴旋', null, 0); fxSphere(c, 12, 5, 0.35, 0.25, 0.02, FC.yel, FC.red, true, 0, 2); sfxAt(c, () => sfx.tkHit(false)); } } } };
+  const _hd = tkHitDo; tkHitDo = function (i) { _hd(i); if (i === 2 && MOD.tkEmber) { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), p = P.pos.clone().addScaledVector(f, 3.2); p.y = heightAt(p.x, p.z); XZ.push({ k: 'fire', p, R: 2.8, t: 0, life: 2, tick: 0, gap: 0.4, dmg: 16, tag: '餘燼' }); } };
+  const _jl = tkJudgeLand; tkJudgeLand = function (p) { _jl(p); if (MOD.tkQuake) { const q = p.clone(); XT.push({ t: 1, fn: () => { const U = tkU(), n = xRing(q, U.R * 0.75, U.dmg * 0.45, '審判餘震', 0.9, 4); shake = Math.max(shake, 0.8); sfx.tkSlam(true); fxSphere(q.clone().setY(q.y + 0.4), 40, 10, 0.6, 0.5, 0.05, FC.yel, FC.red, true, 1, 1.5); if (typeof arRing === 'function') arRing(q.clone().setY(q.y + 0.2), new V3(0, 1, 0), U.R * 0.75, '#ff9a3a'); if (n) pop('審判餘震！命中 ' + n, 'ten'); } }); } };
+  const _sw = tankSwing; tankSwing = function () { _sw(); if (MOD.tkGrit && player.hp < 30 && player.cd > 0.1) player.cd *= 0.72; };
+  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (!tankOn()) return _hp(dmg, by, sh); dmg *= MOD.tkArmor; if (MOD.tkGrit && player.hp < 30) dmg *= 0.7; const bt = TK.blockT, r = _hp(dmg, by, sh);
+    if (MOD.tkReflect && TK.blockT === 0.15 && bt !== 0.15 && by && by.K && by.pos && !by.dead) { const [c] = samC(by); aoeHit(by, c, 30 + dmg * 1.5, '反震', null, 0); fxSphere(c, 12, 5, 0.3, 0.25, 0.02, FC.white, FC.yel, true, 0, 2); }
+    return r; }; }
+/* ---------- 虎虎 ---------- */
+{ const _tf = tgFire; tgFire = function (c) { const n0 = TG.shots.length; _tf(c); const S = TG.shots[TG.shots.length - 1]; if (!S || TG.shots.length === n0) return; if (MOD.huBall > 1) { const k = Math.sqrt(MOD.huBall); S.r *= 1 + (k - 1) * 2; S.g.scale.multiplyScalar(k); }
+    if (MOD.huTwin && c >= 1) { const g2 = S.g.clone(); scene.add(g2); const up = new V3(0, 1, 0), S2 = Object.assign({}, S, { g: g2, hd: g2.children[0], d: S.d.clone().applyAxisAngle(up, 0.12), hit: new Set() }); S.d.applyAxisAngle(up, -0.12); TG.shots.push(S2); pop('虎嘯雙發！', 'ten'); } };
+  const _hd = tgHitDo; tgHitDo = function (i) { _hd(i); if (MOD.huAvatar && TG.avT > 0) { const a = i < 3 ? tgSwAng(i) : tgSwAng(0); const n = tgCone(8.5, 0.55, 30, '風刃', 0, 1.5, a); tgTrail(0, -0.02, a, 1.4, 2.4, 0.22); if (n) sfx.tgHit(false); } }; }
+/* ---------- 一圈打擊（給延後的爆炸、地上的火、龍捲用） ---------- */
+function xRing(p, RR, dmg, tag, stun, kbK) { let n = 0; for (const b of bots) { if (!b.on || b.dead || b.rise > 0 || b.hide) continue; const [c] = samC(b), dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz); if (l - (b.lst ? b.lst.r : 0.3) > RR || Math.abs(botAlt(b) - p.y) > 4) continue;
+    aoeHit(b, c, dmg * (0.9 + R() * 0.2), tag, null, 0); n++; const big = b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct); if (!big && !b.dead) { if (kbK) b.kb = new V3(dx / (l || 1) * kbK, 0, dz / (l || 1) * kbK); if (stun) b.stunT = Math.max(b.stunT || 0, stun); } } return n; }
+/* ---------- 每一格 ---------- */
+const XC = { kick: false, ult: false, slowed: new Set() };
+function xcardUpdate(dt) { const P = player, k = upgKey();
+  if (k && LEVEL !== 7 && !UPG.open && UPG.n < UPG.max && stats.kills >= UPG.next && !P.dead && playing) upgOpen();
+  for (const e of document.querySelectorAll('.xupg b')) e.style.width = UPG.n >= UPG.max ? '100%' : Math.min(100, Math.max(0, 1 - (UPG.next - stats.kills) / (UPG.need + UPG.n * 4)) * 100) + '%';
+  for (let i = XT.length - 1; i >= 0; i--) { XT[i].t -= dt; if (XT[i].t <= 0) { const f = XT[i].fn; XT.splice(i, 1); try { f(); } catch (e) { } } }
+  for (let i = XZ.length - 1; i >= 0; i--) { const Z = XZ[i]; Z.t += dt; Z.tick -= dt;
+    if (Z.v) { Z.p.addScaledVector(Z.v, dt); Z.p.y = heightAt(Z.p.x, Z.p.z); for (const b of bots) { if (!b.on || b.dead || b.hide) continue; const dx = Z.p.x - b.pos.x, dz = Z.p.z - b.pos.z, l = Math.hypot(dx, dz); const big = b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct); if (l < Z.R + 1.5 && l > 0.3 && !big) b.kb = new V3(dx / l * 3 + Z.v.x * 0.8, 0, dz / l * 3 + Z.v.z * 0.8); } }
+    if (Z.tick <= 0) { Z.tick = Z.gap; xRing(Z.p, Z.R, Z.dmg, Z.tag, Z.k === 'tor' ? 0.25 : 0, 0); }
+    if (Z.k === 'fire') for (let j = 0; j < 3; j++) { const a = R() * 6.28, r = Math.sqrt(R()) * Z.R; fx(Z.p.x + Math.cos(a) * r, Z.p.y + 0.1, Z.p.z + Math.sin(a) * r, 0, 1.5 + R() * 2, 0, 0.5, 0.3, 0.05, FC.yel, FC.red, true); }
+    else for (let j = 0; j < 7; j++) { const a = R() * 6.28 + Z.t * 9, h = R() * 3.2, r = 0.4 + h * 0.45; fx(Z.p.x + Math.cos(a) * r, Z.p.y + h, Z.p.z + Math.sin(a) * r, -Math.sin(a) * 6, 1.5, Math.cos(a) * 6, 0.35, 0.16, 0.04, FC.white, FC.cyan, true); }
+    if (Z.t >= Z.life) XZ.splice(i, 1); }
+  if (tankOn() && MOD.tkSlow) { const on = tankGuard(); for (const b of bots) { if (!b.on || b.dead) continue; const near = on && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) < 4; if (near) { b.slowK = 0.5; XC.slowed.add(b); } else if (XC.slowed.has(b)) { b.slowK = 1; XC.slowed.delete(b); } } }
+  if (tankOn() && MOD.tkStun && TK.ch) { const C = TK.ch; C.xs = C.xs || new Set(); for (const b of bots) { if (!b.on || b.dead || b.hide || C.xs.has(b)) continue; const [c] = samC(b); if (Math.hypot(c.x - P.pos.x, c.z - P.pos.z) < 2.2 && Math.abs(botAlt(b) - P.pos.y) < 2.5) { C.xs.add(b); aoeHit(b, c, 40, '衝鋒', null, 0); const big = b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct); if (!big && !b.dead) b.stunT = Math.max(b.stunT || 0, 1); } } }
+  if (tigerOn()) { if (MOD.huQi > 1 && !TG.chg) TG.qi = Math.min(TG.max, TG.qi + 3 * (MOD.huQi - 1) * dt); TG.avT = Math.max(0, (TG.avT || 0) - dt);
+    if (XC.kick && !TG.kick && MOD.huTornado) { const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); XZ.push({ k: 'tor', p: P.pos.clone().addScaledVector(f, 1.5), v: f.multiplyScalar(5), R: 2.6, t: 0, life: 1.8, tick: 0, gap: 0.2, dmg: 18, tag: '移動龍捲' }); sfx.tgKick(); }
+    if (XC.ult && !TG.ult && MOD.huAvatar) { TG.avT = 8; pop('白虎附身！', 'ten'); } XC.kick = !!TG.kick; XC.ult = !!TG.ult; }
+  if (MOD.huBleed) for (const b of bots) { const B = b.xBleed; if (!B) continue; if (!b.on || b.dead) { b.xBleed = null; continue; } B.t -= dt; B.k -= dt; if (B.k <= 0) { B.k = 0.5; const [c] = samC(b); aoeHit(b, c, 5, '流血', null, 0); fx(c.x, c.y, c.z, rs(), -1, rs(), 0.4, 0.08, 0.04, FC.red, FC.red, false, 1, -6); } if (B.t <= 0) b.xBleed = null; } }
+/* ---------- 接到遊戲裡 ---------- */
+{ const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); xcardUpdate(dt); };
+  const _ur = upgReset; upgReset = function () { _ur(); Object.assign(MOD, XMOD0()); Object.assign(TKCD, XCD0.tk); Object.assign(TGCD, XCD0.hu); Object.assign(OWCD, XCD0.ow); Object.assign(TGSPIN, XSPIN0); XT.length = 0; XZ.length = 0; for (const b of XC.slowed) b.slowK = 1; XC.slowed.clear(); };
+  const _uo = upgOpen; upgOpen = function () { _uo(); TG.chg = null; OW.chg = null; if (TK.q) TK.q = null; };
+  /* 每個角色的能量條旁邊放一條「下一張卡」的進度 */
+  for (const id of ['#tbar', '#gbar', '#obar']) { const bar = document.querySelector(id); if (bar) { const d = document.createElement('div'); d.className = 'xupg'; d.title = '下一張強化卡'; d.innerHTML = '<b></b>'; bar.appendChild(d); } }
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.xupg{width:60px;height:6px;border-radius:3px;background:#0008;overflow:hidden;align-self:center}.xupg b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd84a,#fff3b0)}body.lvlane .xupg{display:none}' })); }
+window.__xc = { XZ, XT, MOD: () => MOD, ids: k => CARDS.filter(c => c.s === k).map(c => c.id), pick: id => { const c = CARDS.find(c => c.id === id); if (c) { c.f(); UPG.took[id] = (UPG.took[id] || 0) + 1; UPG.n++; } return !!c; } }; /* 測試用 */
+/* ==XCARD-END== */
+
 
 
 
