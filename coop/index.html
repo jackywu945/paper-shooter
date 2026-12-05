@@ -6878,7 +6878,7 @@ function pvpApplyReq(pid, o) { /* 房主：審核換隊、換角色、準備 */
   if (o.n) p.n = String(o.n).slice(0, 8);
   if (o.tm === 0 || o.tm === 1) { if (o.tm !== p.tm && pvpTeam(o.tm).length < PVP_TEAM_MAX) { p.tm = o.tm; p.rdy = pid === 'h'; if (pvpTeam(p.tm).some(id => id !== pid && PVP.pl[id].ch === p.ch)) p.ch = Object.keys(PVP_CH).find(ch => !pvpTeam(p.tm).some(id => id !== pid && PVP.pl[id].ch === ch)) || p.ch; } }
   if (o.ch && PVP_CH[o.ch] && !!PVP_CH[o.ch].coop === (PVP.mode === 'coop') && (PVP.mode === 'coop' || !pvpTeam(p.tm).some(id => id !== pid && PVP.pl[id].ch === o.ch))) { if (p.ch !== o.ch && pid !== 'h') p.rdy = false; p.ch = o.ch; }
-  if (o.rdy !== undefined && pid !== 'h') p.rdy = !!o.rdy; if (o.sch) p.sch = String(o.sch).slice(0, 8);
+  if (o.rdy !== undefined && pid !== 'h') p.rdy = !!o.rdy; if (o.sch) p.sch = String(o.sch).slice(0, 8); if (o.ld !== undefined) p.ld = String(o.ld).slice(0, 8);
   pvpBcastLobby(); pvpRoomDraw();
 }
 function pvpData(d) {
@@ -7545,6 +7545,46 @@ function coopAiUpdate(dt) {
 /* 合作時，房間的流派按鈕、角色預覽要跟著換 */
 window.__coopDbg = COOP;
 COOP.dbg = { get TP() { return TP; }, get stats() { return stats; }, get CHAR() { return CHAR; }, get player() { return player; }, get LEVEL() { return LEVEL; }, hitMob: (i, d) => { const b = TP.mobs[i]; damageBot(b, 5, b.pos.clone().setY(b.pos.y + 1), d || 30); }, setMode: m => coopSetMode(m), addAI: () => pvpAddAI(0), cast: k => coopCast(k) };
+
+/* ---------- 進遊戲之前先把東西讀完：怪物圖、月神殿場景、自己角色的武器模型和音效、特效，
+   再先讓顯示卡「看過」一次，開打時才不會第一次出現就卡一下 ---------- */
+COOP.pre = {}; COOP.pct = 0;
+function coopTexOk(t) { const i = t && t.image; return !!(i && (i.complete === undefined || i.complete) && (i.naturalWidth || i.width)); }
+function coopPreload(ch) {
+  if (COOP.pre[ch] === 'ok' || COOP.pre[ch] === 'go') return; COOP.pre[ch] = 'go'; COOP.pct = 0;
+  const C = PVP_CH[ch] || PVP_CH.mg, t0 = performance.now();
+  try { initAudio(); } catch (e) { }
+  try { if (!TP.built) { tpBuild(); TP.built = true; } } catch (e) { }
+  try { tpMobInit(); } catch (e) { }
+  try { if (C.c === 'sam') { samInit(); kLoad(); } if (C.c === 'tank') { tankInit(); tkLoad(); tkUfxInit(); } } catch (e) { }
+  const texs = () => { const L = []; for (const k of TPKEYS) { const K = KINDS[k]; if (!K) continue; for (const p in K.poses) if (K.poses[p] && K.poses[p].tex) L.push(K.poses[p].tex); } return [...new Set(L)]; };
+  const step = () => {
+    const T = texs(), ok = T.filter(coopTexOk).length, mdl = C.c === 'tank' ? (TK.ready ? 1 : 0) : C.c === 'sam' ? (SAM.K ? 1 : 0) : 1, tot = T.length + 1, done = ok + mdl;
+    COOP.pct = Math.round(done / Math.max(1, tot) * 100); coopLdUI();
+    if ((done < tot && performance.now() - t0 < 30000) || !TP.built) { setTimeout(step, 250); return; }
+    /* 讓顯示卡先把圖、特效都處理一次 */
+    try { for (const t of T) renderer.initTexture(t); } catch (e) { }
+    const hid = []; const show = o => { if (o && !o.visible) { o.visible = true; hid.push(o); } };
+    try { show(W4); for (const k of TPKEYS) { const b = TP.mobs.find(m => !m.on && !m.cWarm); if (!b) break; b.cWarm = 1; coopMobKind(b, k); setPose(b, 'idle'); show(b.g); }
+      if (TK.ufx) for (const k in TK.ufx) show(TK.ufx[k].group);
+      renderer.compile(scene, camera); } catch (e) { }
+    for (const o of hid) o.visible = false; for (const b of TP.mobs) if (!b.on) { b.g.visible = false; b.cWarm = 0; }
+    COOP.pre[ch] = 'ok'; COOP.pct = 100; coopLdUI(); pvpReq({ ld: ch });
+  };
+  setTimeout(step, 50);
+}
+function coopLoaded(id) { const p = PVP.pl[id]; return !!p && (p.ai || p.ld === p.ch); }
+function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').classList.contains('pvon')) pvpRoomDraw(); }
+{ const _cs = pvpCanStart; pvpCanStart = function () { const r = _cs(); if (PVP.mode !== 'coop') return r; return r && Object.keys(PVP.pl).every(coopLoaded); }; }
+{ const _rd = pvpRoomDraw; pvpRoomDraw = function () {
+  _rd(); if (!PVP.on || PVP.mode !== 'coop' || PVP.ph !== 'lobby') return;
+  const me = pvpMe(); if (COOP.pre[me.ch] !== 'ok') coopPreload(me.ch);
+  const mine = COOP.pre[me.ch] === 'ok', go = $('#pvprGo');
+  /* 每個人旁邊顯示有沒有讀完 */
+  $('#pvprTeams').querySelectorAll('.pvslot').forEach((el, i) => { const id = Object.keys(PVP.pl)[i]; if (!id) return; const rd = el.querySelector('.pvrd'); if (!rd || PVP.pl[id].ai) return; if (!coopLoaded(id)) { rd.className = 'pvrd pvno'; rd.textContent = (PVP_CH[PVP.pl[id].ch] || PVP_CH.mg).name + '・⏳ 讀取遊戲資料中' + (id === PVP.id ? ' ' + COOP.pct + '%' : '⋯'); } });
+  if (!PVP.host && !mine) { go.disabled = true; go.textContent = '讀取中 ' + COOP.pct + '%'; }
+  if (PVP.host) { const wait = Object.keys(PVP.pl).filter(id => !coopLoaded(id)).map(pvpName); if (wait.length) { go.disabled = true; $('#pvprHint').textContent = '等資料讀完：' + wait.join('、'); } }
+}; }
 
 /* ==PVP-END== */
 requestAnimationFrame(frame);
