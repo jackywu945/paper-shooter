@@ -113,7 +113,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .mm button:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #1a1d30}
 #go{background:#ffd84a;color:#1a1d30}#go:not(:disabled){animation:pulse 1.8s ease-in-out infinite}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
-.mm .ghost{background:#f7efdc;color:#1a1d30;font-size:18px;padding:14px 26px}
+.mm .ghost{background:#f7efdc;color:#1a1d30;font-size:18px;padding:14px 26px}.mm .mpgo{display:flex;flex-direction:column;justify-content:center;align-items:center;text-decoration:none;font-weight:900;background:#3be07f;color:#06210f;font-size:20px;line-height:1.15;padding:8px 22px;border:3px solid #1a1d30;border-radius:12px;box-shadow:0 6px 0 #1a1d30;transition:transform .12s,box-shadow .12s}.mm .mpgo small{font-size:12px;font-weight:700;opacity:.8}.mm .mpgo:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 9px 0 #1a1d30}
 .lvt{color:#f7efdc;font-weight:900;letter-spacing:.12em;font-size:15px;margin-bottom:10px;opacity:.9}.lvt em{font-style:normal;font-weight:500;letter-spacing:0;color:#ffd84a;margin-left:10px}
 .lv{display:flex;gap:11px;flex-wrap:wrap;margin:0}
 .lv button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:146px;padding:7px 7px 10px;min-height:0;background:#f7efdc;color:#1a1d30;border:3px solid #1a1d30;border-radius:12px;box-shadow:0 5px 0 #1a1d30;text-align:left;transition:transform .15s,box-shadow .15s}
@@ -317,7 +317,7 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
   <div class="tscreen">
     <div class="logo"><h1 id="mt">特殊刑事鴿！</h1><div class="st2" id="mt2">羅東元的逆襲</div></div>
     <p class="sub" id="ms"></p>
-    <div class="mm"><button id="go" disabled>載入中…</button><button type="button" class="ghost" id="bKeys">操作說明</button></div>
+    <div class="mm"><button id="go" disabled>載入中…</button><button type="button" class="ghost" id="bKeys">操作說明</button><a class="mpgo" href="https://jackywu945.github.io/paper-shooter/coop/" target="_blank" rel="noopener">👥 多人連線<small>夜市對戰・月神殿合作</small></a></div>
     <div class="lvt">選擇關卡 <em id="lvn"></em></div>
     <div class="lv">
       <button type="button" data-l="0" class="on"><img src="ui/lv0.jpg" alt=""><b>草原遺跡</b><i>白天・自由對戰</i></button>
@@ -4292,7 +4292,7 @@ function tankHud() { if (!tankOn()) return; { const g = $('#mchg'); if (g) { con
   const _sw = setWeapon; setWeapon = function (n, f) { _sw(n, f); if (weapon === 7) { const w = $('#wlab'); if (w) w.textContent = WEAP[7].name; } };
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); tankUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); tankHud(); };
   { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="tank"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'tank'; b.innerHTML = '<img src="ui/ch_tank.jpg" alt=""><b>裝備鴿</b><i>風暴大槌・防護盾</i>'; row.appendChild(b);
-      b.addEventListener('click', () => { CHAR = 'tank'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 7) pop('裝備鴿目前只能玩草原、夜市和異世界單線戰', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
+      b.addEventListener('click', () => { CHAR = 'tank'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 7 && LEVEL !== 6) pop('裝備鴿目前只能玩草原、夜市、月神殿和異世界單線戰', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
   try { if (localStorage.getItem('bf-char') === 'tank') { CHAR = 'tank'; applyChar(); } } catch (e) { } }
 const SAY_TK = ['盾牌舉好，後面的跟緊。', '這支槌子比我的年資還重。', '破門我專業的，拆塔也一樣。', '別躲在我後面偷懶，我看得到。', '特勤出勤，閒雜人等退後。', '我不是胖，是裝備比較多。'];
 window.__tk = { TK, tkShield, tkRoot, tkHam, tkPiv }; /* 測試用 */
@@ -4508,7 +4508,7 @@ const SAY_HU = ['想被抓花臉的，排隊。', '我脾氣很好，只是爪�
   const _sw = setWeapon; setWeapon = function (n, f) { _sw(n, f); if (weapon === 8) { const w = $('#wlab'); if (w) w.textContent = WEAP[8].name; } };
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); tigerUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); tigerHud(); };
   { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="tiger"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'tiger'; b.innerHTML = '<img src="ui/ch_tiger.jpg" alt=""><b>虎虎</b><i>機械虎爪・氣功</i>'; row.appendChild(b);
-      b.addEventListener('click', () => { CHAR = 'tiger'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1) pop('虎虎目前只能玩草原和夜市（月神殿在多人合作版）', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
+      b.addEventListener('click', () => { CHAR = 'tiger'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 6) pop('虎虎目前只能玩草原、夜市和月神殿', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
   try { if (localStorage.getItem('bf-char') === 'tiger') { CHAR = 'tiger'; applyChar(); } } catch (e) { } }
 window.__tg = { TG, tgRoot, tgHand, TGP }; /* 測試用 */
 /* ==TIGER-END== */
@@ -7835,6 +7835,7 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
 /* 多人版標示：選單大標題下方的綠色貼紙、多人區塊標題 */
 { const st = document.createElement('style'); st.textContent = '.mpbadge{display:block;width:max-content;margin:12px auto 0 0;padding:6px 20px;background:#3be07f;color:#06210f;font-weight:900;font-size:clamp(20px,3vw,34px);border-radius:12px;transform:rotate(-3deg);box-shadow:0 5px 0 #0c6b39,0 0 24px #3be07f88;letter-spacing:.12em}#splash .mpbadge{margin:12px auto 0}';
   document.head.appendChild(st);
+  for (const a of document.querySelectorAll('.mpgo')) a.remove(); /* 已經在多人版：拿掉標題的多人連線入口 */
   for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; lg.appendChild(d); }
   const fix = () => { const h = document.querySelector('#pvpbox h3'); if (h) h.textContent = '多人連線（夜市對戰・月神殿合作）'; else setTimeout(fix, 300); }; fix(); }
 
