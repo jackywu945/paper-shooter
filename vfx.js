@@ -16081,6 +16081,7 @@ const preset={"seed":0};
 
 const defaultOptions = {"size":1,"speed":1};
 F['dark-lightning'] = function (options = {}) { return createDarkLightningEffect(preset,{...defaultOptions,...options}); };
+
 })();
 (function () { var __vfxModule = (function(exports, three) {
 
@@ -17792,6 +17793,7 @@ const normalizeEnergySwordWaveOptions = __vfxModule.normalizeEnergySwordWaveOpti
 
 const defaultOptions = {"quantity":5,"spread":1,"theme":"azure","size":1,"speed":1,"detail":1};
 F['energy-sword-wave'] = function (options = {}) { return createEnergySwordWaveEffect({"id":"energy-sword-wave","lifecycle":{"start":0.078,"end":0.31}},{...defaultOptions,...options}); };
+
 })();
 (function () { var __vfxModule = (function(exports, three) {
 
@@ -20331,6 +20333,7 @@ const normalizeEnergyBladeFlyingSlashOptions = __vfxModule.normalizeEnergyBladeF
 
 const defaultOptions = {"color":"#0095ff","quantity":8,"size":1,"speed":1,"detail":1,"density":1};
 F['energy-blade-flying-slash'] = function (options = {}) { return createEnergyBladeFlyingSlashEffect({"id":"energy-blade-flying-slash","lifecycle":{"start":0.168,"end":0.43}},{...defaultOptions,...options}); };
+F.__impact = bladeImpactTimes;
 })();
 (function () { var __vfxModule = (function(exports, three) {
 
@@ -21808,6 +21811,7 @@ const normalizeThousandSlashesOptions = __vfxModule.normalizeThousandSlashesOpti
 
 const defaultOptions = {"color":"#ff5514","size":1,"speed":1,"detail":2,"density":1,"duration":2.5};
 F['thousand-slashes'] = function (options = {}) { return createThousandSlashesEffect({"id":"thousand-slashes","seed":202611,"lifecycle":{"start":0.05,"end":0.36}},{...defaultOptions,...options}); };
+
 })();
 const P = {
 'arc-ray': [{
@@ -22062,5 +22066,5 @@ const P = {
 }]
 };
 for (const k in P) F[k] = o => createEffect(P[k][0], Object.assign({}, P[k][1], o || {}));
-window.VFX = { make(id, o) { return F[id](o || {}); } };
+window.VFX = { make(id, o) { return F[id](o || {}); }, impactTimes: F.__impact };
 })();
