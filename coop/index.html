@@ -4826,11 +4826,12 @@ function copUlt() { const P = player; if (!copOn() || P.dead || COP.ultT > 0) re
 function copAutoShot(T, k2) { const P = player, w = WEAP[2], mp = new V3(), left = COP.side && COP.mz2 && COP.gun2 && COP.gun2.visible; (left ? COP.mz2 : muzzle).getWorldPosition(mp); if (left) { COP.kick2 = 1; COP.fl2T = 0.05; if (COP.fl2) { COP.fl2.rotation.z = R() * PI; COP.fl2.scale.setScalar(0.95 + R() * 0.6); } } const end = T.aim.clone().add(new V3(rs() * 0.12, rs() * 0.12, rs() * 0.12));
   tracer(mp, end, 0.06); COP.inShot = true; damageBot(T.b, 9, end, w.dmg * (k2 || 1), '鎖定射擊'); COP.inShot = false; burst(end, ['#ffffff', '#ffd27a', '#ff8a3a'], 6, 3); }
 /* 大招時左手多一把突擊步槍，兩把輪流開火（傷害不變，純爽） */
-function copGun2() { if (COP.gun2) return COP.gun2; const g = gun.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); g.visible = false; camera.add(g);
-  let m2 = null, f2 = null; g.traverse(o => { if (o.position && Math.abs(o.position.z + 0.66) < 1e-6 && !o.isMesh && o.children.length) m2 = o; }); if (m2) f2 = m2.children.find(c => c.isGroup) || null; COP.gun2 = g; COP.mz2 = m2; COP.fl2 = f2; return g; }
+function copGun2() { if (COP.gun2) return COP.gun2; const path = dsPath(muzzle, gun), g = gun.clone(true), L = []; g.traverse(o => { if (o.isLight || o.userData.isFlash) L.push(o); }); L.forEach(o => o.parent.remove(o)); g.visible = false; camera.add(g);
+  const m2 = dsAt(g, path); for (const c of [...(m2 ? m2.children : [])]) if (c.isGroup) m2.remove(c); /* 複製時剛好掛在上面的火光拿掉，換成自己的 */ const f2 = flash.clone(true); f2.position.copy(flash.position); f2.visible = false; if (m2) m2.add(f2);
+  COP.gun2 = g; COP.mz2 = m2; COP.fl2 = f2; return g; }
 function copGun2Sync(dt) { const g = COP.gun2; if (!g) return; const on = COP.ultT > 0 && copOn() && !player.dead; g.visible = on && gun.visible; if (!on) return; player.ads = false;
   g.position.set(-gun.position.x - 0.02, gun.position.y, gun.position.z + (COP.kick2 || 0) * 0.05); g.rotation.set(gun.rotation.x + (COP.kick2 || 0) * 0.08, -gun.rotation.y + 0.06, -gun.rotation.z); g.scale.copy(gun.scale); COP.kick2 = Math.max(0, (COP.kick2 || 0) - dt * 9);
-  if (COP.fl2) { COP.fl2T = (COP.fl2T || 0) - dt; COP.fl2.visible = COP.fl2T > 0; } }
+  if (COP.fl2) { COP.fl2.visible = (COP.fl2T || 0) > 0; COP.fl2T = (COP.fl2T || 0) - dt; } /* 先顯示再扣時間，畫面卡的時候也至少亮一格 */ }
 function copUltShot() { const P = player, w = WEAP[weapon]; if (!COP.vis.length) return false; stats.shots++; P.cd = w.cd * 0.7 * (MOD.pgRate || 1); copHelixTick();
   COP.side = !COP.side; copAutoShot(COP.vis[0]); if (MOD.pgVisor && COP.vis[1]) copAutoShot(COP.vis[1], 0.6);
   const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const right = new V3().crossVectors(d, camera.up).normalize(), up = new V3().crossVectors(right, d).normalize();
@@ -4929,6 +4930,7 @@ function copMisUpdate(dt) { for (let i = COP.mis.length - 1; i >= 0; i--) { cons
 /* ---------- 接到遊戲裡 ---------- */
 { const _uk = upgKey; upgKey = function () { return copOn() ? 'pg' : _uk(); };
   const _ps = playerShoot; playerShoot = function () { if (copOn()) { if (weapon !== 2) return; if (COP.ultT > 0 && copUltShot()) return;
+      if (COP.ultT > 0 && COP.gun2 && COP.gun2.visible && (COP.side = !COP.side)) { /* 大招但沒鎖到人：左手那把照樣開火 */ const x = gun.position.x, k = player.kick; gun.position.x = -x; gun.updateMatrixWorld(true); COP.inShot = true; try { _ps(); } finally { COP.inShot = false; gun.position.x = x; gun.updateMatrixWorld(true); player.kick = k; flash.visible = false; COP.kick2 = 1; COP.fl2T = 0.05; if (COP.fl2) { COP.fl2.rotation.z = R() * PI; COP.fl2.scale.setScalar(0.95 + R() * 0.6); } } player.cd *= 0.7 * (MOD.pgRate || 1); return; }
       COP.inShot = true; const r = _ps(); COP.inShot = false; player.cd *= MOD.pgRate || 1; copHelixTick(); return r; } return _ps(); };
   const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (copOn() && b && !b.dead) { if (COP.inShot && player.adsT > 0.7 && tag === undefined) { if (sc >= 8 && sc < 10 && R() < 0.45) { sc = 10; dmg = 100; } dmg *= 1.3 * (MOD.pgAim ? 1.2 : 1); } /* 右鍵瞄準：比較痛、比較容易爆頭 */
       if (COP.inShot && sc === 10) dmg *= MOD.pgHead || 1; const r = _db(b, sc, point, dmg, tag, uv);
@@ -4963,10 +4965,10 @@ function dsAt(root, p) { let o = root; for (const i of p) { o = o && o.children[
 
 /* ---------- 左手那把手槍（右手是遊戲原本的手槍） ---------- */
 function dsGun2() { if (DS.p2) return DS.p2; const path = dsPath(pMuzzle, pistol), g = pistol.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); camera.add(g);
-  DS.p2 = g; DS.m2 = dsAt(g, path); DS.f2 = DS.m2 ? DS.m2.children.find(c => c.isGroup) || null : null; if (DS.f2) DS.f2.visible = false; g.visible = false; return g; }
+  DS.p2 = g; DS.m2 = dsAt(g, path); if (DS.m2) for (const c of [...DS.m2.children]) if (c.isGroup) DS.m2.remove(c); DS.f2 = flash.clone(true); DS.f2.position.copy(flash.position); DS.f2.visible = false; if (DS.m2) DS.m2.add(DS.f2); g.visible = false; return g; }
 function dsGun2Sync(dt) { const g = DS.p2; if (!g) return; const on = dsOn() && pistol.visible && !player.dead && !(DS.roll); g.visible = on; if (!on) return;
   g.position.set(-pistol.position.x, pistol.position.y, pistol.position.z + DS.k2 * 0.04); g.rotation.set(pistol.rotation.x + DS.k2 * 0.25, -pistol.rotation.y, -pistol.rotation.z); g.scale.copy(pistol.scale); DS.k2 = Math.max(0, DS.k2 - dt * 10);
-  if (DS.f2) { DS.f2T -= dt; DS.f2.visible = DS.f2T > 0; } }
+  if (DS.f2) { DS.f2.visible = DS.f2T > 0; DS.f2T -= dt; } }
 /* 左手開槍：把手槍暫時移到左邊借原本的開槍流程，打完再放回去 */
 function dsLeft(fn) { const x = pistol.position.x, ry = pistol.rotation.y, k = player.kick; pistol.position.x = -x; pistol.rotation.y = -ry; pistol.updateMatrixWorld(true); try { return fn(); } finally { pistol.position.x = x; pistol.rotation.y = ry; pistol.updateMatrixWorld(true); player.kick = k; flash.visible = false; DS.k2 = 1; DS.f2T = 0.05; if (DS.f2) { DS.f2.rotation.z = R() * PI; DS.f2.scale.setScalar(0.9 + R() * 0.5); } } }
 
@@ -8411,7 +8413,7 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
 { const st = document.createElement('style'); st.textContent = '.mpbadge{display:block;width:max-content;margin:12px auto 0 0;padding:6px 20px;background:#3be07f;color:#06210f;font-weight:900;font-size:clamp(20px,3vw,34px);border-radius:12px;transform:rotate(-3deg);box-shadow:0 5px 0 #0c6b39,0 0 24px #3be07f88;letter-spacing:.12em}#splash .mpbadge{margin:12px auto 0}';
   document.head.appendChild(st);
   for (const a of document.querySelectorAll('.mpgo')) a.remove(); /* 已經在多人版：拿掉標題的多人連線入口 */
-  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; lg.appendChild(d); }
+  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; d.title = '版本 2026-12-06'; { const v = document.createElement('span'); v.textContent = ' 12/06'; v.style.cssText = 'opacity:.6;font-size:.75em;margin-left:.3em'; d.appendChild(v); } lg.appendChild(d); }
   const fix = () => { const h = document.querySelector('#pvpbox h3'); if (h) h.textContent = '多人連線（夜市對戰・月神殿合作）'; else setTimeout(fix, 300); }; fix(); }
 
 /* ==PVP-END== */
