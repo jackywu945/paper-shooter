@@ -1,0 +1,10 @@
+function hamBuild(j, env) { const g = new THREE.Group(), tex = {}, L = new THREE.TextureLoader(), hot = [], gems = { B: [], R: [] };
+  const T = (n, lin) => tex[n] || (tex[n] = (() => { const t = L.load('nm/' + n + '.jpg'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (!lin) t.colorSpace = THREE.SRGBColorSpace; return t; })());
+  const dec = (s, A) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new A(u.buffer); }, mats = {};
+  for (const p of j.parts) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(dec(p.pos, Float32Array), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(dec(p.nor, Float32Array), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(dec(p.uv, Float32Array), 2)); geo.setIndex(new THREE.BufferAttribute(dec(p.idx, p.i16 ? Uint16Array : Uint32Array), 1));
+    const m = p.mat, key = p.name.startsWith('gem') ? p.name : JSON.stringify(m); let mat = mats[key];
+    if (!mat) { const o = { color: m.color || '#ffffff', metalness: m.metal || 0, roughness: m.rough === undefined ? 0.5 : m.rough, envMap: env, envMapIntensity: 1.3, fog: false }; if (m.map) o.map = T(m.map); if (m.orm) { o.roughnessMap = T(m.orm, true); o.metalnessMap = o.roughnessMap; } if (m.nrm) { o.normalMap = T(m.nrm, true); o.normalScale = new THREE.Vector2(m.ns || 1, m.ns || 1); }
+      if (m.emis) { o.emissive = new THREE.Color(m.emis); o.emissiveIntensity = 1; } if (m.emi) { o.emissiveMap = T(m.emi); o.emissive = new THREE.Color('#ffffff'); o.emissiveIntensity = 1; } mat = mats[key] = new THREE.MeshStandardMaterial(o); if (m.dbl) mat.side = THREE.DoubleSide; if (m.emi) hot.push(mat);
+      if (m.gem) { const c = p.name === 'gemB' ? '#2a6cff' : '#ff2a2a'; mat.color.set(c); mat.emissive = new THREE.Color(c); mat.emissiveIntensity = 1.4; gems[p.name === 'gemB' ? 'B' : 'R'].push(mat); } }
+    if (m.glass) mat.visible = false; /* 玻璃另外做 */ const mesh = new THREE.Mesh(geo, mat); mesh.name = p.name; mesh.frustumCulled = false; g.add(mesh); }
+  return { g, hot, gems, HY: j.HY }; }
