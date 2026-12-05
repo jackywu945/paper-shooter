@@ -7206,7 +7206,7 @@ addEventListener('keydown', e => { if (!PVP.on || PVP.mode === 'coop' || !playin
 setInterval(() => { const sc = $('#snscope'); if (!sc || !PVP.on) return; const so = playing && weapon === 4 && !player.dead ? Math.max(0, Math.min(1, (player.adsT - 0.72) / 0.22)) : 0; sc.style.opacity = so; }, 30); /* 狙擊鏡 */
 
 /* ---- 改原本的函式 ---- */
-{ const _bo = botOn; botOn = function (b, i) { if (!PVP.on) return _bo(b, i); return PVP.host && PVP.ph === 'play' && PVP.st === 'ok' && i < pvpNB(); }; } /* 對戰：房主的電腦放怪；其他人看到的是房主傳來的 */
+{ const _bo = botOn; botOn = function (b, i) { if (!PVP.on) return _bo(b, i); if (PVP.mode === 'coop') return false; /* 月神殿合作：夜市的靶不要出來 */ return PVP.host && PVP.ph === 'play' && PVP.st === 'ok' && i < pvpNB(); }; } /* 對戰：房主的電腦放怪；其他人看到的是房主傳來的 */
 { const _bs = bossSetup; bossSetup = function (on) { _bs(PVP.on ? false : on); }; }
 { const _wu = waveUpdate; waveUpdate = function (dt) { if (!PVP.on) _wu(dt); }; }
 { const _aa = aimAt; aimAt = function () { if (PVP.on && PVP.aim) return PVP.aim; return _aa(); }; }
@@ -7323,7 +7323,7 @@ function coopStart() {
   CHAR = C.c; try { applyChar(); } catch (e) { } try { if (typeof schoolApply === 'function') schoolApply(); } catch (e) { }
   stats.kills = stats.score = stats.hits = stats.shots = 0;
   if (LEVEL !== 6) setLevel(6); else tpSpawn();
-  COOP.n = Object.keys(PVP.pl).length; COOP.hpK = 1 + 0.55 * (COOP.n - 1);
+  COOP.n = Object.keys(PVP.pl).reduce((a, id) => a + (PVP.pl[id].ai ? 0.5 : 1), 0); COOP.hpK = 1 + 0.55 * (COOP.n - 1); /* 電腦隊友只算半個人 */
   coopSpawnMe(); if (typeof upgReset === 'function') try { upgReset(); } catch (e) { }
 }
 function coopSpawnMe() { const P = player, ids = Object.keys(PVP.pl), k = Math.max(0, ids.indexOf(PVP.id)), a = PI + (k - (ids.length - 1) / 2) * 0.5;
@@ -7513,30 +7513,56 @@ function coopBackToRoom() { const el = document.getElementById('coopend'); if (e
 function coopAiSpawn(ai, first) { const ids = Object.keys(PVP.pl), k = Math.max(0, ids.indexOf(ai.id)), a = first ? PI + (k - (ids.length - 1) / 2) * 0.5 : R() * PI * 2;
   ai.pos.set(Math.sin(a) * (first ? 9 : 7.6), 0, Math.cos(a) * (first ? 9 : 7.6)); ai.pos.y = heightAt(ai.pos.x, ai.pos.z); ai.yaw = Math.atan2(ai.pos.x, ai.pos.z) + PI; ai.hp = 100; ai.dead = false; ai.prot = 0; ai.cur = null; ai.atkT = 1; ai.home = a; ai.a = 0;
   if (first) { ai.k = 0; ai.dc = 0; ai.deaths = 0; } }
-function coopAiHurt(ai, d) { if (ai.dead || PVP.ph !== 'play') return; const ch = (PVP.pl[ai.id] || {}).ch; ai.hp -= d * (ch === 'tk' ? 0.62 : 1);
+function coopAiHurt(ai, d) { if (ai.dead || PVP.ph !== 'play') return; if (window.__hlog) console.log('AI hurt', ai.id, d, new Error().stack.split('\n').slice(2, 4).join(' | ').slice(0, 220)); const ch = (PVP.pl[ai.id] || {}).ch; ai.hp -= d * (ch === 'tk' ? (ai.blk > 0 ? 0.3 : 0.55) : 0.8); ai.hurtT = 3;
   if (ai.hp <= 0) { ai.dead = true; ai.dc++; ai.deadT = TP.wv.st === 'lost' ? 1e9 : Math.min(30, 4 + (ai.deaths++ || 0) * 4); feed(PVP.pl[ai.id].n + ' 倒下了', Math.ceil(ai.deadT) + ' 秒後在水晶旁復活'); pvpSend({ t: 'fd', a: PVP.pl[ai.id].n + ' 倒下了', b: '' }); } }
-const COOP_AI = { mg: { rng: 13, cd: 0.6, dmg: 24 }, sam: { rng: 2.6, cd: 0.55, dmg: 30 }, tk: { rng: 2.8, cd: 0.85, dmg: 42 } };
-function coopAiHitMob(ai, b, d) { const killed = coopMobHit(b, d * (1 + 0.1 * TP.wv.n), null, ai.pos); if (killed) ai.k++; }
+/* 電腦隊友：普攻＋技能＋大招。傷害跟著怪的血量一起長，不會越打越刮痧 */
+const COOP_AI = { mg: { rng: 14, cd: 0.42, dmg: 26, sk: 5.5, ult: 24 }, sam: { rng: 3.2, cd: 0.45, dmg: 36, sk: 6, ult: 24 }, tk: { rng: 3.3, cd: 0.75, dmg: 52, sk: 8, ult: 28 } };
+const coopWaveK = () => { const n = TP.wv.n; return 1 + 0.16 * n + 0.012 * n * n; };
+function coopAiHitMob(ai, b, d, kb, stun) { if (!b || !b.on || b.dead) return; const killed = coopMobHit(b, d * coopWaveK() * (COOP.hpK > 1 ? 1 + 0.25 * (COOP.hpK - 1) : 1), null, ai.pos); if (killed) { ai.k++; return; }
+  if (kb && !b.K.mob.heavy) { const ex = b.pos.x - ai.pos.x, ez = b.pos.z - ai.pos.z, ed = Math.hypot(ex, ez) || 1; b.kb = new V3(ex / ed * kb, 0, ez / ed * kb); } if (stun) b.stunT = Math.max(b.stunT || 0, b.K.mob.boss ? 0.3 : stun); }
+function coopAiAoe(ai, c, r, d, kb, stun) { for (const b of TP.mobs) { if (!b.on || b.dead) continue; if (Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < r + (b.K.mob.boss ? 3 : 0)) coopAiHitMob(ai, b, d, kb, stun); } }
+function coopAiFx(ai, k, to, col) { const from = new V3(ai.pos.x, ai.pos.y + 1.3, ai.pos.z), d = { k, b: [pf2(to.x), pf2(to.y), pf2(to.z)], c: col }; coopFx(from, d); pvpAiRaw(Object.assign({ t: 'cx', f: ai.id }, d)); }
+function coopAiPick(ai, p) { /* 先救水晶（貼著水晶敲的），再打飛的（學姊），最後打離自己近的；不追太遠 */
+  let best = null, bs = 1e9;
+  for (const b of TP.mobs) { if (!b.on || b.dead || b.rise > 0 || b.hide) continue; const dc = Math.hypot(b.pos.x, b.pos.z), da = Math.hypot(b.pos.x - ai.pos.x, b.pos.z - ai.pos.z); if (dc > 24 && da > 16) continue;
+    const air = b.pos.y - tpH(b.pos.x, b.pos.z) > 2.6; if (air && p.ch !== 'mg' && !b.K.mob.boss) continue;
+    let sc = da * 0.7 + dc * 0.8; if (dc < 6) sc -= 14; if (b.cTg === ai.id) sc -= 5; if (air && p.ch === 'mg') sc -= 6; if (b.K.mob.boss) sc -= 4; if (sc < bs) { bs = sc; best = b; } }
+  return best; }
 function coopAiUpdate(dt) {
   for (const id in PVP.ais) { const ai = PVP.ais[id], p = PVP.pl[id]; if (!p) continue; const A = COOP_AI[p.ch] || COOP_AI.mg; ai.a = Math.max(0, (ai.a || 0) - dt);
+    if (ai.skT === undefined) { ai.skT = 3 + R() * 2; ai.ulT = 12 + R() * 6; } ai.skT -= dt; ai.ulT -= dt; ai.blk = Math.max(0, (ai.blk || 0) - dt); ai.hurtT = Math.max(0, (ai.hurtT || 0) - dt);
     if (ai.dead) { ai.deadT -= dt; if (ai.deadT <= 0 && TP.wv.st !== 'lost') { coopAiSpawn(ai, false); fxSphere(new V3(ai.pos.x, 1, ai.pos.z), 30, 7, 0.5, 0.4, 0.02, FC.white, FC.cyan, true, 0.4, 2); } }
     else {
-      /* 挑怪：先顧水晶附近的，再打離自己近的 */
-      ai.thinkT = (ai.thinkT || 0) - dt; if (ai.thinkT <= 0 || !ai.cur || !ai.cur.on || ai.cur.dead) { ai.thinkT = 0.4; let best = null, bd = 1e9;
-        for (const b of TP.mobs) { if (!b.on || b.dead || b.rise > 0 || b.hide) continue; const dc = Math.hypot(b.pos.x, b.pos.z), da = Math.hypot(b.pos.x - ai.pos.x, b.pos.z - ai.pos.z); if (da > 32 && dc > 14) continue; const sc = da + dc * 0.6 - (b.K.mob.fly && p.ch !== 'mg' ? -20 : 0); if (sc < bd) { bd = sc; best = b; } }
-        ai.cur = best; }
-      const T = ai.cur; let mx = 0, mz = 0, spd = p.ch === 'tk' ? 4.4 : 5;
+      if (ai.hurtT <= 0) ai.hp = Math.min(100, ai.hp + 6 * dt); /* 沒被打就慢慢回血 */
+      ai.thinkT = (ai.thinkT || 0) - dt; if (ai.thinkT <= 0 || !ai.cur || !ai.cur.on || ai.cur.dead) { ai.thinkT = 0.35; ai.cur = coopAiPick(ai, p); }
+      const T = ai.cur, low = ai.hp < 35 && p.ch !== 'tk'; let mx = 0, mz = 0, spd = p.ch === 'tk' ? 5 : 5.6;
+      if (low) { const dc = Math.hypot(ai.pos.x, ai.pos.z); if (dc > 5) { mx = -ai.pos.x / dc; mz = -ai.pos.z / dc; spd = 6.5; } } /* 快沒血：退回水晶旁邊 */
       if (T) { const dx = T.pos.x - ai.pos.x, dz = T.pos.z - ai.pos.z, dist = Math.hypot(dx, dz) || 1; ai.yaw = Math.atan2(-dx, -dz);
-        if (dist > A.rng) { mx = dx / dist; mz = dz / dist; } else if (p.ch === 'mg' && dist < 7) { mx = -dx / dist; mz = -dz / dist; spd = 3; }
-        ai.atkT -= dt; const tall = T.K.mob.fly && p.ch !== 'mg' ? Math.abs(T.pos.y - ai.pos.y) < 2.6 : true;
-        if (ai.atkT <= 0 && dist < A.rng + 0.8 && tall) { ai.atkT = A.cd * (0.85 + R() * 0.3); ai.a = 0.4; const from = new V3(ai.pos.x, ai.pos.y + 1.3, ai.pos.z), to = new V3(T.pos.x, T.pos.y + 1, T.pos.z);
-          if (p.ch === 'mg') { const sch = p.sch || COOP_SCH[(parseInt(id.slice(1)) || 0) % 4], col = COOP_COL[sch]; const fxd = { k: 'bolt', b: [pf2(to.x), pf2(to.y), pf2(to.z)], c: col }; coopFx(from, fxd); pvpAiRaw(Object.assign({ t: 'cx', f: id }, fxd)); const tb = T; setTimeout(() => coopAiHitMob(ai, tb, A.dmg), Math.min(600, from.distanceTo(to) / 42 * 1000)); }
-          else { const col = p.ch === 'sam' ? '#bfe8ff' : '#ff8a3a', fxd = { k: 'melee', b: [pf2(to.x), pf2(to.y), pf2(to.z)], c: col }; coopFx(from, fxd); pvpAiRaw(Object.assign({ t: 'cx', f: id }, fxd)); sfxAt(ai.pos, () => p.ch === 'sam' ? sfx.slash && sfx.slash() : sfx.thud && sfx.thud());
-            for (const b of TP.mobs) { if (!b.on || b.dead) continue; const ex = b.pos.x - ai.pos.x, ez = b.pos.z - ai.pos.z, ed = Math.hypot(ex, ez); if (ed > A.rng + 0.9 || Math.abs(b.pos.y - ai.pos.y) > 2.6) continue; if (ed > 0.5 && (ex * dx + ez * dz) / (ed * dist) < 0.3) continue; coopAiHitMob(ai, b, A.dmg); if (p.ch === 'tk' && !b.K.mob.heavy) { b.kb = new V3(ex / (ed || 1) * 5, 0, ez / (ed || 1) * 5); b.stunT = Math.max(b.stunT || 0, 0.3); } } } } }
-      else { const r = 6 + (p.ch === 'mg' ? 2 : 0), tx = Math.sin(ai.home || 0) * r, tz = Math.cos(ai.home || 0) * r, dx = tx - ai.pos.x, dz = tz - ai.pos.z, dd = Math.hypot(dx, dz); if (dd > 0.8) { mx = dx / dd; mz = dz / dd; spd = 3.5; ai.yaw = Math.atan2(-mx, -mz); } }
-      const ml = Math.hypot(mx, mz); if (ml > 0.01) { ai.pos.x += mx / ml * spd * dt; ai.pos.z += mz / ml * spd * dt; pushOut(ai.pos, 0.4, ai.pos.y); const rr = Math.hypot(ai.pos.x, ai.pos.z); if (rr > 36) { ai.pos.x *= 36 / rr; ai.pos.z *= 36 / rr; } }
+        if (!low) { if (dist > A.rng) { mx = dx / dist; mz = dz / dist; } else if (p.ch === 'mg' && dist < 8) { mx = -dx / dist; mz = -dz / dist; spd = 3.5; } else { mx = -dz / dist * (ai.side || 1) * 0.35; mz = dx / dist * (ai.side || 1) * 0.35; spd = 2; } }
+        const reach = dist < A.rng + 1, tgt = new V3(T.pos.x, T.pos.y + 1, T.pos.z);
+        /* 大招 */
+        const crowd = TP.mobs.filter(b => b.on && !b.dead && Math.hypot(b.pos.x - T.pos.x, b.pos.z - T.pos.z) < 7).length;
+        if (ai.ulT <= 0 && (crowd >= 5 || T.K.mob.boss || Math.hypot(T.pos.x, T.pos.z) < 6 && crowd >= 3) && dist < 18) { ai.ulT = A.ult * (0.85 + R() * 0.3); ai.a = 0.8;
+          if (p.ch === 'mg') { coopAiFx(ai, 'ult', tgt, COOP_COL[p.sch || 'fire'] || '#ff7a1a'); setTimeout(() => coopAiAoe(ai, tgt, 7, 240, 6, 1.2), 600); }
+          else if (p.ch === 'sam') { coopAiFx(ai, 'ult', tgt, '#bfe8ff'); for (let k = 0; k < 6; k++) setTimeout(() => coopAiAoe(ai, tgt, 6, k < 5 ? 30 : 160, 0, 0.6), 150 * k); }
+          else { ai.pos.set(T.pos.x - dx / dist * 1.5, ai.pos.y, T.pos.z - dz / dist * 1.5); coopAiFx(ai, 'ult', tgt, '#ff8a3a'); coopAiAoe(ai, tgt, 7, 220, 9, 2); shake = Math.max(shake, 0.25); } /* 裝備鴿：天降審判跳過去砸 */
+          pvpSend({ t: 'fd', a: p.n + ' 放大招了！', b: '' }); }
+        /* 技能 */
+        else if (ai.skT <= 0 && reach + (p.ch === 'mg' ? 0 : 0) && dist < (p.ch === 'mg' ? 18 : p.ch === 'sam' ? 11 : 14)) { ai.skT = A.sk * (0.85 + R() * 0.3); ai.a = 0.6;
+          if (p.ch === 'mg') { coopAiFx(ai, 'ball', tgt, COOP_COL[p.sch || 'fire'] || '#ff7a1a'); setTimeout(() => coopAiAoe(ai, tgt, 3.5, 75, 3, 0.4), Math.min(700, dist / 30 * 1000)); }
+          else if (p.ch === 'sam') { coopAiFx(ai, 'melee', tgt, '#bfe8ff'); const ux = dx / dist, uz = dz / dist; for (const b of TP.mobs) { if (!b.on || b.dead) continue; const ex = b.pos.x - ai.pos.x, ez = b.pos.z - ai.pos.z, along = ex * ux + ez * uz, side = Math.abs(-ex * uz + ez * ux); if (along > 0 && along < 11 && side < 1.8) coopAiHitMob(ai, b, 85, 2, 0.3); } } /* 劍氣：一直線 */
+          else { coopAiFx(ai, 'throw', tgt, '#ff8a3a'); let c = T, hit = new Set(); for (let k = 0; k < 4 && c; k++) { hit.add(c); const cc = c; setTimeout(() => coopAiHitMob(ai, cc, 80, 3, 0.4), 200 + 120 * k); let nb = null, nd = 11; for (const b of TP.mobs) { if (!b.on || b.dead || hit.has(b)) continue; const d = Math.hypot(b.pos.x - c.pos.x, b.pos.z - c.pos.z); if (d < nd) { nd = d; nb = b; } } c = nb; } } } /* 迴旋槌：連鎖 4 隻 */
+        /* 普攻 */
+        else { ai.atkT = (ai.atkT || 0) - dt; const air = T.pos.y - tpH(T.pos.x, T.pos.z) > 2.6;
+          if (ai.atkT <= 0 && reach && (p.ch === 'mg' || !air || T.K.mob.boss)) { ai.atkT = A.cd * (0.85 + R() * 0.3); ai.a = 0.35;
+            if (p.ch === 'mg') { const col = COOP_COL[p.sch || 'fire'] || '#ff7a1a'; coopAiFx(ai, 'bolt', tgt, col); const tb = T; setTimeout(() => coopAiHitMob(ai, tb, A.dmg, 0, 0), Math.min(500, dist / 42 * 1000)); }
+            else { coopAiFx(ai, 'melee', tgt, p.ch === 'sam' ? '#bfe8ff' : '#ff8a3a'); sfxAt(ai.pos, () => p.ch === 'sam' ? sfx.slash && sfx.slash() : sfx.thud && sfx.thud());
+              for (const b of TP.mobs) { if (!b.on || b.dead) continue; const ex = b.pos.x - ai.pos.x, ez = b.pos.z - ai.pos.z, ed = Math.hypot(ex, ez); if (ed > A.rng + 1 + (b.K.mob.boss ? 3 : 0) || (Math.abs(b.pos.y - ai.pos.y) > 3 && !b.K.mob.boss)) continue; if (ed > 0.6 && (ex * dx + ez * dz) / (ed * dist) < 0.2) continue; coopAiHitMob(ai, b, A.dmg, p.ch === 'tk' ? 4 : 0, p.ch === 'tk' ? 0.35 : 0); } } } }
+        if (p.ch === 'tk' && ai.hurtT > 2.6 && ai.atkT > 0.2) ai.blk = 0.6; /* 裝備鴿被打就舉一下盾 */
+        ai.sideT = (ai.sideT || 0) - dt; if (ai.sideT <= 0) { ai.sideT = 1 + R() * 2; ai.side = R() < 0.5 ? -1 : 1; } }
+      else if (!low) { const r = p.ch === 'mg' ? 8 : 6, tx = Math.sin(ai.home || 0) * r, tz = Math.cos(ai.home || 0) * r, dx = tx - ai.pos.x, dz = tz - ai.pos.z, dd = Math.hypot(dx, dz); if (dd > 0.8) { mx = dx / dd; mz = dz / dd; spd = 4; ai.yaw = Math.atan2(-mx, -mz); } }
+      const ml = Math.hypot(mx, mz); if (ml > 0.01) { ai.pos.x += mx / ml * spd * dt; ai.pos.z += mz / ml * spd * dt; pushOut(ai.pos, 0.4, ai.pos.y); const rr = Math.hypot(ai.pos.x, ai.pos.z); if (rr > 34) { ai.pos.x *= 34 / rr; ai.pos.z *= 34 / rr; } }
       ai.pos.y = heightAt(ai.pos.x, ai.pos.z);
-      /* 火球砸到電腦隊友：在 tpMobUpdate 裡算（coopShotHit） */
     }
     const s = { t: 's', f: id, x: pf2(ai.pos.x), y: pf2(ai.pos.y), z: pf2(ai.pos.z), yw: +ai.yaw.toFixed(3), dd: ai.dead ? 1 : 0, w: 1, a: ai.a > 0 ? 1 : 0, sc: 0, pr: 0, k: ai.k || 0, m: 0, dc: ai.dc || 0, cv: 0 };
     pvpData(s); ai.sendT = (ai.sendT || 0) - dt; if (ai.sendT <= 0) { ai.sendT = 0.05; pvpAiRaw(s); }
@@ -7544,7 +7570,7 @@ function coopAiUpdate(dt) {
 
 /* 合作時，房間的流派按鈕、角色預覽要跟著換 */
 window.__coopDbg = COOP;
-COOP.dbg = { get TP() { return TP; }, get stats() { return stats; }, get CHAR() { return CHAR; }, get player() { return player; }, get LEVEL() { return LEVEL; }, hitMob: (i, d) => { const b = TP.mobs[i]; damageBot(b, 5, b.pos.clone().setY(b.pos.y + 1), d || 30); }, setMode: m => coopSetMode(m), addAI: () => pvpAddAI(0), cast: k => coopCast(k) };
+COOP.dbg = { get TP() { return TP; }, get stats() { return stats; }, get CHAR() { return CHAR; }, get player() { return player; }, get LEVEL() { return LEVEL; }, hitMob: (i, d) => { const b = TP.mobs[i]; damageBot(b, 5, b.pos.clone().setY(b.pos.y + 1), d || 30); }, setMode: m => coopSetMode(m), addAI: () => pvpAddAI(0), cast: k => coopCast(k) }; window.__hlog = /hlog/.test(location.search);
 
 /* ---------- 進遊戲之前先把東西讀完：怪物圖、月神殿場景、自己角色的武器模型和音效、特效，
    再先讓顯示卡「看過」一次，開打時才不會第一次出現就卡一下 ---------- */
