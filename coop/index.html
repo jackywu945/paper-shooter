@@ -4955,7 +4955,7 @@ var DS = { ult: 0, ultT: 0, qCd: 0, eCd: 0, fanCd: 0, side: false, roll: null, b
 function dsOn() { return CHAR === 'ds' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
 try { DS.style = localStorage.getItem('ds-style') === 'snp' ? 'snp' : 'dual'; } catch (e) { DS.style = 'dual'; }
 function dsSnp() { return dsOn() && DS.style === 'snp'; } /* 狙擊流派 */
-const DS_S0 = { mag: WEAP[4].mag, cd: WEAP[4].cd, reload: WEAP[4].reload, hip: WEAP[4].hip }, DS_S = { mag: 6, cd: 1.1, reload: 2.0, hip: 0.012 };
+const DS_S0 = { mag: WEAP[4].mag, cd: WEAP[4].cd, reload: WEAP[4].reload, hip: WEAP[4].hip }, DS_S = { mag: 12, cd: 1.1, reload: 2.0, hip: 0.012, ammo: 12 };
 function dsWeap() { return DS.style === 'snp' ? 4 : 1; }
 const DS_W0 = { mag: WEAP[1].mag, dmg: WEAP[1].dmg, reload: WEAP[1].reload }, DS_W = { mag: 30, dmg: 36, reload: 1.0 };
 const SAY_DSS = ['一槍一個，不浪費子彈。', '開鏡就安靜，別跟我講話。', '直升機叫好了，等我。', '排好隊，一槍串一串。'];
@@ -5115,7 +5115,7 @@ CARDS.push(
     if (c === 'KeyQ') dsRoll(); else if (c === 'KeyE') dsTape(); else if (c === 'KeyF') dsUlt(); }, true);
   cvs.addEventListener('mousedown', e => { if (!playing || !dsOn() || e.button !== 2 || DS.style === 'snp') return; e.stopImmediatePropagation(); dsFanStart(); }, true);
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); dsUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); dsHud(); };
-  const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^ds[A-Z]/.test(k)) delete MOD[k]; Object.assign(MOD, { dsRate: 1, dsUlt: 1 }); Object.assign(DS_W, { mag: 30, dmg: 36, reload: 1.0 }); if (dsOn()) Object.assign(WEAP[1], DS_W);
+  const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^ds[A-Z]/.test(k)) delete MOD[k]; Object.assign(MOD, { dsRate: 1, dsUlt: 1 }); Object.assign(DS_W, { mag: 30, dmg: 36, reload: 1.0 }); Object.assign(DS_S, { mag: 12, reload: 2.0 }); if (dsOn()) Object.assign(WEAP[1], DS_W);
     DS.ult = 0; DS.ultT = 0; DS.noGain = 0; if (DS.heli) { player.pos.copy(DS.heli.from); DS.heli = null; } if (DS.hm) DS.hm.visible = false; DS.qCd = DS.eCd = DS.fanCd = 0; DS.buffT = 0; DS.roll = null; DS.fan = null; DS.nShot = 0; for (const T of DS.tapes) scene.remove(T.g); DS.tapes.length = 0; document.body.classList.remove('dsbt'); };
   const _die = die; die = function (k) { _die(k); if (dsOn()) { const e = $('#deadov .ko'); if (e) e.src = 'sp/ds_ko.png'; DS.roll = null; DS.fan = null; } };
   { const _r = respawn; respawn = function () { if (DS.heli) { DS.heli = null; if (DS.hm) DS.hm.visible = false; } return _r.apply(this, arguments); }; }
