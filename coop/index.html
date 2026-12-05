@@ -7652,7 +7652,7 @@ function pvpHost(tries = 0) {
   pvpClose(); const code = String(1000 + ((R() * 9000) | 0)); PVP.code = code; PVP.host = true; PVP.id = 'h'; PVP.st = 'wait'; PVP.n = 0;
   pvpMsg('開房中⋯⋯');
   const p = pvpPeer(PVP_PREFIX + code); if (!p) return; PVP.peer = p;
-  p.on('open', () => { PVP.st = 'ok'; PVP.pl = { h: { n: PVP.name, tm: 0, ch: 'pig', rdy: true } }; pvpEnter(); });
+  let opened = false; p.on('open', () => { if (opened) { PVP.st = 'ok'; pvpSys('已經重新接上交換伺服器'); return; } opened = true; PVP.st = 'ok'; PVP.pl = { h: { n: PVP.name, tm: 0, ch: 'pig', rdy: true } }; pvpEnter(); }); /* 跟交換伺服器斷線重連時也會再觸發 open：只有第一次才建房間，不然玩到一半會被丟回房間畫面 */
   p.on('connection', c => pvpGuestConn(c));
   p.on('disconnected', () => { pvpSys('跟交換伺服器斷線了，自動重連中⋯⋯（已經在房間裡的人不受影響）'); setTimeout(() => { try { if (PVP.peer === p && !p.destroyed) p.reconnect(); } catch (e) { } }, 1500); }); /* 房主跟交換伺服器斷掉時，新的人就進不來：自動接回去 */
   p.on('error', e => { if (e.type === 'unavailable-id' && tries < 4) { pvpHost(tries + 1); return; } if (e.type === 'peer-unavailable') return; pvpMsg('開房失敗：' + pvpErr(e)); });
@@ -7674,7 +7674,7 @@ function pvpJoin(code) {
   pvpClose(); PVP.code = code; PVP.host = false; PVP.st = 'join'; pvpMsg('連線中⋯⋯');
   const p = pvpPeer(); if (!p) return; PVP.peer = p;
   const tSig = setTimeout(() => { if (PVP.st === 'join' && !p.open) { pvpMsg('連不到交換伺服器（可能是網路擋住，或伺服器暫時太忙），請再按一次「加入」，或換手機熱點試試'); pvpClose(); } }, 12000);
-  p.on('open', () => { clearTimeout(tSig); const c = p.connect(PVP_PREFIX + code, { reliable: true }); PVP.conn = c;
+  let opened = false; p.on('open', () => { clearTimeout(tSig); if (opened) return; opened = true; const c = p.connect(PVP_PREFIX + code, { reliable: true }); PVP.conn = c;
     c.on('open', () => { PVP.st = 'ok'; PVP.last = performance.now(); c.send({ t: 'hi', n: PVP.name }); });
     c.on('data', d => { if (d && typeof d === 'object') { PVP.last = performance.now(); PVP.lf = 0; pvpData(d); } });
     c.on('close', () => pvpLost('房主離開了')); c.on('error', () => pvpLost('連線中斷'));
