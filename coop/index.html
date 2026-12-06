@@ -4990,10 +4990,14 @@ function dsTargets(maxD, cone) { const o = new V3(), d = new V3(); camera.getWor
   L.sort((a, b) => a.dist - b.dist); return L; }
 function dsFanStart() { const P = player; if (!dsOn() || P.dead || DS.fan || DS.roll) return; if (DS.fanCd > 0) { if (time - DS.said > 0.8) { DS.said = time; pop('亂槍打鳥冷卻中 ' + Math.ceil(DS.fanCd) + ' 秒', 'neg'); } return; }
   DS.fanCd = DSCD.fan * (MOD.dsFan ? 0.7 : 1); DS.fan = { t: 0, n: 10 + (MOD.dsFan ? 6 : 0), done: 0, L: dsTargets(30, 0.75) }; P.reload = 0; pop('亂槍打鳥！', 'ten'); }
-function dsAuto(T, dmg, tag) { const mp = new V3(), left = DS.side = !DS.side; if (left && DS.m2 && DS.p2 && DS.p2.visible) { DS.m2.getWorldPosition(mp); DS.k2 = 1; DS.f2T = 0.05; } else { pMuzzle.getWorldPosition(mp); flash.visible = true; flashT = 0.04; player.kick = 1; }
+/* 亂槍打鳥：每一發左右輪流，槍口要有火光＋火花 */
+function dsMz() { const mp = new V3(), left = DS.side = !DS.side; if (left && DS.m2 && DS.p2 && DS.p2.visible) { DS.m2.getWorldPosition(mp); DS.k2 = 1; DS.f2T = 0.08; } else { pMuzzle.getWorldPosition(mp); flash.visible = true; flashT = 0.07; flash.rotation.z = R() * 6; player.kick = 1; }
+  const d = new V3(); camera.getWorldDirection(d); for (let k = 0; k < 4; k++) fx(mp.x, mp.y, mp.z, d.x * 6 + rs() * 3, d.y * 6 + rs() * 3 + 1, d.z * 6 + rs() * 3, 0.12 + R() * 0.08, 0.035, 0.008, FC.white, FC.yel, true);
+  const g = DS.fl || (DS.fl = (() => { const s = new THREE.Sprite(glowMat('#ffc060')); s.renderOrder = 5; scene.add(s); return s; })()); g.position.copy(mp).addScaledVector(d, 0.05); g.scale.setScalar(0.35 + R() * 0.15); g.visible = true; DS.flT = 0.05; return mp; }
+function dsAuto(T, dmg, tag) { const mp = dsMz();
   const end = T.aim.clone().add(new V3(rs() * 0.2, rs() * 0.25, rs() * 0.2)); tracer(mp, end, 0.05); DS.inShot = true; damageBot(T.b, R() < 0.25 ? 10 : 9, end, dmg, tag); DS.inShot = false; burst(end, ['#ffffff', '#ffd27a'], 4, 2); }
-function dsFanUpdate(dt) { const F = DS.fan; if (!F) return; F.t += dt; const want = Math.min(F.n, Math.floor(F.t / 0.045) + 1);
-  while (F.done < want) { const live = F.L.filter(T => dsNear(T.b)); if (live.length) dsAuto(live[F.done % live.length], 30, '亂槍打鳥'); else { const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const a = (R() - 0.5) * 1.2; d.applyAxisAngle(new V3(0, 1, 0), a); const mp = new V3(); pMuzzle.getWorldPosition(mp); tracer(mp, o.clone().addScaledVector(d, 30), 0.05); }
+function dsFanUpdate(dt) { if (DS.fl) { DS.flT -= dt; if (DS.flT < -0.02) DS.fl.visible = false; } const F = DS.fan; if (!F) return; F.t += dt; const want = Math.min(F.n, Math.floor(F.t / 0.045) + 1);
+  while (F.done < want) { const live = F.L.filter(T => dsNear(T.b)); if (live.length) dsAuto(live[F.done % live.length], 30, '亂槍打鳥'); else { const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const a = (R() - 0.5) * 1.2; d.applyAxisAngle(new V3(0, 1, 0), a); const mp = dsMz(); tracer(mp, o.clone().addScaledVector(d, 30), 0.05); }
     F.done++; sfx.pistol(); player.recoil += 0.006; player.recoilYaw += (R() - 0.5) * 0.01; shake = Math.max(shake, 0.18); }
   if (F.done >= F.n) DS.fan = null; }
 
@@ -5159,7 +5163,8 @@ function bvLoad(n) { return fetch('nm/' + n + '.json').then(r => r.json()).then(
 
 /* ---------- 第一人稱：焊槍 ---------- */
 const bvRoot = new THREE.Group(); bvRoot.visible = false; camera.add(bvRoot);
-function bvInit() { if (BV.init) return; BV.init = true; if (!window.OBJ || !OBJ['twin-cannon-turret']) { const s = document.createElement('script'); s.src = 'objs.js'; document.head.appendChild(s); } /* 砲塔、無人機在 objs.js */
+function bvObjLoad() { if (BV.objReq || (window.OBJ && OBJ['twin-cannon-turret'])) return; BV.objReq = true; const s = document.createElement('script'); s.src = 'objs.js'; document.head.appendChild(s); }
+function bvInit() { if (BV.init) return; BV.init = true; if (!window.OBJ || !OBJ['twin-cannon-turret']) { BV.objReq = true; const s = document.createElement('script'); s.src = 'objs.js'; document.head.appendChild(s); } /* 砲塔、無人機在 objs.js */
   bvLoad('torch').then(K => { const g = K.g; g.rotation.set(4 * PI / 180, 22 * PI / 180, -4 * PI / 180, 'YXZ'); g.traverse(o => { if (o.isMesh) { o.renderOrder = 3; o.frustumCulled = false; } }); bvRoot.add(g); BV.vm = g;
     const tip = new THREE.Object3D(); tip.position.set(0, 0.05, -0.17); g.add(tip); BV.tip = tip; const pilot = new THREE.Sprite(glowMat('#5ab8ff')); pilot.scale.setScalar(0.035); tip.add(pilot); BV.pilot = pilot; });
   bvLoad('wrench').then(K => { BV.wrM = K.g; }); bvLoad('gatling').then(K => { const L = K.g, Rg = L.clone(); BV.gat = new THREE.Group(); for (const [g, s] of [[L, -1], [Rg, 1]]) { g.scale.set(-s, 1, 1); g.position.set(0.3 * s, -0.27, -0.12); g.rotation.set(0.03, -0.07 * s, 0); g.userData.z0 = -0.12; g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.renderOrder = 3; } }); const f = new THREE.Sprite(glowMat('#ffb347')); f.position.set(0, 0, -0.6); f.scale.setScalar(0.0001); g.add(f); g.userData.fl = f; BV.gat.add(g); } BV.gat.visible = false; camera.add(BV.gat); BV.gatL = [L, Rg]; });
@@ -5230,7 +5235,7 @@ function bvTurUpdate(dt) { for (let i = BV.tur.length - 1; i >= 0; i--) { const 
     if (T.cd > 0) continue; /* 找最近、看得到的怪 */ const tp = T.g.position.clone(); tp.y += T.lv === 1 ? 0.9 : 1.1; let best = null, bd = T.lv === 1 ? 20 : 26;
     for (const b of bots) { if (!bvNear(b)) continue; const [c] = samC(b), dd = c.distanceTo(tp); if (dd > bd) continue; mRay.set(tp, c.clone().sub(tp).normalize()); mRay.far = dd; if (mRay.intersectObjects([...coverMeshes], false)[0]) continue; bd = dd; best = b; }
     if (!best) { T.cd = 0.3; continue; } const [c] = samC(best); T.g.rotation.y = Math.atan2(c.x - tp.x, c.z - tp.z);
-    try { T.o.fire({ target: c.clone() }); } catch (e) { }
+    try { T.o.fire({ target: c.clone() }); } catch (e) { } T.fn = (T.fn || 0) + 1; T.ft = c.clone(); /* 多人：給隊友看開火 */
     const hit = (b, dmg, tag) => { if (!bvNear(b)) return; const [cc] = samC(b); damageBot(b, 9, cc, dmg, tag); };
     if (T.lv === 1) { T.cd = 0.16; tracer(tp, c, 0.05); hit(best, 11, '機砲'); }
     else if (T.lv === 2) { T.cd = 1.2; const d = c.clone().sub(tp).normalize(); tracer(tp, tp.clone().addScaledVector(d, 30), 0.12); for (const b of bots) { if (!bvNear(b)) continue; const [cc] = samC(b), v = cc.clone().sub(tp), t = v.dot(d); if (t < 0 || t > 30) continue; if (v.addScaledVector(d, -t).length() < 0.9) hit(b, 120, '磁軌砲'); } sfxAt(tp, () => sfx.shot && sfx.shot()); }
@@ -5389,7 +5394,7 @@ CARDS.push(
   { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="bv"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'bv'; b.innerHTML = '<img src="ui/ch_bv.jpg" alt=""><b>河狸工程師</b><i>扳手・焊槍・砲塔</i>'; row.appendChild(b);
       b.addEventListener('click', () => { CHAR = 'bv'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 6) pop('河狸工程師目前只能玩草原、夜市和月神殿', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
   try { if (localStorage.getItem('bf-char') === 'bv') { CHAR = 'bv'; applyChar(); } } catch (e) { } }
-window.__bv = { BV, root: bvRoot, q: () => bvQ(), e: () => bvE(), f: () => bvF(), aim: () => bvAimTurret() }; /* 測試用 */
+window.__bv = { BV, root: bvRoot, mk: lv => bvTurObj(lv), bar: () => bvHpBar(), barDraw: T => bvBarDraw(T), objLoad: () => bvObjLoad(), q: () => bvQ(), e: () => bvE(), f: () => bvF(), aim: () => bvAimTurret() }; /* 測試用 */
 /* ==BV-END== */
 /* ==MENU-BEGIN== 選單改成三步：點一下進入 → 選關卡 → 選角色（這關不能選角色就直接開始）。
    暫停、考完回到選單時，直接停在「選角色／繼續」那一步，可以按「← 換關卡」回去。 */
@@ -8605,6 +8610,7 @@ bvThrow = coopWrap(bvThrow, 'throw'); bvQ = coopWrap(bvQ, 'throw', 1); bvE = coo
 { const _d2 = pvpData2; pvpData2 = function (d) {
   if (PVP.mode !== 'coop') return _d2(d);
   switch (d.t) {
+    case 'bvs': coopBvIn(d); return;
     case 'tm': if (!PVP.host) coopApplyState(d); return;
     case 'bn': if (!PVP.host) __O.banner(d.a, d.b); return;
     case 'fd': if (!PVP.host) __O.feed(d.a, d.b); return;
@@ -8775,6 +8781,34 @@ window.__coopSite = true; PVP.want = null;
   { const ru = new MutationObserver(() => { if (document.body.classList.contains('ms3') && lvt) lvt.style.setProperty('display', 'none', 'important'); else if (lvt) lvt.style.setProperty('display', 'block', 'important'); }); ru.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   menuStage(2);
   const _pe = pvpEnter; pvpEnter = function () { _pe(); if (PVP.host && PVP.want && PVP.want !== PVP.mode) coopSetMode(PVP.want); }; }
+
+/* ---------- 河狸工程師：砲塔、無人機同步給隊友看（擁有者每 0.15 秒送一次；別人照樣擺出模型、播開火）---------- */
+const BVR = window.__bvr = {}; const r2 = v => Math.round(v * 100) / 100;
+setInterval(() => { if (!PVP.on || PVP.mode !== 'coop' || PVP.ph !== 'play' || !window.__bv) return; const B = __bv.BV, D = B.drone, dOn = !!(D && D.t > 0 && D.o.group.visible);
+  if (!B.tur.length && !dOn && !B.sentAny) return; B.sentAny = B.tur.length > 0 || dOn;
+  const a = B.tur.filter(T => !T.dep && T.g).map(T => { const p = T.g.position; return [r2(p.x), r2(p.y), r2(p.z), r2(T.g.rotation.y), T.lv, r2(Math.max(0, T.hp / T.max)), T.fn || 0, T.ft ? [r2(T.ft.x), r2(T.ft.y), r2(T.ft.z)] : 0]; });
+  let d = 0; if (dOn) { const q = D.p; d = [r2(q.x), r2(q.y), r2(q.z)]; if (D.beam.visible) { const b = D.beam.position.clone().multiplyScalar(2).sub(q); d.push(r2(b.x), r2(b.y), r2(b.z)); } }
+  pvpSend({ t: 'bvs', a, d }); }, 150);
+function coopBvKill(R) { for (const E of R.tur) { scene.remove(E.o.group); try { E.o.dispose(); } catch (e) { } } R.tur.length = 0; if (R.dr) { scene.remove(R.dr.o.group); scene.remove(R.dr.beam); R.dr = null; } }
+function coopBvIn(d) { if (!d.f || d.f === PVP.id || !window.__bv) return; if (!window.OBJ || !OBJ['twin-cannon-turret']) { __bv.objLoad(); return; }
+  const R = BVR[d.f] || (BVR[d.f] = { tur: [], dr: null }); R.last = performance.now(); const A = Array.isArray(d.a) ? d.a.slice(0, 4) : [];
+  A.forEach((v, i) => { let E = R.tur[i]; const lv = Math.max(1, Math.min(3, v[4] | 0));
+    if (!E || E.lv !== lv) { if (E) { scene.remove(E.o.group); try { E.o.dispose(); } catch (e) { } } const o = __bv.mk(lv); o.group.position.set(+v[0] || 0, +v[1] || 0, +v[2] || 0); const bar = __bv.bar(); o.group.add(bar); bar.position.set(0, lv === 3 ? 2.4 : 2, 0); scene.add(o.group);
+      if (E && E.lv < lv) fxSphere(o.group.position.clone().setY(o.group.position.y + 1), 20, 5, 0.6, 0.4, 0.05, FC.yel, FC.white, true, 0, 1); else if (!E) fxSphere(o.group.position.clone().setY(o.group.position.y + 0.3), 14, 3, 0.6, 0.5, 0.2, FC.dust, FC.dust, false, 0.3, 1);
+      E = R.tur[i] = { o, lv, bar, fn: v[6] | 0, tgt: new V3(), ry: 0, hp: 100, max: 100, up: 0 }; }
+    E.tgt.set(+v[0] || 0, +v[1] || 0, +v[2] || 0); E.ry = +v[3] || 0; const hp = Math.round((+v[5] || 0) * 100); if (hp !== E.hp) { E.hp = hp; __bv.barDraw(E); }
+    if ((v[6] | 0) !== E.fn) { E.fn = v[6] | 0; if (Array.isArray(v[7])) { const tg = new V3(+v[7][0], +v[7][1], +v[7][2]); try { E.o.fire({ target: tg }); } catch (e) { } const tp = E.o.group.position.clone(); tp.y += lv === 1 ? 0.9 : 1.1;
+      if (lv === 1) tracer(tp, tg, 0.05); else if (lv === 2) tracer(tp, tp.clone().addScaledVector(tg.clone().sub(tp).normalize(), 30), 0.12); else fxSphere(tp.clone().setY(tp.y + 0.4), 10, 3, 0.4, 0.3, 0.05, FC.yel, FC.smoke, true, 0, 1); } } });
+  for (let i = A.length; i < R.tur.length; i++) { const E = R.tur[i]; const p = E.o.group.position.clone(); scene.remove(E.o.group); try { E.o.dispose(); } catch (e) { } fxSphere(p.setY(p.y + 0.6), 16, 4, 0.5, 0.4, 0.05, FC.dust, FC.dust, false, 0.2, 1); } R.tur.length = A.length;
+  if (Array.isArray(d.d)) { if (!R.dr) { const o = OBJ['scout-drone']({ accent: '#7dff5a' }); o.group.scale.setScalar(0.8); o.group.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); scene.add(o.group); o.group.position.set(+d.d[0], +d.d[1], +d.d[2]);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: '#6dff8a', transparent: true, opacity: 0.7, depthWrite: false })); beam.visible = false; scene.add(beam); R.dr = { o, beam, tgt: new V3(), bt: null }; }
+    R.dr.tgt.set(+d.d[0], +d.d[1], +d.d[2]); R.dr.bt = d.d.length >= 6 ? new V3(+d.d[3], +d.d[4], +d.d[5]) : null; }
+  else if (R.dr) { scene.remove(R.dr.o.group); scene.remove(R.dr.beam); R.dr = null; } }
+{ const _mwC = mageWorld; mageWorld = function (dt) { _mwC(dt); const now = performance.now();
+  for (const f in BVR) { const R = BVR[f]; if (!PVP.on || PVP.ph !== 'play' || now - R.last > 2500 || !PVP.pl[f]) { coopBvKill(R); delete BVR[f]; continue; }
+    for (const E of R.tur) { const g = E.o.group; g.position.lerp(E.tgt, Math.min(1, dt * 10)); let dr = E.ry - g.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); g.rotation.y += dr * Math.min(1, dt * 12); if (E.o.update) E.o.update(dt); }
+    const D = R.dr; if (D) { const g = D.o.group; g.position.lerp(D.tgt, Math.min(1, dt * 8)); g.rotation.y += dt * 0.8; if (D.o.update) D.o.update(dt);
+      D.beam.visible = !!D.bt; if (D.bt) { const a = g.position, b = D.bt; D.beam.position.copy(a).add(b).multiplyScalar(0.5); D.beam.scale.set(1, a.distanceTo(b), 1); D.beam.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize()); D.beam.material.opacity = 0.5 + Math.sin(now / 50) * 0.2; } } } }; }
 
 /* ==PVP-END== */
 requestAnimationFrame(frame);
