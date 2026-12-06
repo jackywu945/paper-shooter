@@ -5852,6 +5852,67 @@ function pvUpdate(dt) {
 window.__pv = { PV, PV_TXT };
 /* ==PV-END== */
 
+/* ==KICK-BEGIN== 1) 每個角色的招式都能把場景道具（夜市的椅子、紙箱、三角錐、鐵桶…）打飛；原本只有學姊和武士會。
+   2) 刀、爪、斧砍死的紙片怪都會被一刀兩斷（原本只有武士砍持刀靶、持槍靶）。
+   3) 爆炸類的招式（火球、隕石、熔岩、飛彈、天降審判…）炸死的紙片怪會碎成一片一片飛出去；冰系碎冰是冰藍色碎片。魔王、3D 魔像不碎不切。 */
+const KK2 = { t: 0 };
+function kFront(d) { const P = player; return new V3(P.pos.x - Math.sin(P.yaw) * d, P.pos.y, P.pos.z - Math.cos(P.yaw) * d); }
+function kKick(p, r) { if (!p || typeof mKickProps !== 'function') return; KK2.n = (KK2.n || 0) + 1; try { mKickProps(p, r); } catch (e) { } }
+{ const wrap = (name, fn) => { let f0; try { f0 = eval(name); } catch (e) { return; } if (typeof f0 !== 'function') return; const w = function (...a) { const r = f0.apply(this, a); try { fn(a, r); } catch (e) { } return r; }; eval(name + ' = w'); };
+  /* 近戰揮擊：前方一片 */
+  wrap('tkHitDo', a => kKick(kFront(2), a[0] === 2 ? 4 : 2.6));
+  wrap('tgHitDo', a => kKick(kFront(1.8), a[0] === 3 ? 3 : 2.2));
+  wrap('wrHitDo', a => kKick(kFront(1.8), a[0] === 2 ? 3.4 : 2.4));
+  /* 範圍招式：落點附近 */
+  wrap('tgRing', a => kKick(a[0], a[1]));
+  wrap('owRing', a => kKick(a[0], a[1]));
+  wrap('owNova', a => kKick(a[0], 4));
+  wrap('owMini', a => kKick(a[0], 2.2));
+  wrap('tkJudgeLand', a => kKick(a[0], 7));
+  wrap('tkThrowHit', a => a[1] && kKick(a[1].pos, 2));
+  wrap('copBangBoom', a => kKick(a[0], 5));
+  wrap('copMisBoom', a => kKick(a[0], 3.2));
+  wrap('shMiniVolc', a => kKick(a[0], (a[2] || 2) + 0.8));
+  wrap('shLavaRelease', () => { const L = SH.lava[SH.lava.length - 1]; if (L && !L.kk) { L.kk = 1; kKick(L.p, L.r + 1); } });
+  wrap('wrE', () => kKick(player.pos, 8.5));
+  wrap('wrLand', a => kKick(a[1], 1.6));
+  wrap('tgLine', a => { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); for (let d = 2; d < a[0]; d += 3) kKick(P.pos.clone().addScaledVector(f, d), a[1] + 0.8); }); }
+
+/* 衝刺、旋風、浪：邊走邊撞飛 */
+function kickUpdate(dt) { KK2.t -= dt; if (KK2.t > 0 || !playing) return; KK2.t = 0.08; const P = player;
+  const dash = (typeof TK !== 'undefined' && TK.ch && tankOn()) || (typeof SH !== 'undefined' && SH.dash) || (typeof WR !== 'undefined' && WR.dash) || (typeof TG !== 'undefined' && TG.dash && tigerOn());
+  if (dash) kKick(P.pos, 2); if (typeof TG !== 'undefined' && TG.kick && tigerOn()) kKick(P.pos, 4.6);
+  if (typeof SH !== 'undefined' && SH.waves) for (const W of SH.waves) { const half = 3 + W.d * 0.45; for (let s = -half; s <= half; s += 3) kKick(new V3(W.o.x + W.f.x * W.d - W.f.z * s, W.o.y, W.o.z + W.f.z * W.d + W.f.x * s), 2.2); } }
+{ const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); kickUpdate(dt); }; }
+
+/* ---- 一刀兩斷 ---- */
+const K_BLADE = { '虎爪': 'd', 'Ｘ斬': 'd', '斧劈': 'v', '雙斧重劈': 'v', '飛斧': 'h', '冰原衝撞': null };
+function kSliceable(b) { if (!b || !b.K || !b.K.poses || b.cutHide || b.g3 || !b.mesh || !b.mesh.material) return false; if (b.mesh.material.colorWrite === false) return false; /* 3D 魔像 */
+  if (b.K.mob && (b.K.mob.boss || b.K.mob.struct)) return false; const p = b.K.poses.hit || b.K.poses.idle; return !!(p && p.tex); }
+const K_BOOM = /爆|炸|隕石|流星|審判|火山|飛彈|火球|落雷|天空之怒|碎冰|boom/, K_NOBOOM = /爆頭|爆擊|蒼刃連爆/;
+const KSHARD = [];
+function kShatter(b, from, ice) { const p = b.K.poses.hit || b.K.poses.idle; if (!p || !p.tex) return; b.mesh.updateWorldMatrix(true, false); const P0 = new V3(), Q0 = new THREE.Quaternion(), S0 = new V3(); b.mesh.matrixWorld.decompose(P0, Q0, S0);
+  const fl = Math.sign(S0.x) || 1, NX = 4, NY = 5, xA = new V3(1, 0, 0).applyQuaternion(Q0), yA = new V3(0, 1, 0).applyQuaternion(Q0), o = from ? from.clone() : P0.clone().addScaledVector(yA, p.h * 0.4);
+  const mat = new THREE.MeshBasicMaterial({ map: p.tex, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false, transparent: true, color: ice ? '#bfe8ff' : '#ffffff' });
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const g = new THREE.PlaneGeometry(1, 1), uv = g.attributes.uv, u0 = i / NX, v0 = j / NY;
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / NX, v0 + uv.getY(k) / NY);
+      const m = new THREE.Mesh(g, mat); const cx = ((i + 0.5) / NX - 0.5) * p.w * fl + (p.ox || 0), cy = (j + 0.5) / NY * p.h; m.position.copy(P0).addScaledVector(xA, cx).addScaledVector(yA, cy); m.quaternion.copy(Q0); m.scale.set(p.w / NX * fl * (0.9 + R() * 0.2), p.h / NY * (0.9 + R() * 0.2), 1); scene.add(m);
+      const v = m.position.clone().sub(o); v.y = Math.max(v.y, 0.2); v.normalize().multiplyScalar(5 + R() * 6); v.y += 4 + R() * 4;
+      KSHARD.push({ m, v, w: new V3(rs() * 12, rs() * 12, rs() * 12), t: 0, gy: heightAt(m.position.x, m.position.z) }); }
+  burst(o, ice ? ['#ffffff', '#bfe8ff', '#7fd0ff'] : ['#ffffff', '#ffe0a8', '#ff8a3a', '#3a2a1a'], 18, 7); b.cutHide = true; b.g.visible = false; }
+function kShardUpdate(dt) { for (let i = KSHARD.length - 1; i >= 0; i--) { const o = KSHARD[i], m = o.m; o.t += dt; o.v.y -= 16 * dt; m.position.addScaledVector(o.v, dt); m.rotation.x += o.w.x * dt; m.rotation.y += o.w.y * dt; m.rotation.z += o.w.z * dt;
+    if (m.position.y < o.gy + 0.04) { m.position.y = o.gy + 0.04; o.v.multiplyScalar(0.35); o.v.y = Math.abs(o.v.y) * 0.3; o.w.multiplyScalar(0.4); }
+    if (o.t > 2.2) { m.scale.multiplyScalar(Math.max(0, 1 - dt * 3)); } if (o.t > 2.8) { scene.remove(m); m.geometry.dispose(); KSHARD.splice(i, 1); } }
+  for (const b of bots) if (b.cutHide && !b.dead) { b.cutHide = false; b.g.visible = true; } }
+{ const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); kShardUpdate(dt); }; }
+{ const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { const was = !b || b.dead; const r = _db(b, sc, point, dmg, tag, uv);
+    if (!was && b.dead && kSliceable(b) && KSHARD.length < 300 && ((tag && K_BOOM.test(tag) && !K_NOBOOM.test(tag)) || (!tag && sc === 5 && dmg >= 60))) { try { kShatter(b, point && point.clone ? point.clone().setY(Math.max(point.y - 0.6, b.pos.y)) : null, tag === '碎冰' || (typeof SCHOOL !== 'undefined' && SCHOOL === 'ice' && heroOn())); } catch (e) { } return r; }
+    if (!was && b.dead && typeof samCut === 'function') { let kind = K_BLADE[tag]; if (kind === undefined && samOn()) kind = (b.K === KINDS.gun || b.K === KINDS.knife) && !b.mob ? null : 'r'; /* 持刀、持槍靶原本武士就會切 */ if (tag === '斧劈' && typeof tankOn === 'function' && tankOn()) kind = 'd';
+      if (kind && kSliceable(b)) { const roll = kind === 'v' ? PI / 2 + rs() * 0.3 : kind === 'd' ? (R() < 0.5 ? 1 : -1) * (0.55 + R() * 0.3) : kind === 'h' ? rs() * 0.2 : (typeof SAM !== 'undefined' && SAM.cutRoll !== undefined ? SAM.cutRoll : rs()); try { samCut(b, roll); } catch (e) { } } }
+    return r; }; }
+window.__kk = KK2;
+/* ==KICK-END== */
+
 /* ==WR-BEGIN== 海象狂戰士（維京人）：草原、夜市、月神殿可以玩。第一人稱雙手各拿一把戰斧（先用 00GameDevs 的 battle-axe 物件頂著，MIT）。
    左鍵 雙斧連砍（右、左、第 3 下雙斧一起往下劈；手上只剩一把就只用那把砍，傷害不變，少了第 3 下）；
    右鍵 丟斧頭（冷卻 5 秒。斧頭插在地上發光；冷卻結束新斧頭回到手上、地上那把消失。跑去撿＝冷卻馬上好，而且下一斧更痛，連續撿可以疊到 5 層）；
