@@ -5992,8 +5992,6 @@ function knBehind(b) { const P = player, l = Math.hypot(b.pos.x, b.pos.z) || 1, 
 { const _ti = tpMobInit; tpMobInit = function () { const first = !TP.mobs.length; _ti.apply(this, arguments); if (!first) return; try { Object.assign(SP, { tp_kn_bidle: { pw: 298, ph: 330, ax: 0.5 }, tp_kn_bthrow: { pw: 274, ph: 334, ax: 0.5 } }); const K = KINDS.m_knight, ppm = SP.tp_kn_idle.ph / 2.75; K.poses.bidle = mkPose('tp_kn_bidle', 'tp/kn_bidle', ppm); K.poses.bthrow = mkPose('tp_kn_bthrow', 'tp/kn_bthrow', ppm); } catch (e) { } }; }
 { const _sp = setPose; setPose = function (b, name) { if (b && b.K && b.K.id === 'm_knight' && b.K.poses.bidle && TP.on && !b.dead && (name === 'idle' || name === 'throw' || name === 'hit') && knBehind(b)) { _sp(b, name === 'throw' ? 'bthrow' : 'bidle'); b.pose = name; return; } return _sp(b, name); }; }
 { const _tu = tpMobUpdate; tpMobUpdate = function (dt) { _tu(dt); try { for (const b of TP.mobs) if (b.on && !b.dead && b.K && b.K.id === 'm_knight') setPose(b, b.pose || 'idle'); } catch (e) { } }; }
-{ const _td = tpMobDmg; tpMobDmg = function (b, dmg, tag) { try { const S = b.K && b.K.mob; if (S && S.shield && !(b.frozenT > 0) && !b.dead) { const P = player, l = Math.hypot(b.pos.x, b.pos.z) || 1, px = P.pos.x - b.pos.x, pz = P.pos.z - b.pos.z, pl = Math.hypot(px, pz) || 1;
-    if (knBehind(b) && TP.t - (TP.bkSaid || -9) > 2.5) { TP.bkSaid = TP.t; pop('繞到背後了！傷害全中', 'ten'); } } } catch (e) { } return _td.apply(this, arguments); }; }
 
 /* ==KICK-BEGIN== 1) 每個角色的招式都能把場景道具（夜市的椅子、紙箱、三角錐、鐵桶…）打飛；原本只有學姊和武士會。
    2) 刀、爪、斧砍死的紙片怪都會被一刀兩斷（原本只有武士砍持刀靶、持槍靶）。
