@@ -5779,6 +5779,78 @@ function menuPick(n) { if (playing || window.__coopSite) return; const direct = 
   new MutationObserver(() => { if (!$('#menu').hidden && !window.__coopSite && (stats.shots || stats.kills || stats.deaths || go.textContent !== '開始遊戲')) menuStage(3); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
   const _sl = setLevel; setLevel = function (n) { const r = _sl.apply(this, arguments); if (document.body.classList.contains('ms3')) menuS3(); return r; }; }
 /* ==MENU-END== */
+/* ==PV-BEGIN== 天生技能（被動）：每個角色一個，選角畫面下面有說明，觸發時跳小字。
+   學姊 魔力湧動／武士 居合／裝備鴿 重裝（原本就有）／虎虎 獸性／梟 鷹眼／刑事鴿 老刑警直覺＋防彈背心（原本就有）／
+   女刑警學姊 第六發／河狸 工地安全／水牛薩滿 大地之子 */
+const PV_TXT = {
+  mage: ['魔力湧動', '每施放第 5 發耗魔法術，魔力全退回'],
+  sam: ['居合', '收刀 2 秒沒出手，下一刀必定爆擊 ×2'],
+  tank: ['重裝', '受到的傷害 ×0.62，跑速 −8%'],
+  tiger: ['獸性', '連續打中越打越快：每下攻速 +3%，最多 +30%，停手就歸零'],
+  owl: ['鷹眼', '打 20 公尺外的敵人，傷害 +25%'],
+  pig: ['老刑警直覺', '快死的怪身上出現紅框；防彈背心受傷 ×0.85（月神殿）'],
+  ds: ['第六發', '每開 6 槍，第 6 發是金色爆擊彈 ×2（亂槍打鳥也算）'],
+  bv: ['工地安全', '站在自己砲塔 5 公尺內，受到的傷害 −25%'],
+  sh: ['大地之子', '站在自己圖騰範圍內，回魔速度加倍'] };
+const PV = { mana: null, mn: 0, samT: -9, samCrit: 0, tg: 0, tgT: -9, tgLast: null, tgBase: null, dsN: 0, dsCrit: false, marks: [], said: {} };
+const pvOn = c => { switch (c) { case 'mage': return CHAR === 'mage' && mageOn(); case 'sam': return samOn(); case 'tiger': return typeof tigerOn === 'function' && tigerOn(); case 'owl': return typeof owlOn === 'function' && owlOn();
+  case 'pig': return CHAR === 'pig' && LEVEL === 6; case 'ds': return typeof dsOn === 'function' && dsOn(); case 'bv': return typeof bvOn === 'function' && bvOn(); case 'sh': return typeof shOn === 'function' && shOn(); } return false; };
+function pvSay(k, txt, cls, gap) { if (time - (PV.said[k] || -99) < (gap || 0)) return; PV.said[k] = time; pop(txt, cls || 'ten'); }
+
+/* ---- 選角畫面：選到誰就顯示誰的天生技能 ---- */
+{ const st = document.createElement('style'); st.textContent = '#mpv{margin:8px auto 2px;max-width:560px;padding:7px 14px;border-radius:12px;background:#1a1d30cc;color:#f7efdc;font-size:14px;line-height:1.45;border:2px solid #ffd84a66}#mpv b{color:#ffd84a;margin-right:6px}#mpv i{font-style:normal;color:#9fe7ff;font-size:12px;margin-right:6px}body.ms2 #mpv,body.ms3nochr #mpv{display:none}' +
+    '#pvds{position:fixed;left:50%;top:calc(50% + 34px);transform:translateX(-50%);display:none;gap:4px;pointer-events:none;z-index:6}#pvds.on{display:flex}#pvds s{width:7px;height:7px;border-radius:50%;background:#ffffff55;border:1px solid #0006}#pvds s.u{background:#ffffffdd}#pvds s.g{background:#ffcf3a;box-shadow:0 0 8px #ffcf3a}' +
+    '#pvtg{position:fixed;left:50%;top:calc(50% + 34px);transform:translateX(-50%);display:none;pointer-events:none;z-index:6;font:900 13px "Noto Sans TC",sans-serif;color:#9ff4ff;text-shadow:0 1px 2px #000}#pvtg.on{display:block}';
+  document.head.appendChild(st);
+  const d = document.createElement('div'); d.id = 'mpv'; const row = document.querySelector('#menu .chr'); if (row) row.after(d);
+  const ds = document.createElement('div'); ds.id = 'pvds'; ds.innerHTML = '<s></s>'.repeat(6); document.body.appendChild(ds);
+  const tg = document.createElement('div'); tg.id = 'pvtg'; document.body.appendChild(tg); }
+function pvMenu() { const d = $('#mpv'); if (!d) return; const t = PV_TXT[CHAR]; d.hidden = !t; if (t) d.innerHTML = '<i>天生技能</i><b>' + t[0] + '</b>' + t[1]; }
+{ const _ac = applyChar; applyChar = function () { const r = _ac.apply(this, arguments); pvMenu(); return r; }; setTimeout(pvMenu, 0); }
+
+/* ---- 傷害：居合、獸性、鷹眼、第六發 ---- */
+{ const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (!b || b.dead) return _db(b, sc, point, dmg, tag, uv);
+    if (pvOn('sam')) { if (time - PV.samT > 2) { PV.samCrit = time + 0.25; pvSay('sam', '居合！', 'ten', 0.3); if (point) burst(point, ['#ffffff', '#ffe28a', '#ff5a5a'], 14, 5); } if (time < PV.samCrit) dmg *= 2; PV.samT = time; }
+    if (pvOn('tiger') && typeof TG !== 'undefined' && TG.s && TG.s !== PV.tgLast) { PV.tgLast = TG.s; PV.tg = Math.min(10, PV.tg + 1); PV.tgT = time; if (PV.tg === 10) pvSay('tg', '獸性全開！攻速 +30%', 'ten', 4); }
+    if (pvOn('owl') && b.pos && Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) > 20) { dmg *= 1.25; pvSay('owl', '鷹眼 +25%', 'ammo', 2.5); }
+    if (pvOn('ds') && PV.dsCrit) { dmg *= 2; if (point) { burst(point, ['#fff6c8', '#ffcf3a', '#ff9a1a'], 16, 6); fxSphere(point.clone(), 8, 2.5, 0.25, 0.25, 0.03, FC.white, '#ffcf3a', true, 1, 1); } pvSay('ds', '第六發！爆擊 ×2', 'ten', 0.4); }
+    return _db(b, sc, point, dmg, tag, uv); };
+  /* 第六發：一般開槍和亂槍打鳥都算一發 */
+  const pvDsPre = () => { const n = PV.dsN + 1; PV.dsCrit = n % 6 === 0; return n; };
+  const pvDsPost = n => { PV.dsN = n; if (PV.dsCrit) { const mp = new V3(); try { (DS.side && DS.m2 ? DS.m2 : pMuzzle).getWorldPosition(mp); for (let i = 0; i < 10; i++) fx(mp.x, mp.y, mp.z, rs() * 3, rs() * 3, rs() * 3, 0.18, 0.06, 0.01, '#ffcf3a', '#fff6c8', true); } catch (e) { }
+      if (ac) { const a0 = ac.currentTime; tone(a0, 0.18, 0.2, 1800, 2600, 'triangle'); tone(a0 + 0.03, 0.25, 0.12, 3400, 3000, 'sine'); } } PV.dsCrit = false; };
+  const _ps = playerShoot; playerShoot = function () { if (!pvOn('ds')) return _ps.apply(this, arguments); const s0 = stats.shots, n = pvDsPre(); const r = _ps.apply(this, arguments); if (stats.shots > s0) pvDsPost(n); else PV.dsCrit = false; return r; };
+  if (typeof dsAuto === 'function') { const _da = dsAuto; dsAuto = function (T, dmg, tag) { if (!pvOn('ds')) return _da(T, dmg, tag); const n = pvDsPre(); const r = _da(T, dmg, tag); pvDsPost(n); return r; }; } }
+
+/* ---- 受傷：工地安全 ---- */
+{ const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (pvOn('bv') && BV.tur.some(T => !T.dep && Math.hypot(T.g.position.x - player.pos.x, T.g.position.z - player.pos.z) < 5)) { dmg *= 0.75; pvSay('bv', '工地安全 −25%', 'ammo', 3); } return _hp(dmg, by, sh); }; }
+
+/* ---- 老刑警直覺：快死的怪套紅框 ---- */
+const PV_MARK_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#ff3b3b'; x.lineWidth = 9; x.lineCap = 'round'; x.shadowColor = '#ff0000'; x.shadowBlur = 10;
+  for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const cx = 64 - a * 50, cy = 64 - b * 50; x.beginPath(); x.moveTo(cx, cy + b * 26); x.lineTo(cx, cy); x.lineTo(cx + a * 26, cy); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function pvMarks() { const on = pvOn('pig') && playing; let n = 0;
+  if (on) for (const b of bots) { if (!b.on || b.dead || !b.mob || !(b.hp0 > 0) || b.hp > b.hp0 * 0.25) continue; if (n >= 12) break;
+    let S = PV.marks[n]; if (!S) { S = new THREE.Sprite(new THREE.SpriteMaterial({ map: PV_MARK_TEX, transparent: true, depthTest: false, depthWrite: false })); S.renderOrder = 9; scene.add(S); PV.marks[n] = S; }
+    if (!b._pvH) { try { const bx = new THREE.Box3().setFromObject(b.g); b._pvH = Math.max(1, Math.min(9, bx.max.y - bx.min.y)); } catch (e) { b._pvH = 2; } }
+    const h = b._pvH, k = 1 + 0.06 * Math.sin(time * 9); S.visible = true; S.position.set(b.pos.x, b.pos.y + h * 0.5, b.pos.z); S.scale.set(h * 0.8 * k, h * 1.05 * k, 1); n++; }
+  for (let i = n; i < PV.marks.length; i++) PV.marks[i].visible = false; }
+
+/* ---- 每一格：魔力湧動、獸性、大地之子、第六發的子彈格 ---- */
+function pvUpdate(dt) {
+  if (pvOn('mage')) { const m = MAGE.mana; if (PV.mana !== null && PV.mana - m >= 3) { PV.mn++; if (PV.mn % 5 === 0) { MAGE.mana = PV.mana; pvSay('mage', '魔力湧動！這發不耗魔', 'ten', 0); } } PV.mana = MAGE.mana; } else PV.mana = null;
+  if (typeof TGW !== 'undefined') { if (!PV.tgBase) PV.tgBase = [TGW.slice(), TGS.slice(), TGR.slice(), TGCDS.slice()];
+    const on = pvOn('tiger'); if (!on || time - PV.tgT > 1.6) PV.tg = 0; const f = 1 / (1 + 0.03 * PV.tg);
+    PV.tgBase.forEach((B, j) => { const A = [TGW, TGS, TGR, TGCDS][j]; for (let i = 0; i < A.length; i++) A[i] = B[i] * f; });
+    const el = $('#pvtg'); if (el) { const show = on && PV.tg > 0 && playing; el.classList.toggle('on', show); if (show) el.textContent = '獸性 +' + PV.tg * 3 + '%'; } }
+  if (pvOn('sh')) { let inR = false; for (const k in SH.tot) { const T = SH.tot[k]; if (T && T.p && Math.hypot(T.p.x - player.pos.x, T.p.z - player.pos.z) < SH_T[k].r) { inR = true; break; } }
+    if (inR) { SH.mana = Math.min(SH.max, SH.mana + 5 * (MOD.shMana ? 1.3 : 1) * dt); pvSay('sh', '大地之子：回魔加倍', 'ammo', 20); } }
+  { const el = $('#pvds'), on = pvOn('ds') && playing && !player.dead; if (el) { el.classList.toggle('on', on); if (on) { const k = PV.dsN % 6; el.querySelectorAll('s').forEach((s, i) => { s.className = i < k ? 'u' : i === 5 ? 'g' : ''; }); } } }
+  pvMarks(); }
+{ const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); pvUpdate(dt); }; }
+window.__pv = { PV, PV_TXT };
+/* ==PV-END== */
+
 
 
 
