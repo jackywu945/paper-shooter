@@ -5987,6 +5987,19 @@ function ultBusy() { try {
   if (typeof SH !== 'undefined' && (window.__blT || 0) > time && CHAR === 'sh') return true;
 } catch (e) { } return false; }
 { const _uo = upgOpen; upgOpen = function () { if (ultBusy() && !player.dead) return; return _uo.apply(this, arguments); }; window.__ultBusy = ultBusy; }
+/* 黑鐵騎士：地上畫半圈紅色＝盾牌那一面（朝水晶），另一邊淡綠＝背後弱點；打到背後跳提示 */
+var KNR = new Map();
+function knRing(b) { let R = KNR.get(b); if (R) return R; const A = Math.acos(0.2), g = new THREE.Group();
+  const mk = (s, l, col, op, r0, r1) => { const geo = new THREE.RingGeometry(r0, r1, 32, 1, s, l); geo.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; g.add(m); return m; };
+  const f = mk(-A, 2 * A, 0xff3a2a, 0.8, 1.5, 2.05), k = mk(A, 2 * Math.PI - 2 * A, 0x6aff8a, 0.45, 1.6, 1.9);
+  { const wg = new THREE.CylinderGeometry(1.75, 1.75, 2.4, 24, 1, true, Math.PI / 2 - A, 2 * A); wg.translate(0, 1.2, 0); const w = new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); w.renderOrder = 3; g.add(w); var wall = w; }
+  R = { g, f, k, w: wall }; scene.add(g); KNR.set(b, R); return R; }
+function knRingUpdate() { for (const [b, R] of KNR) if (!(b.on && !b.dead && TP.on)) R.g.visible = false;
+  if (!TP.on) return; for (const b of TP.mobs) { if (!b.on || b.dead || !b.K || !b.K.mob || !b.K.mob.shield) continue; const R = knRing(b), l = Math.hypot(b.pos.x, b.pos.z) || 1;
+    R.g.visible = !(b.frozenT > 0); R.g.position.set(b.pos.x, b.pos.y + 0.06, b.pos.z); R.g.rotation.y = Math.atan2(b.pos.z / l, -b.pos.x / l); R.f.material.opacity = 0.6 + 0.25 * Math.sin(time * 5); R.w.material.opacity = 0.13 + 0.06 * Math.sin(time * 5); } }
+{ const _tu = tpMobUpdate; tpMobUpdate = function (dt) { _tu(dt); try { knRingUpdate(); } catch (e) { } }; }
+{ const _td = tpMobDmg; tpMobDmg = function (b, dmg, tag) { try { const S = b.K && b.K.mob; if (S && S.shield && !(b.frozenT > 0) && !b.dead) { const P = player, l = Math.hypot(b.pos.x, b.pos.z) || 1, px = P.pos.x - b.pos.x, pz = P.pos.z - b.pos.z, pl = Math.hypot(px, pz) || 1;
+    if ((-b.pos.x / l) * (px / pl) + (-b.pos.z / l) * (pz / pl) <= 0.2 && TP.t - (TP.bkSaid || -9) > 2.5) { TP.bkSaid = TP.t; pop('繞到背後了！傷害全中', 'ten'); } } } catch (e) { } return _td.apply(this, arguments); }; }
 
 /* ==KICK-BEGIN== 1) 每個角色的招式都能把場景道具（夜市的椅子、紙箱、三角錐、鐵桶…）打飛；原本只有學姊和武士會。
    2) 刀、爪、斧砍死的紙片怪都會被一刀兩斷（原本只有武士砍持刀靶、持槍靶）。
