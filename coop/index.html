@@ -8916,7 +8916,7 @@ function pvpRoomDraw() {
   $('#pvprAiLv').querySelectorAll('button').forEach(b => b.onclick = () => { PVP.aiLv = +b.dataset.lv; try { localStorage.setItem('pvp-ailv', PVP.aiLv); } catch (e) { } pvpRoomDraw(); });
   $('#pvprChars').innerHTML = pvpChars().map(ch => { const taken = PVP.mode !== 'coop' && pvpTeam(me.tm).some(id => id !== PVP.id && PVP.pl[id].ch === ch);
     return `<div class="pvchr${me.ch === ch ? ' pvsel' : ''}${taken ? ' pvoff' : ''}" data-ch="${ch}"><img src="${pvpFace(ch)}">${PVP_CH[ch].name}${taken ? '<div style="font-size:12px">隊友選了</div>' : ''}</div>`; }).join('');
-  $('#pvprChars').querySelectorAll('.pvchr').forEach(e => { e.onclick = () => { if (!e.classList.contains('pvoff')) pvpReq({ ch: e.dataset.ch }); }; e.onmouseenter = () => { PVP.pvHover = e.dataset.ch; pvpPrev(); }; e.onmouseleave = () => { PVP.pvHover = ''; pvpPrev(); }; });
+  $('#pvprChars').querySelectorAll('.pvchr').forEach(e => { e.onclick = () => { if (!e.classList.contains('pvoff')) pvpReq({ ch: e.dataset.ch }); }; /* 右邊預覽只跟著「確定選的角色」，滑鼠滑過去不換（2026-12-06 使用者要求） */ });
   pvpPrev();
   $('#pvprPrim').innerHTML = [[2, '步槍', '連發、近中距離'], [4, '狙擊槍', '右鍵開鏡，一槍打頭倒地']].map(([n, t, d]) => `<button type="button" class="${PVP.prim === n ? '' : 'pvbsub'}" data-w="${n}">${t}<span style="display:block;font-size:12px;font-weight:600;opacity:.8">${d}</span></button>`).join('');
   $('#pvprPrim').querySelectorAll('button').forEach(b => b.onclick = () => { PVP.prim = +b.dataset.w; try { localStorage.setItem('pvp-prim', PVP.prim); } catch (e) { } pvpRoomDraw(); });
@@ -9273,6 +9273,8 @@ function coopSetMode(m) {
   else { let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = i++ % 2; p.ch = 'pig'; if (id !== 'h' && !p.ai) p.rdy = false; } for (const t of [0, 1]) pvpTeam(t).forEach((id, k) => { PVP.pl[id].ch = pvpChars()[k % pvpChars().length]; }); }
   pvpBcastLobby(); pvpSys(m === 'coop' ? '房主改成「月神殿合作」：大家一隊，一起守水晶' : '房主改成「夜市對戰」'); pvpRoomDraw();
 }
+/* 換成已經讀過的角色：跟換角色的要求一起回報「讀完了」，不然會卡在讀取中 100% */
+{ const _rq = pvpReq; pvpReq = function (o) { if (o && o.ch && PVP.mode === 'coop' && COOP.pre[o.ch] === 'ok') o = Object.assign({}, o, { ld: o.ch }); return _rq(o); }; }
 { const _rd = pvpRoomDraw; pvpRoomDraw = function () {
   _rd(); if (!$('#pvproom') || !PVP.on) return;
   let mb = $('#pvprMode'); if (!mb) { mb = document.createElement('div'); mb.id = 'pvprMode'; mb.className = 'pvrow'; mb.style.cssText = 'margin:2px 0 10px'; $('#pvprS').after(mb); }
@@ -9573,7 +9575,8 @@ COOP.dbg = { get TP() { return TP; }, get stats() { return stats; }, get CHAR() 
 COOP.pre = {}; COOP.pct = 0;
 function coopTexOk(t) { const i = t && t.image; return !!(i && (i.complete === undefined || i.complete) && (i.naturalWidth || i.width)); }
 function coopPreload(ch) {
-  if (COOP.pre[ch] === 'ok' || COOP.pre[ch] === 'go') return; COOP.pre[ch] = 'go'; COOP.pct = 0;
+  if (COOP.pre[ch] === 'ok') return;
+  if (COOP.pre[ch] === 'go') return; COOP.pre[ch] = 'go'; COOP.pct = 0;
   const C = PVP_CH[ch] || PVP_CH.mg, t0 = performance.now();
   try { initAudio(); } catch (e) { }
   try { if (!TP.built) { tpBuild(); TP.built = true; } } catch (e) { }
@@ -9600,7 +9603,7 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
 { const _cs = pvpCanStart; pvpCanStart = function () { const r = _cs(); if (PVP.mode !== 'coop') return r; return r && Object.keys(PVP.pl).every(coopLoaded); }; }
 { const _rd = pvpRoomDraw; pvpRoomDraw = function () {
   _rd(); if (!PVP.on || PVP.mode !== 'coop' || PVP.ph !== 'lobby') return;
-  const me = pvpMe(); if (COOP.pre[me.ch] !== 'ok') coopPreload(me.ch);
+  const me = pvpMe(); if (COOP.pre[me.ch] !== 'ok') coopPreload(me.ch); else if (me.ld !== me.ch && performance.now() - (COOP.ldSent || -9999) > 1000) { COOP.ldSent = performance.now(); pvpReq({ ld: me.ch }); } /* 換回讀過的角色：補報讀完 */
   const mine = COOP.pre[me.ch] === 'ok', go = $('#pvprGo');
   /* 每個人旁邊顯示有沒有讀完 */
   $('#pvprTeams').querySelectorAll('.pvslot').forEach((el, i) => { const id = Object.keys(PVP.pl)[i]; if (!id) return; const rd = el.querySelector('.pvrd'); if (!rd || PVP.pl[id].ai) return; if (!coopLoaded(id)) { rd.className = 'pvrd pvno'; rd.textContent = (PVP_CH[PVP.pl[id].ch] || PVP_CH.mg).name + '・⏳ 讀取遊戲資料中' + (id === PVP.id ? ' ' + COOP.pct + '%' : '⋯'); } });
