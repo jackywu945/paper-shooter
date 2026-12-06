@@ -27618,6 +27618,133 @@ const P = {
   "color": "#86e9b2",
   "size": 1,
   "density": 0.5
+}],
+'tidal-surge': [{
+  "id": "tidal-surge",
+  "lifecycle": {
+    "start": 0.32000000000000006,
+    "end": 1.4400000000000002
+  },
+  "name": "翻浪衝潮",
+  "english": "Breaking Tidal Surge",
+  "kind": 3,
+  "variant": 6,
+  "color": "#66cddd",
+  "duration": 3.2,
+  "burst": true,
+  "description": "一道水浪向外推進，浪頭往前翻，邊緣散成泡沫和水滴。",
+  "category": "burst",
+  "tags": "水流 Water 法術 魔法 潮汐衝湧 Tidal surge",
+  "schools": [
+    "water"
+  ],
+  "maxParticles": 512,
+  "seed": 382175,
+  "previewTime": 0.85,
+  "thumbnailTime": 0.85
+}, {
+  "speed": 1,
+  "detail": 1,
+  "color": "#66cddd",
+  "size": 1,
+  "density": 0.5
+}],
+'fireball': [{
+  "id": "fireball",
+  "lifecycle": {
+    "start": 0.35,
+    "end": 0.8,
+    "hitEnd": 2
+  },
+  "name": "熾焰火球",
+  "english": "Blazing Fireball",
+  "category": "projectile",
+  "color": "#ff823e",
+  "description": "火球拖著火尾向前飛，命中爆出弧光與火星，接觸處留下漸暗的裂紋。",
+  "tags": "火焰 法師 技能 飛行 火球 Fireball",
+  "maxParticles": 768,
+  "kind": 0,
+  "variant": 0,
+  "duration": 5,
+  "burst": false,
+  "seed": 9187,
+  "schools": [
+    "fire"
+  ]
+}, {
+  "speed": 1,
+  "detail": 1,
+  "color": "#ff823e",
+  "size": 1,
+  "density": 0.5
+}],
+'quicksand-seal': [{
+  "id": "quicksand-seal",
+  "quantity": {
+    "min": 1,
+    "max": 6,
+    "default": 3,
+    "label": "沙脊數量",
+    "unit": "組",
+    "help": "每組沙脊與配對的滑沙一起增減，底部封印保留。"
+  },
+  "lifecycle": {
+    "start": 0.7,
+    "end": 1
+  },
+  "name": "聚砂咒印",
+  "english": "Sand-Gathering Sigil",
+  "kind": 2,
+  "variant": 7,
+  "color": "#dfba7c",
+  "duration": 5,
+  "burst": false,
+  "description": "三角魔法圖案裡的沙堆輪流升起、崩落，周圍細沙往內流。",
+  "category": "area",
+  "tags": "沙塵 Sand 法術 魔法 流砂封印 Quicksand seal",
+  "schools": [
+    "sand"
+  ],
+  "maxParticles": 512,
+  "seed": 392182,
+  "previewTime": 1.5,
+  "thumbnailTime": 1.5
+}, {
+  "speed": 1,
+  "detail": 1,
+  "color": "#dfba7c",
+  "size": 1,
+  "density": 0.5,
+  "quantity": 3
+}],
+'fire-explosion': [{
+  "id": "fire-explosion",
+  "lifecycle": {
+    "start": 0.27999999999999997,
+    "end": 1.26
+  },
+  "name": "白熱炎爆",
+  "english": "White-Hot Fireburst",
+  "category": "burst",
+  "color": "#ff5c26",
+  "description": "火球炸開並吹出一圈煙，火焰慢慢變成煙霧，留下小火星。",
+  "tags": "火焰 爆破 命中 卡通 賽璐璐 火焰爆炸 Fire explosion",
+  "maxParticles": 256,
+  "kind": 3,
+  "variant": 0,
+  "duration": 2.8,
+  "burst": true,
+  "seed": 119431,
+  "renderStyle": "toon",
+  "schools": [
+    "fire"
+  ]
+}, {
+  "speed": 1,
+  "detail": 1,
+  "color": "#ff5c26",
+  "size": 1,
+  "density": 0.5
 }]
 };
 for (const k in P) F[k] = o => createEffect(P[k][0], Object.assign({}, P[k][1], o || {}));
