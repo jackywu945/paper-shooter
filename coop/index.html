@@ -5973,6 +5973,20 @@ function pvUpdate(dt) {
 { const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); pvUpdate(dt); }; }
 window.__pv = { PV, PV_TXT };
 /* ==PV-END== */
+/* 放大招的時候先不跳三選一，大招結束才跳（呼叫端每一幀都會再檢查） */
+function ultBusy() { try {
+  if (typeof MAGE !== 'undefined' && (MAGE.cast || MAGE.storm)) return true;
+  if (typeof SAM !== 'undefined' && SAM.ult) return true;
+  if (typeof TG !== 'undefined' && TG.ult) return true;
+  if (typeof TK !== 'undefined' && TK.f) return true;
+  if (typeof OW !== 'undefined' && OW.zones && OW.zones.some(z => z.kind === 'met' && z.t < 4)) return true;
+  if (typeof COP !== 'undefined' && COP.ultT > 0) return true;
+  if (typeof DS !== 'undefined' && (DS.ultT > 0 || DS.heli || DS.kata)) return true;
+  if (typeof BV !== 'undefined' && BV.mechT > 0) return true;
+  if (typeof WR !== 'undefined' && WR.rageT > 0) return true;
+  if (typeof SH !== 'undefined' && (window.__blT || 0) > time && CHAR === 'sh') return true;
+} catch (e) { } return false; }
+{ const _uo = upgOpen; upgOpen = function () { if (ultBusy() && !player.dead) return; return _uo.apply(this, arguments); }; window.__ultBusy = ultBusy; }
 
 /* ==KICK-BEGIN== 1) 每個角色的招式都能把場景道具（夜市的椅子、紙箱、三角錐、鐵桶…）打飛；原本只有學姊和武士會。
    2) 刀、爪、斧砍死的紙片怪都會被一刀兩斷（原本只有武士砍持刀靶、持槍靶）。
