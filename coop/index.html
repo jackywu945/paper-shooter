@@ -5916,12 +5916,12 @@ window.__kk = KK2;
 /* ==WR-BEGIN== 海象狂戰士（維京人）：草原、夜市、月神殿可以玩。第一人稱雙手各拿一把戰斧（先用 00GameDevs 的 battle-axe 物件頂著，MIT）。
    左鍵 雙斧連砍（右、左、第 3 下雙斧一起往下劈；手上只剩一把就只用那把砍，傷害不變，少了第 3 下）；
    右鍵 丟斧頭（冷卻 5 秒。斧頭插在地上發光；冷卻結束新斧頭回到手上、地上那把消失。跑去撿＝冷卻馬上好，而且下一斧更痛，連續撿可以疊到 5 層）；
-   Q 冰原衝撞（用肚子和長牙往前撞，撞飛一排）；E 戰吼（周圍的怪被嚇呆、震退，自己減傷 5 秒）；F 狂戰士（10 秒：攻擊力、攻速、跑速提升、減傷，丟斧頭冷卻縮短）。
+   E 冰原衝撞（用肚子和長牙往前撞，撞飛一排）；Q 戰吼（周圍的怪被嚇呆、震退、受到的傷害 +20%；自己和附近隊友攻擊力 +25%，自己減傷 5 秒）；F 狂戰士（10 秒：攻擊力、攻速、跑速提升、減傷，丟斧頭冷卻縮短）。
    天生技能「厚脂肪」：受到的傷害 ×0.85；血越少攻擊越痛（最多 +40%）。
    能量是「怒氣」（參考魔獸世界戰士）：打人、被打會漲，殺怪漲更多；沒在打會慢慢掉；附近沒怪時至少回到 25。大招另外一條充能，不會被小技能吃掉。 */
 WEAP[12] = { name: '維京雙斧', mag: 0, ammo: 0, cd: 0.34, dmg: 42, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.12, flip: 0.1 };
 var WRCD = { r: 5, q: 6, e: 10 }, WRRG = { q: 25, e: 15, floor: 25 }; /* 怒氣：Q、E 要花怒氣；沒怪的時候至少回到 25（夠放一次 Q） */ /* r：丟斧頭冷卻，冷卻結束斧頭自己回到手上 */
-var WR = { rg: 30, rgT: -9, stk: 0, picked: false, ult: 0, qCd: 0, eCd: 0, rCd: 0, hand: [true, true], thrown: [], s: null, combo: -1, comboT: 9, rageT: 0, roarT: 0, dash: null, said: -9, noGain: 0, kick: 0, ready: false, cp: null, cq: null, axes: [null, null], glows: [] };
+var WR = { tc: -1, tcH: 0, rg: 30, rgT: -9, stk: 0, picked: false, ult: 0, qCd: 0, eCd: 0, rCd: 0, hand: [true, true], thrown: [], s: null, combo: -1, comboT: 9, rageT: 0, roarT: 0, dash: null, said: -9, noGain: 0, kick: 0, ready: false, cp: null, cq: null, axes: [null, null], glows: [] };
 function wrOn() { return CHAR === 'wr' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
 const SAY_WR = ['斧頭丟出去，記得撿回來。', '這身肥肉可不是白長的。', '北方的冰比你的拳頭硬。', '吼——！', '餓了，打完去吃海鮮。'];
 function wrBig(b) { return !!(b.K && b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct)); }
@@ -5976,15 +5976,28 @@ function wrHitDo(i) { const P = player, big = i === 2, n = big ? wrCone(4.3, 1.1
     WR.stopT = (big ? 0.11 : 0.065) + Math.min(k, 8) * 0.004; /* 頓點：斧頭卡在怪身上一下 */ slowT = Math.max(slowT, big ? 0.09 : 0.05);
     shake = Math.max(shake, (big ? 0.75 : 0.38) + Math.min(3, n) * 0.06 + Math.min(k, 10) * 0.02); P.kick = Math.max(P.kick, big ? 1.4 : 0.8); stats.hits++;
     const el = $('#wzhs'); if (el && k >= 2) { el.textContent = '連斬 ×' + k; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); el.style.fontSize = Math.min(34, 18 + k * 1.4) + 'px'; } }
-  if (big) { const o = P.pos.clone(), f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), p = o.addScaledVector(f, 2.6); p.y = heightAt(p.x, p.z) + 0.05; arRing(p, new V3(0, 1, 0), 2.6, WR.rageT > 0 ? '#ff6a4a' : '#bfefff'); for (let k = 0; k < 14; k++) fx(p.x + rs() * 1.2, p.y + 0.1, p.z + rs() * 1.2, rs() * 3, 2 + R() * 3, rs() * 3, 0.5, 0.18, 0.04, '#e8f8ff', '#9fd8ff', true); } }
+  if (big) wrQuake(n); }
+/* 第 3 下：雙斧砸地，地面裂開、震波往外推、吸血 */
+const WR_CRACK = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const [w, col] of [[10, 'rgba(20,40,60,0.55)'], [4, 'rgba(160,230,255,0.9)'], [1.6, 'rgba(255,255,255,1)']]) { x.strokeStyle = col; x.lineWidth = w;
+    for (let k = 0; k < 9; k++) { let a = k / 9 * 6.28 + (k % 2) * 0.3, r = 6, px = 128, py = 128; x.beginPath(); x.moveTo(px, py); while (r < 120) { r += 12 + (k * 7 % 9); a += ((k * 13 + r) % 7 - 3) * 0.06; px = 128 + Math.cos(a) * r; py = 128 + Math.sin(a) * r; x.lineTo(px, py); } x.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function wrQuake(n) { const P = player, f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), p = P.pos.clone().addScaledVector(f, 2.6); p.y = heightAt(p.x, p.z) + 0.04; const rage = WR.rageT > 0, col = rage ? '#ff6a4a' : '#bfefff';
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: WR_CRACK, transparent: true, depthWrite: false, toneMapped: false, color: rage ? '#ffb0a0' : '#ffffff' })); m.position.copy(p); m.rotation.y = R() * 6.28; m.scale.setScalar(0.5); scene.add(m); WR.cracks = WR.cracks || []; WR.cracks.push({ m, t: 0 });
+  arRing(p, new V3(0, 1, 0), 3.2, col); arRing(p, new V3(0, 1, 0), 5, col); if (typeof shFx === 'function') { shFx('shockwave', { color: rage ? '#ff8a6a' : '#d8f0ff' }, p.clone(), 0, 1.1); shFx('magma-fissure', { color: rage ? '#ff4a2a' : '#7fd8ff' }, p.clone(), 1.2, 0.8); }
+  for (let k = 0; k < 26; k++) { const a = R() * 6.28, v = 3 + R() * 5; fx(p.x + Math.cos(a) * 0.6, p.y + 0.1, p.z + Math.sin(a) * 0.6, Math.cos(a) * v, 3 + R() * 5, Math.sin(a) * v, 0.6 + R() * 0.3, 0.12 + R() * 0.1, 0.3, R() < 0.5 ? '#8a8f98' : '#e8f8ff', '#5a5f68', false); }
+  shake = Math.max(shake, 1.0); if (typeof mFlash === 'function') mFlash(0.18, rage ? '#ffb0a0' : '#e8f8ff'); sfx.wrThud(6, true); sfx.wrBelly();
+  let m2 = 0; for (const b of bots) { if (!wrNear(b)) continue; const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (d > 3.4) continue; const [c] = samC(b); aoeHit(b, c, 45, '裂地', null, 0); m2++; if (!wrBig(b) && !b.dead) { b.kb = new V3((b.pos.x - p.x) / (d || 1) * 6, 0, (b.pos.z - p.z) / (d || 1) * 6); b.torLift = 1.6; b.stunT = Math.max(b.stunT || 0, 0.5); } }
+  const heal = Math.min(15, (n + m2) * 3); if (heal > 0 && !P.dead) { P.hp = Math.min(100, P.hp + heal); pop('+' + heal + ' 生命（雙斧吸血）', 'heal'); } }
+function wrCrackUpdate(dt) { if (!WR.cracks) return; for (let i = WR.cracks.length - 1; i >= 0; i--) { const C = WR.cracks[i]; C.t += dt; C.m.scale.setScalar(Math.min(6.5, 0.5 + C.t * 40)); C.m.material.opacity = C.t < 1.2 ? 1 : Math.max(0, 1 - (C.t - 1.2) / 0.8); if (C.t > 2) { scene.remove(C.m); C.m.geometry.dispose(); C.m.material.dispose(); WR.cracks.splice(i, 1); } } }
 
 /* ---------- 右鍵：丟斧頭 ---------- */
-function wrThrow() { const P = player; if (!wrOn() || !WR.ready || P.dead || WR.dash) return; if (WR.rCd > 0 && !WR.twin) { if (time - WR.said > 0.8) { WR.said = time; pop('丟斧頭冷卻中 ' + Math.ceil(WR.rCd) + ' 秒', 'neg'); } return; } const h = WR.hand[0] ? 0 : WR.hand[1] ? 1 : -1;
+function wrThrow(c) { c = Math.max(0, Math.min(1, c || 0)); const P = player; if (!wrOn() || !WR.ready || P.dead || WR.dash) return; if (WR.rCd > 0 && !WR.twin) { if (time - WR.said > 0.8) { WR.said = time; pop('丟斧頭冷卻中 ' + Math.ceil(WR.rCd) + ' 秒', 'neg'); } return; } const h = WR.hand[0] ? 0 : WR.hand[1] ? 1 : -1;
   if (h < 0) { if (time - WR.said > 0.8) { WR.said = time; pop('手上沒有斧頭了', 'neg'); } return; }
-  WR.hand[h] = false; WR.rCd = WRCD.r * (WR.rageT > 0 ? 0.4 : 1); const mul = 1 + 0.25 * WR.stk; WR.combo = -1; WR.s = null; const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); o.addScaledVector(d, 0.6); o.x += Math.cos(P.yaw) * (h ? -0.3 : 0.3); o.z -= Math.sin(P.yaw) * (h ? -0.3 : 0.3);
-  const A = wrAxeMesh(), g = new THREE.Group(), spin = new THREE.Group(); A.group.scale.setScalar(0.62); A.group.position.y = -0.35; spin.add(A.group); g.add(spin); g.position.copy(o); g.rotation.y = P.yaw; scene.add(g);
-  const gl = new THREE.Sprite(glowMat(WR.rageT > 0 ? '#ff5a3a' : '#7fe0ff')); gl.scale.setScalar(0.9); gl.material.opacity = 0.55; g.add(gl);
-  if (WR.stk) pop('飛斧 +' + WR.stk * 25 + '%', 'ten'); WR.thrown.push({ mul, h, g, spin, A, gl, st: 'fly', p: o.clone(), d: d.clone(), v: 30, dist: 0, max: 24, hit: new Set(), t: 0, spinS: 0 }); sfx.wrThrow(); P.kick = Math.max(P.kick, 0.5); }
+  WR.hand[h] = false; WR.rCd = WRCD.r * (WR.rageT > 0 ? 0.4 : 1); const mul = (1 + 0.25 * WR.stk) * (1 + 1.3 * c); WR.combo = -1; WR.s = null; const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); o.addScaledVector(d, 0.6); o.x += Math.cos(P.yaw) * (h ? -0.3 : 0.3); o.z -= Math.sin(P.yaw) * (h ? -0.3 : 0.3);
+  const A = wrAxeMesh(), g = new THREE.Group(), spin = new THREE.Group(); A.group.scale.setScalar(0.62 * (1 + 0.5 * c)); A.group.position.y = -0.35; spin.add(A.group); g.add(spin); g.position.copy(o); g.rotation.y = P.yaw; scene.add(g);
+  const gl = new THREE.Sprite(glowMat(WR.rageT > 0 ? '#ff5a3a' : '#7fe0ff')); gl.scale.setScalar(0.9 + 0.8 * c); gl.material.opacity = 0.55; g.add(gl);
+  if (WR.stk) pop('飛斧 +' + WR.stk * 25 + '%', 'ten'); WR.thrown.push({ mul, h, g, spin, A, gl, st: 'fly', c, p: o.clone(), d: d.clone(), v: 30 + 16 * c, dist: 0, max: 24 + 8 * c, hit: new Set(), t: 0, spinS: 0 }); sfx.wrThrow(); P.kick = Math.max(P.kick, 0.5 + c); if (c > 0.6) { shake = Math.max(shake, 0.35); pop('蓄力飛斧！', 'ten'); } }
 function wrThrownUpdate(dt) { const P = player;
   for (let i = WR.thrown.length - 1; i >= 0; i--) { const T = WR.thrown[i]; T.t += dt;
     if (T.st === 'fly') { const step = T.v * dt; T.dist += step; const np = T.p.clone().addScaledVector(T.d, step); T.d.y -= 0.07 * dt; T.d.normalize();
@@ -5992,7 +6005,7 @@ function wrThrownUpdate(dt) { const P = player;
       for (const b of bots) { if (!wrNear(b) || T.hit.has(b)) continue; const [c, hh] = samC(b); if (Math.hypot(c.x - np.x, c.z - np.z) > 1.0 + hh * 0.12 || Math.abs(c.y - np.y) > hh * 0.6 + 0.4) continue;
         T.hit.add(b); aoeHit(b, c, 70 * T.mul, '飛斧', null, 0); burst(c, ['#ffffff', '#9fe8ff', '#c84a3a'], 12, 4); sfxAt(c, () => { sfx.wrThud(3, false); sfx.tkHit && sfx.tkHit(false); }); shake = Math.max(shake, 0.3); slowT = Math.max(slowT, 0.04); stats.hits++; if (!wrBig(b) && !b.dead) { b.kb = T.d.clone().setY(0).multiplyScalar(5); b.stunT = Math.max(b.stunT || 0, 0.3); } }
       T.p.copy(np); T.g.position.copy(np); T.spin.rotation.x -= dt * 22; T.spinS -= dt; if (T.spinS <= 0) { T.spinS = 0.16; sfxAt(np, sfx.wrSpin); }
-      if (w || T.dist >= T.max || T.hit.size >= (MOD.wrThrowD ? 5 : 3) || np.y < gy + 0.15) { const p = w ? w.point.clone().addScaledVector(T.d, -0.3) : np.clone(); p.y = heightAt(p.x, p.z); wrLand(T, p); } }
+      if (w || T.dist >= T.max || T.hit.size >= (MOD.wrThrowD ? 5 : 3) + Math.round(2 * (T.c || 0)) || np.y < gy + 0.15) { const p = w ? w.point.clone().addScaledVector(T.d, -0.3) : np.clone(); p.y = heightAt(p.x, p.z); wrLand(T, p); } }
     else if (T.st === 'ground') { const near = Math.hypot(T.p.x - P.pos.x, T.p.z - P.pos.z) < 2.3 && !P.dead; T.gl.scale.setScalar(1.1 + 0.25 * Math.sin(time * 6)); if (T.ring) T.ring.material.opacity = 0.35 + 0.25 * Math.sin(time * 6);
       if (near && T.t > 0.25 && T.dist >= 4) { wrPick(T, true); WR.thrown.splice(i, 1); continue; } } }
   /* 冷卻結束：斧頭回到手上，地上的消失；沒撿到就把疊層歸零 */
@@ -6021,18 +6034,33 @@ function wrDashUpdate(dt) { const D = WR.dash, P = player; if (!D) return; D.t +
 
 /* ---------- E：戰吼 ---------- */
 function wrE() { const P = player; if (!wrOn() || P.dead) return; if (WR.eCd > 0) { if (time - WR.said > 0.8) { WR.said = time; pop('戰吼冷卻中 ' + Math.ceil(WR.eCd) + ' 秒', 'neg'); } return; } if (!wrRgUse(WRRG.e, '戰吼')) return; WR.eCd = WRCD.e; WR.roarT = 5; WR.roarAnim = 0.7;
-  sfx.wrRoar(); shake = Math.max(shake, 0.7); pop('戰吼！周圍的怪嚇呆了，你減傷 5 秒', 'ten'); const o = P.pos.clone(); o.y += 0.1; for (const [s, c] of [[3, '#ffe2a8'], [6, '#ffb070'], [8.5, '#ff7a4a']]) arRing(o, new V3(0, 1, 0), s, c);
+  sfx.wrRoar(); shake = Math.max(shake, 0.7); pop('戰吼！怪嚇呆、受傷 +20%；你和隊友攻擊力 +25%', 'ten'); window.__wrAtk = time + 8; wrVulnAt(P.pos, 8.5 * (MOD.wrRoar ? 1.3 : 1)); if (window.__coop && typeof pvpSend === 'function') try { pvpSend({ t: 'wrb', x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2), r: 8.5 * (MOD.wrRoar ? 1.3 : 1) }); } catch (e) { } const o = P.pos.clone(); o.y += 0.1; for (const [s, c] of [[3, '#ffe2a8'], [6, '#ffb070'], [8.5, '#ff7a4a']]) arRing(o, new V3(0, 1, 0), s, c);
   let n = 0; for (const b of bots) { if (!wrNear(b)) continue; const dx = b.pos.x - P.pos.x, dz = b.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 8.5 * (MOD.wrRoar ? 1.3 : 1)) continue; const [c] = samC(b); aoeHit(b, c, 35, '戰吼', null, 0); n++;
     b.stunT = Math.max(b.stunT || 0, (wrBig(b) ? 0.6 : 1.6) + (MOD.wrRoar ? 1 : 0)); if (!wrBig(b) && !b.dead) b.kb = new V3(dx / (d || 1) * 7, 0, dz / (d || 1) * 7); if (typeof showStars === 'function') showStars(b, true, true); }
   if (n) stats.hits++; }
 
+/* 變身爆裂：一圈紅色爆炸把周圍的怪震飛；之後腳下一直有怒氣光環 */
+function wrRageBurst() { const P = player, p = P.pos.clone(); p.y = heightAt(p.x, p.z) + 0.05;
+  for (const [r, c] of [[2.5, '#ffd0a0'], [4.5, '#ff7a4a'], [7, '#ff3a2a'], [9, '#c8100f']]) arRing(p, new V3(0, 1, 0), r, c);
+  if (typeof shFx === 'function') { for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + P.yaw; shFx('fire-explosion', { color: '#ff3a2a', size: 1 }, new V3(p.x + Math.cos(a) * 3.6, p.y + 0.4, p.z + Math.sin(a) * 3.6), 0, 0.9); } shFx('shockwave', { color: '#ff6a4a' }, p.clone(), 0, 1.6); }
+  if (typeof mFlash === 'function') mFlash(0.55, '#ff3a2a'); shake = Math.max(shake, 1.3); slowT = Math.max(slowT, 0.18);
+  for (let k = 0; k < 40; k++) { const a = R() * 6.28, v = 6 + R() * 8; fx(p.x, p.y + 0.6 + R(), p.z, Math.cos(a) * v, 2 + R() * 6, Math.sin(a) * v, 0.7, 0.25, 0.03, '#ffd0a0', '#ff2a1a', true); }
+  for (const b of bots) { if (!wrNear(b)) continue; const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (d > 7) continue; const [c] = samC(b); aoeHit(b, c, 60, '狂暴爆裂', null, 0); if (!wrBig(b) && !b.dead) { b.kb = new V3((b.pos.x - p.x) / (d || 1) * 10, 0, (b.pos.z - p.z) / (d || 1) * 10); b.torLift = 2.4; b.stunT = Math.max(b.stunT || 0, 0.8); } } }
+function wrAuraUpdate(dt) { const on = wrOn() && WR.rageT > 0 && !player.dead; if (!WR.aura) { if (!on) return; const g = new THREE.Group(); const mk = (r0, r1, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, opacity: op, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); g.add(m); return m; };
+    WR.auraA = mk(2.3, 2.7, 0.75); WR.auraB = mk(0.3, 2.3, 0.16); const gl = new THREE.Sprite(glowMat('#ff3a2a')); gl.scale.setScalar(4); gl.position.y = 0.8; gl.material.opacity = 0.35; g.add(gl); WR.auraG = gl; scene.add(g); WR.aura = g; WR.auraP = 0; }
+  const g = WR.aura; g.visible = on; if (!on) return; const P = player; g.position.set(P.pos.x, heightAt(P.pos.x, P.pos.z) + 0.06, P.pos.z); const s = 1 + 0.08 * Math.sin(time * 10); WR.auraA.scale.setScalar(s); WR.auraA.rotation.y += dt * 2; WR.auraG.material.opacity = 0.28 + 0.12 * Math.sin(time * 14);
+  WR.auraP -= dt; if (WR.auraP <= 0) { WR.auraP = 0.6; arRing(g.position.clone(), new V3(0, 1, 0), 4.2, '#ff4a2a'); } if (R() < 0.6) { const a = R() * 6.28; fx(P.pos.x + Math.cos(a) * 2.5, g.position.y + 0.1, P.pos.z + Math.sin(a) * 2.5, 0, 2.5 + R() * 2.5, 0, 0.8, 0.16, 0.02, '#ffb08a', '#ff2a1a', true); } }
+function wrVulnAt(p, r) { for (const b of bots) if (b && b.on && !b.dead && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < r) b.wrVuln = time + 6; }
+/* 多人：隊友的戰吼。站在範圍附近（12 公尺）就加攻擊力，範圍裡的怪標成受傷 +20% */
+window.__wrRoarIn = d => { const P = player, p = new V3(d.x, P.pos.y, d.z); wrVulnAt(p, d.r || 8.5); if (!P.dead && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < 12) { window.__wrAtk = time + 8; pop('隊友戰吼：攻擊力 +25%', 'ten'); } arRing(p.clone().setY(heightAt(p.x, p.z) + 0.1), new V3(0, 1, 0), d.r || 8.5, '#ff8a4a'); };
+
 /* ---------- F：狂戰士 ---------- */
 function wrF() { const P = player; if (!wrOn() || P.dead) return; if (WR.ult < 100) { if (time - WR.said > 0.9) { WR.said = time; pop('大招還沒充滿（' + Math.floor(WR.ult) + '%）', 'neg'); } return; }
-  WR.ult = 0; WR.ext = 0; WR.rageT = 10; WR.noGain = time + 13; WR.rg = Math.min(100, WR.rg + 40); WR.roarAnim = 0.9; sfx.wrRoar(); shake = Math.max(shake, 0.9); feed('海象狂戰士：給我倒下！', ''); pop('狂戰士！10 秒內更痛、更快、更硬', 'ten');
+  wrRageBurst(); WR.ult = 0; WR.ext = 0; WR.rageT = 10; WR.noGain = time + 13; WR.rg = Math.min(100, WR.rg + 40); WR.roarAnim = 0.9; sfx.wrRoar(); shake = Math.max(shake, 0.9); feed('海象狂戰士：給我倒下！', ''); pop('狂戰士！10 秒內更痛、更快、更硬', 'ten');
   const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/wr_ult.png'; cut.querySelector('b').textContent = '狂戰士'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
 
 /* ---------- 每一格 ---------- */
-function wrUpdate(dt) { const P = player, on = wrOn(); document.body.classList.toggle('wr', on); document.body.classList.toggle('wrrage', on && WR.rageT > 0); wrThrownUpdate(dt); wrDashUpdate(dt);
+function wrUpdate(dt) { const P = player, on = wrOn(); document.body.classList.toggle('wr', on); document.body.classList.toggle('wrrage', on && WR.rageT > 0); wrThrownUpdate(dt); wrDashUpdate(dt); wrCrackUpdate(dt); wrAuraUpdate(dt);
   if (!on) { wrRoot.visible = false; if (WR.mk) { MAGE.moveK = 1; WR.mk = false; } if (WR.thrown.length) wrClearThrown(); return; } wrInit(); if (weapon !== 12 && !P.dead) setWeapon(12, true); P.ammo = 1; P.ads = false; wrRoot.visible = !P.dead && playing && weapon === 12 && WR.ready;
   for (const k of ['qCd', 'eCd', 'rCd', 'rageT', 'roarT']) WR[k] = Math.max(0, WR[k] - dt); WR.roarAnim = Math.max(0, (WR.roarAnim || 0) - dt);
   if (time - WR.rgT > 2.5 && WR.rageT <= 0) WR.rg = Math.max(0, WR.rg - 5 * (MOD.wrRgSlow ? 0.5 : 1) * dt); /* 沒在打：怒氣慢慢掉 */
@@ -6046,16 +6074,18 @@ function wrUpdate(dt) { const P = player, on = wrOn(); document.body.classList.t
     for (const h of S.hands) { if (S.t < tw) direct[h] = { T: WRP.up[h], k: 40 }; else if (S.t < tw + ts) { let u = (S.t - tw) / ts; u = u * u * (3 - 2 * u); const a = WRP.up[h], b = WRP.down[h]; const p = a.p.clone().lerp(b.p, u); p.z -= 0.25 * Math.sin(PI * u); if (S.i !== 2) p.x += (h ? 1 : -1) * 0.18 * Math.sin(PI * u); direct[h] = { p, q: a.q.clone().slerp(b.q, u) }; } else direct[h] = { T: WRP.rest[h], k: 9 }; }
     if (!S.hit && S.t >= tw + ts * 0.55) { S.hit = true; wrHitDo(S.i); } if (S.t > tw + ts + tr) WR.s = null; }
   if (WR.dash) tgt = WRP.dash; if (WR.roarAnim > 0) { tgt = WRP.roar; k = 18; }
+  if (WR.tc >= 0) { WR.tc += dt; const cc = Math.min(1, Math.max(0, (WR.tc - 0.12) / 0.8)); if (WR.hand[WR.tcH]) direct[WR.tcH] = { T: WRP.up[WR.tcH], k: 14 }; const gl = WR.glows[WR.tcH]; if (gl) { gl.scale.setScalar(0.25 + 0.7 * cc + (cc >= 1 ? 0.06 * Math.sin(time * 30) : 0)); gl.material.opacity = 0.9; }
+    if (cc >= 1 && !WR.tcFull) { WR.tcFull = true; if (ac) tone(ac.currentTime, 0.15, 0.15, 660, 990, 'triangle'); } if (cc < 1) WR.tcFull = false; }
   for (let h = 0; h < 2; h++) { const d = direct[h]; let T = WR.hand[h] ? (d && d.T ? d.T : tgt[h]) : WRP.low[h];
     if (d && d.p && WR.hand[h]) { WR.cp[h].copy(d.p); WR.cq[h].copy(d.q); } else { const kk = 1 - Math.exp(-dt * (d && d.k ? d.k : k)); WR.cp[h].lerp(T.p, kk); WR.cq[h].slerp(T.q, kk); }
     const br = Math.sin(time * 1.6 + h) * 0.005; wrHand[h].visible = WR.hand[h] || WR.cp[h].y > -0.7; wrHand[h].position.set(WR.cp[h].x - P.swayX * 0.6 + Math.sin(P.bob + h * PI) * 0.008, WR.cp[h].y + P.swayY * 0.6 + Math.abs(Math.cos(P.bob)) * 0.014 + br, WR.cp[h].z + P.kick * 0.04); wrHand[h].quaternion.copy(WR.cq[h]); if (stop) wrHand[h].position.add(new V3(rs() * 0.012, rs() * 0.012, 0));
-    const gl = WR.glows[h]; if (gl) { const r = WR.rageT > 0; gl.material.color.set(r ? '#ff4a2a' : '#7fe0ff'); gl.scale.setScalar(r ? 0.55 + 0.1 * Math.sin(time * 14) : 0.22); gl.material.opacity = r ? 0.9 : 0.45; } } }
+    const gl = WR.glows[h]; if (gl && !(WR.tc >= 0 && h === WR.tcH)) { const r = WR.rageT > 0; gl.material.color.set(r ? '#ff4a2a' : '#7fe0ff'); gl.scale.setScalar(r ? 0.55 + 0.1 * Math.sin(time * 14) : 0.22); gl.material.opacity = r ? 0.9 : 0.45; } } }
 function wrHud() { if (!wrOn()) return; $('#wzqb').style.width = WR.ult + '%'; $('#wzqv').textContent = Math.floor(WR.ult) + '%'; $('#wzbar').classList.toggle('full', WR.ult >= 100);
   const set = (id, cd, max) => { const e = $(id); e.classList.toggle('cd', cd > 0); e.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; };
   set('#wzQ', WR.qCd, WRCD.q); set('#wzE', WR.eCd, WRCD.e); $('#wzrg').style.width = WR.rg + '%'; $('#wzrgv').textContent = Math.floor(WR.rg); $('#wzQ').classList.toggle('norg', WR.rg < WRRG.q); $('#wzE').classList.toggle('norg', WR.rg < WRRG.e); $('#wzF').classList.toggle('ready', WR.ult >= 100);
   set('#wzR', WR.rCd, WRCD.r); $('#wzR').lastElementChild.textContent = '丟斧頭' + (WR.stk ? ' +' + WR.stk * 25 + '%' : '');
-  const P = player, fat = Math.round(40 * Math.max(0, 1 - P.hp / 100)); $('#wzbuff').textContent = (WR.rageT > 0 ? '🔥 狂戰士 ' + Math.ceil(WR.rageT) + 's　' : '') + (WR.roarT > 0 ? '🛡 戰吼減傷　' : '') + (fat >= 5 ? '💢 +' + fat + '%' : ''); }
-{ const d = document.createElement('div'); d.id = 'wztools'; d.innerHTML = '<div id="wzbar"><div id="wzname">🦭 海象狂戰士</div><span>大招</span><div class="mb"><b id="wzqb"></b></div><em id="wzqv">0%</em><span id="wzbuff"></span><div class="xupg"><b></b></div></div><div class="hb"><span>怒氣</span><div><b id="wzrg"></b></div><em id="wzrgv">30</em></div><div class="row"><div class="tl"><kbd>左鍵</kbd>雙斧連砍</div><div class="tl" id="wzR"><kbd>右鍵</kbd><span>丟斧頭</span></div><div class="tl" id="wzQ"><kbd>Q</kbd>冰原衝撞 25<i></i></div><div class="tl" id="wzE"><kbd>E</kbd>戰吼 15<i></i></div><div class="tl" id="wzF"><kbd>F</kbd>狂戰士<i></i></div></div>'; $('.hud').appendChild(d);
+  const P = player, fat = Math.round(40 * Math.max(0, 1 - P.hp / 100)); $('#wzbuff').textContent = (WR.rageT > 0 ? '🔥 狂戰士 ' + Math.ceil(WR.rageT) + 's　' : '') + (WR.roarT > 0 ? '🛡 戰吼減傷　' : '') + (window.__wrAtk > time ? '⚔ 攻擊 +25%　' : '') + (fat >= 5 ? '💢 +' + fat + '%' : ''); }
+{ const d = document.createElement('div'); d.id = 'wztools'; d.innerHTML = '<div id="wzbar"><div id="wzname">🦭 海象狂戰士</div><span>大招</span><div class="mb"><b id="wzqb"></b></div><em id="wzqv">0%</em><span id="wzbuff"></span><div class="xupg"><b></b></div></div><div class="hb"><span>怒氣</span><div><b id="wzrg"></b></div><em id="wzrgv">30</em></div><div class="row"><div class="tl"><kbd>左鍵</kbd>雙斧連砍</div><div class="tl" id="wzR"><kbd>右鍵</kbd><span>按住・丟斧頭</span></div><div class="tl" id="wzE"><kbd>Q</kbd>戰吼 15<i></i></div><div class="tl" id="wzQ"><kbd>E</kbd>冰原衝撞 25<i></i></div><div class="tl" id="wzF"><kbd>F</kbd>狂戰士<i></i></div></div>'; $('.hud').appendChild(d);
   const v = document.createElement('div'); v.id = 'wrrage'; document.body.appendChild(v); const hs = document.createElement('div'); hs.id = 'wzhs'; document.body.appendChild(hs);
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#wztools{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:7px}body.wr #wztools{display:flex}body.wr #tools,body.wr #ammo{display:none!important}#wztools .row{display:flex;gap:8px}#wztools .hb{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#ffd0c0}#wztools .hb div{position:relative;width:240px;height:9px;border-radius:5px;background:#0008;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3}#wzrg{display:block;height:100%;width:30%;background:linear-gradient(90deg,#7a0a0a,#ff3a2a)}#wztools .hb div::after{content:"";position:absolute;left:25%;top:0;bottom:0;width:2px;background:#fff8}#wztools .hb em{font-style:normal;min-width:28px}#wztools .tl.norg{opacity:.55}' +
     '#wztools .tl.ready{background:#b8301acc;color:#fff;box-shadow:0 0 14px #ff6a3a}#wztools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
@@ -6081,6 +6111,8 @@ CARDS.push(
   { id: 'wrTwin', s: 'wr', t: '★ 雙斧齊飛', d: '進化：右鍵一次丟出兩把斧頭', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.wrTwin = true },
   { id: 'wrLong', s: 'wr', t: '★ 不死狂怒', d: '進化：狂戰士多 4 秒，期間血不會掉到 1 以下', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.wrLong = true });
 
+/* 戰吼的增傷：誰打都算（隊友在自己的畫面算傷害） */
+{ const _db0 = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (b && !b.dead) { if (b.wrVuln > time) dmg *= 1.2; if (window.__wrAtk > time) dmg *= 1.25; } return _db0(b, sc, point, dmg, tag, uv); }; }
 /* ---------- 接到遊戲裡 ---------- */
 { const _uk = upgKey; upgKey = function () { return wrOn() ? 'wr' : _uk(); };
   const _ps = playerShoot; playerShoot = function () { if (weapon === 12) return wrSwing(); return _ps(); };
@@ -6092,8 +6124,11 @@ CARDS.push(
   const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (wrOn()) { wrRg(Math.min(15, dmg * 0.8)); dmg *= 0.85 * (MOD.wrFat ? 0.9 : 1) * (WR.rageT > 0 ? 0.6 : 1) * (WR.roarT > 0 ? 0.7 : 1) * (WR.dash ? 0.5 : 1); if (WR.rageT > 0 && MOD.wrLong && player.hp - dmg < 1) dmg = Math.max(0, player.hp - 1); } return _hp(dmg, by, sh); };
   const _ub = useBaton; useBaton = function () { if (wrOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (wrOn()) return; return _us(); };
   addEventListener('keydown', e => { if (!playing || !wrOn() || UPG.open) return; const c = e.code; if (!['KeyQ', 'KeyE', 'KeyF', 'KeyR', 'KeyV'].includes(c)) return; e.stopImmediatePropagation(); if (e.repeat || player.dead) return;
-    if (c === 'KeyQ') wrQ(); else if (c === 'KeyE') wrE(); else if (c === 'KeyF') wrF(); }, true);
-  cvs.addEventListener('mousedown', e => { if (!playing || !wrOn() || e.button !== 2) return; e.stopImmediatePropagation(); const ok = WR.rCd <= 0; wrThrow(); if (MOD.wrTwin && ok) setTimeout(() => { WR.twin = true; wrThrow(); WR.twin = false; }, 90); }, true);
+    if (c === 'KeyQ') wrE(); else if (c === 'KeyE') wrQ(); else if (c === 'KeyF') wrF(); /* Q＝戰吼、E＝冰原衝撞（2026-12-06 使用者換過來） */ }, true);
+  cvs.addEventListener('mousedown', e => { if (!playing || !wrOn() || e.button !== 2) return; e.stopImmediatePropagation(); if (player.dead || WR.dash) return;
+    if (WR.rCd > 0 || !(WR.hand[0] || WR.hand[1])) { wrThrow(0); return; } WR.tc = 0; WR.tcH = WR.hand[0] ? 0 : 1; }, true); /* 按住蓄力，放開才丟 */
+  addEventListener('mouseup', e => { if (e.button !== 2 || WR.tc === undefined || WR.tc < 0) return; const c = Math.max(0, Math.min(1, (WR.tc - 0.12) / 0.8)); WR.tc = -1; if (!wrOn()) return; const ok = WR.rCd <= 0; wrThrow(c); if (MOD.wrTwin && ok) setTimeout(() => { WR.twin = true; wrThrow(c); WR.twin = false; }, 90); }, true);
+  addEventListener('blur', () => { WR.tc = -1; });
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); wrUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); wrHud(); };
   const _sw = setWeapon; setWeapon = function (n, f) { _sw(n, f); if (weapon === 12) { const w = $('#wlab'); if (w) w.textContent = WEAP[12].name; } };
   const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^wr[A-Z]/.test(k)) delete MOD[k]; wrClearThrown(); Object.assign(WR, { rg: 30, ext: 0, ult: 0, qCd: 0, eCd: 0, rCd: 0, s: null, combo: -1, rageT: 0, roarT: 0, dash: null, noGain: 0 }); };
@@ -9294,6 +9329,7 @@ shBolt = coopWrap(shBolt, 'bolt'); shLavaRelease = coopWrap(shLavaRelease, 'ball
   switch (d.t) {
     case 'bvs': coopBvIn(d); return;
     case 'shs': coopShIn(d); return;
+    case 'wrb': if (window.__wrRoarIn) window.__wrRoarIn(d); return;
     case 'tm': if (!PVP.host) coopApplyState(d); return;
     case 'bn': if (!PVP.host) __O.banner(d.a, d.b); return;
     case 'fd': if (!PVP.host) __O.feed(d.a, d.b); return;
