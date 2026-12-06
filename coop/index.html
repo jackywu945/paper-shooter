@@ -5179,7 +5179,7 @@ sfx.bvThrow = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.16, 
 sfx.bvClank = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.18, 0.2, 1900, 1700, 'square'); tone(t, 0.25, 0.12, 2600, 2300, 'triangle'); noise(t, 0.08, 0.2, 5000, 2000, 'highpass'); };
 sfx.bvDeploy = () => { if (!ac) return; const t = ac.currentTime; for (let k = 0; k < 4; k++) { tone(t + k * 0.09, 0.07, 0.12, 300 + k * 140, 260 + k * 140, 'square'); noise(t + k * 0.09, 0.05, 0.1, 3000, 1200, 'bandpass'); } };
 sfx.bvUp = () => { if (!ac) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, k) => tone(t + k * 0.07, 0.18, 0.14, f, f, 'triangle')); };
-sfx.bvGat = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.05, 0.22, 2600, 700); tone(t, 0.04, 0.08, 140, 90, 'square'); };
+sfx.bvGat = () => { if (!ac) return; const t = ac.currentTime; if (!playSample(['rifle1', 'rifle2'], 0.95, 0.78 + R() * 0.08)) noise(t, 0.12, 0.5, 5000, 400); tone(t, 0.12, 0.45, 120, 40, 'sine'); noise(t + 0.01, 0.1, 0.25, 900, 120); }; /* 機甲機槍：用刑事鴿的步槍聲壓低音調，再墊重低音 */
 function bvNear(b) { return b && b.on && !b.dead && !b.hide && !(b.rise > 0); }
 function bvBig(b) { return !!(b.K && b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct)); }
 function bvLoad(n) { return fetch('nm/' + n + '.json').then(r => r.json()).then(j => hamBuild(j, typeof katEnv === 'function' ? katEnv() : null)); }
@@ -5192,15 +5192,21 @@ function bvInit() { if (BV.init) return; BV.init = true; if (!window.OBJ || !OBJ
     const tip = new THREE.Object3D(); tip.position.set(0, 0.05, -0.17); g.add(tip); BV.tip = tip; const pilot = new THREE.Sprite(glowMat('#5ab8ff')); pilot.scale.setScalar(0.035); tip.add(pilot); BV.pilot = pilot; });
   bvLoad('wrench').then(K => { BV.wrM = K.g; }); bvLoad('gatling').then(K => { const L = K.g, Rg = L.clone(); BV.gat = new THREE.Group(); for (const [g, s] of [[L, -1], [Rg, 1]]) { g.scale.set(-s, 1, 1); g.position.set(0.3 * s, -0.27, -0.12); g.rotation.set(0.03, -0.07 * s, 0); g.userData.z0 = -0.12; g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.renderOrder = 3; } }); const f = new THREE.Sprite(glowMat('#ffb347')); f.position.set(0, 0, -0.6); f.scale.setScalar(0.0001); g.add(f); g.userData.fl = f; BV.gat.add(g); } BV.gat.visible = false; camera.add(BV.gat); BV.gatL = [L, Rg]; });
   bvLoad('rocket').then(K => { BV.rk = K.g; }).catch(() => { }); }
-function bvPose(dt) { const P = player, g = BV.vm; if (!g) return; const mv = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5), t = time * 9;
+const BVLW = new THREE.Group(); BVLW.visible = false; camera.add(BVLW);
+function bvLeftPose(dt) { const P = player, on = bvOn() && BV.mechT <= 0 && !P.dead && playing && weapon === 10; BVLW.visible = on && !!BV.lwM; if (!BV.lwM && BV.wrM) { const w = BV.wrM.clone(); w.scale.setScalar(1.5); w.traverse(o => { if (o.isMesh) { o.renderOrder = 3; o.frustumCulled = false; } }); BVLW.add(w); BV.lwM = w; }
+  if (!on) return; BV.lwT = (BV.lwT === undefined ? 9 : BV.lwT) + dt; const t = BV.lwT, mv = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5), bob = Math.sin(time * 4.5) * 0.008 * mv;
+  /* 丟出去：0～0.1 秒往前甩，手上的扳手消失；0.1～0.35 秒從下面重新拿起來 */
+  let x = -0.3, y = -0.27 + bob, z = -0.5, rx = 0.25, rz = 0.5, sc = 1; if (t < 0.1) { const u = t / 0.1; y += 0.12 * u; z -= 0.25 * u; rx -= 1.4 * u; } else if (t < 0.35) { const u = (t - 0.1) / 0.25; sc = u > 0.01 ? 1 : 0; y -= 0.35 * (1 - u * (2 - u)); }
+  BVLW.position.set(x, y, z); BVLW.rotation.set(rx + 1.2, 0.4, rz); BVLW.scale.setScalar(t < 0.1 || t > 0.12 ? 1 : 0.001); }
+function bvPose(dt) { bvLeftPose(dt); const P = player, g = BV.vm; if (!g) return; const mv = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5), t = time * 9;
   BV.kick = Math.max(0, (BV.kick || 0) - dt * 6); const k = BV.kick, fl = BV.flame && !BV.lock ? 1 : 0; BV.fk += (fl - BV.fk) * Math.min(1, dt * 10);
   bvRoot.position.set(0.15 + Math.sin(t * 0.5) * 0.006 * mv - BV.fk * 0.03, -0.15 + Math.abs(Math.cos(t * 0.5)) * 0.008 * mv + Math.sin(time * 40) * 0.002 * BV.fk, -0.34 + k * 0.05 + BV.fk * 0.03); bvRoot.rotation.set(k * 0.25 + BV.fk * 0.04, -BV.fk * 0.25, 0); }
 
 /* ---------- 左鍵：丟扳手 ---------- */
 function bvThrow() { const P = player; if (!bvOn() || P.dead) return; if (BV.mechT > 0) return bvMechShot(); P.cd = WEAP[10].cd * (MOD.bvRate || 1); P.ammo = 1;
-  const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const right = new V3().crossVectors(d, camera.up).normalize(), st = o.clone().addScaledVector(d, 0.5).addScaledVector(right, 0.2); st.y -= 0.16;
+  const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const right = new V3().crossVectors(d, camera.up).normalize(), st = o.clone().addScaledVector(d, 0.5).addScaledVector(right, -0.26); st.y -= 0.12; /* 左手丟扳手，右手焊槍只噴火（使用者 12-06） */
   const g = new THREE.Group(); if (BV.wrM) { const w = BV.wrM.clone(); w.scale.setScalar(1.6); g.add(w); } else g.add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.3), new THREE.MeshStandardMaterial({ color: '#cfd6df', metalness: 1, roughness: 0.3 })));
-  g.position.copy(st); scene.add(g); BV.wr.push({ g, p: st, v: d.clone().multiplyScalar(40).add(new V3(0, 0.8, 0)), t: 0, hit: new Set(), bn: MOD.bvBounce ? 2 : 0 }); BV.kick = 1; stats.shots++; sfx.bvThrow(); }
+  g.position.copy(st); scene.add(g); BV.wr.push({ g, p: st, v: d.clone().multiplyScalar(40).add(new V3(0, 0.8, 0)), t: 0, hit: new Set(), bn: MOD.bvBounce ? 2 : 0 }); BV.lwT = 0; stats.shots++; sfx.bvThrow(); }
 function bvWrUpdate(dt) { for (let i = BV.wr.length - 1; i >= 0; i--) { const W = BV.wr[i]; W.t += dt; W.v.y -= 4 * dt; const np = W.p.clone().addScaledVector(W.v, dt); let dead = W.t > 1.6 || np.y < heightAt(np.x, np.z) - 0.1;
     if (!dead) { mRay.set(W.p, W.v.clone().normalize()); mRay.far = W.p.distanceTo(np) + 0.05; if (mRay.intersectObjects([...coverMeshes], false)[0]) dead = true; }
     if (!dead) for (const b of bots) { if (!bvNear(b) || W.hit.has(b)) continue; const [c, h] = samC(b); if (c.distanceTo(np) > 0.75 + h * 0.15) continue;
@@ -5214,7 +5220,7 @@ function bvWrUpdate(dt) { for (let i = BV.wr.length - 1; i >= 0; i--) { const W 
 function bvFlameUpdate(dt) { const P = player, on = BV.flame && !BV.lock && !P.dead && BV.mechT <= 0 && bvOn();
   if (on) { BV.heat += dt * 34 * (MOD.bvCool ? 0.7 : 1); if (BV.heat >= 100) { BV.heat = 100; BV.lock = true; pop('焊槍過熱！', 'neg'); sfx.dsRoll && sfx.dsRoll(); } }
   else BV.heat = Math.max(0, BV.heat - dt * (BV.lock ? 45 : 30)); if (BV.lock && BV.heat <= 25) BV.lock = false;
-  for (const s of BV.fl) s.visible = false; if (!on || !BV.tip) return;
+  for (const s of BV.fl) s.visible = false; if (BV.fs2) for (const s2 of BV.fs2) s2.visible = false; if (!on || !BV.tip) return;
   const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const tip = new V3(); BV.tip.getWorldPosition(tip); const L = 14 * (MOD.bvLong ? 1.3 : 1);
   mRay.set(o, d); mRay.far = L; const w = mRay.intersectObjects([...coverMeshes], false)[0], end = o.clone().addScaledVector(d, w ? w.distance : L), seg = end.clone().sub(tip), len = seg.length();
   /* 火焰：平常紅橘色，快過熱（70% 以上）慢慢變成藍色高溫火 */
@@ -5224,7 +5230,11 @@ function bvFlameUpdate(dt) { const P = player, on = BV.flame && !BV.lock && !P.d
   BV.fl.forEach((s, k) => { const u = (k + 1) / NF; s.visible = true; s.position.copy(tip).addScaledVector(seg, u * u * 0.35 + u * 0.65).addScaledVector(side, Math.sin(time * 37 + k * 1.7) * 0.12 * u).add(new V3(0, Math.sin(time * 29 + k) * 0.1 * u + u * u * 0.35, 0));
     const r = 0.16 + u * 1.15 + Math.sin(time * 50 + k * 2.3) * 0.12 * u; s.scale.setScalar(r); const i = u < 0.2 ? 0 : u < 0.55 ? 1 : 2; C0[0].set(FIRE[0][i]); C0[1].set(FIRE[1][i]); s.material.color.copy(C0[0]).lerp(C0[1], bl); s.material.opacity = (0.95 - u * 0.45) * (0.8 + 0.2 * Math.sin(time * 60 + k)); });
   for (let q = 0; q < 3; q++) { const u = 0.2 + R() * 0.8, p = tip.clone().addScaledVector(seg, u); fx(p.x + rs() * 0.3, p.y + rs() * 0.3, p.z + rs() * 0.3, d.x * 6 + rs() * 1.5, 1 + R() * 2.5, d.z * 6 + rs() * 1.5, 0.35 + R() * 0.2, 0.18 + R() * 0.12, -0.3, bl > 0.5 ? '#bfe8ff' : '#ffd27a', bl > 0.5 ? '#2a6cff' : '#e8340f', true); }
-  if (R() < 0.4) fx(end.x, end.y + 0.3, end.z, rs() * 0.6, 1.5 + R(), rs() * 0.6, 1, 0.35, -0.2, FC.smoke, FC.smoke, false);
+  /* 火噴到的地方：一團火炸開、往上竄，看得出真的燒到那裡 */
+  while (BV.fs2 = BV.fs2 || [], BV.fs2.length < 5) { const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff6a1a', transparent: true, depthWrite: false, toneMapped: false, fog: false })); s2.renderOrder = 4; scene.add(s2); BV.fs2.push(s2); }
+  BV.fs2.forEach((s2, k) => { s2.visible = true; s2.position.copy(end).add(new V3(Math.sin(time * 23 + k * 2) * 0.5, 0.2 + k * 0.25 + Math.sin(time * 31 + k) * 0.15, Math.cos(time * 19 + k * 3) * 0.5)); s2.scale.setScalar(1.4 + 0.5 * Math.sin(time * 40 + k * 1.7) + (5 - k) * 0.15); C0[0].set(k < 2 ? '#ffd24a' : '#ff5a1a'); C0[1].set(k < 2 ? '#bfe8ff' : '#2a6cff'); s2.material.color.copy(C0[0]).lerp(C0[1], bl); s2.material.opacity = 0.75; });
+  for (let q = 0; q < 3; q++) fx(end.x + rs() * 0.6, end.y + 0.1, end.z + rs() * 0.6, rs() * 1.2, 2 + R() * 3, rs() * 1.2, 0.5, 0.3 + R() * 0.2, -0.5, bl > 0.5 ? '#dff4ff' : '#ffd27a', bl > 0.5 ? '#2a6cff' : '#e8340f', true);
+  if (R() < 0.4) fx(end.x, end.y + 0.6, end.z, rs() * 0.6, 1.5 + R(), rs() * 0.6, 1.2, 0.45, -0.2, FC.smoke, FC.smoke, false);
   if (R() < 0.7) fx(end.x, end.y, end.z, rs() * 3, 1 + R() * 3, rs() * 3, 0.4, 0.14, 0.02, '#ffffff', bl > 0.5 ? '#5ac8ff' : '#ffb03a', true);
   BV.snd -= dt; if (BV.snd <= 0 && ac) { BV.snd = 0.08; const t = ac.currentTime; noise(t, 0.1, 0.12, 2200, 500); }
   BV.tick = (BV.tick || 0) - dt; if (BV.tick > 0) return; BV.tick = 0.1; const dps = 70 * (MOD.bvHot ? 1.5 : 1);
@@ -5294,13 +5304,17 @@ function bvF() { const P = player; if (!bvOn() || P.dead || BV.mechT > 0) return
   BV.ult = 0; BV.mechT = 10 + (MOD.bvMech ? 4 : 0); BV.mechMax = BV.mechT; BV.mechIn = 0; BV.armor = BV.armorMax = 900; BV.flame = false; shake = Math.max(shake, 0.8); pop('機甲出擊！', 'ten'); feed('河狸工程師：讓開讓開，大傢伙來了！', ''); sfx.bvDeploy(); sfxAt(P.pos, () => sfx.boom && sfx.boom());
   fxSphere(P.pos.clone().setY(P.pos.y + 0.5), 30, 6, 0.8, 0.8, 0.3, FC.dust, FC.dust, false, 0.4, 1);
   const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/bv_ult.png'; cut.querySelector('b').textContent = '駕駛機甲'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
+/* 機甲的粗曳光彈：黃白色粗光棒，0.07 秒淡掉 */
+const BV_TR = []; const BV_TRG = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+function bvFatTracer(a, b) { const d = b.clone().sub(a), L = d.length(); if (L < 0.1) return; for (const [r, c, op] of [[0.035, '#fffbe0', 1], [0.11, '#ffb43a', 0.55]]) { const m = new THREE.Mesh(BV_TRG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize()); m.scale.set(r, L, r); m.frustumCulled = false; scene.add(m); BV_TR.push({ m, t: 0, op }); } }
+function bvTrUpdate(dt) { for (let i = BV_TR.length - 1; i >= 0; i--) { const o = BV_TR[i]; o.t += dt; o.m.material.opacity = o.op * Math.max(0, 1 - o.t / 0.08); if (o.t > 0.08) { scene.remove(o.m); o.m.material.dispose(); BV_TR.splice(i, 1); } } }
 function bvMechShot() { const P = player; P.cd = 0.07 * (MOD.bvRate || 1); P.ammo = 1; BV.nShot++; const side = BV.nShot % 2 ? -1 : 1, o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); d.x += rs() * 0.025; d.y += rs() * 0.02; d.normalize();
   const gun = BV.gatL && BV.gatL[side < 0 ? 0 : 1], mz = new V3(); if (gun) { gun.userData.fl.getWorldPosition(mz); gun.userData.ft = 0.08; } else mz.copy(o).addScaledVector(d, 1);
-  const rc = new THREE.Raycaster(o, d, 0, 120), h = rc.intersectObjects(shootTargets(), false)[0], end = h ? h.point : o.clone().addScaledVector(d, 120); tracer(mz, end, 0.05);
+  const rc = new THREE.Raycaster(o, d, 0, 120), h = rc.intersectObjects(shootTargets(), false)[0], end = h ? h.point : o.clone().addScaledVector(d, 120); bvFatTracer(mz, end); if (h) fxSphere(end.clone(), 6, 3, 0.25, 0.2, 0.02, FC.white, FC.yel, true, 0, 0.6);
   if (h) { let b = null; for (let ob = h.object; ob; ob = ob.parent) if (ob.userData && ob.userData.bot) { b = ob.userData.bot; break; } if (b && bvNear(b)) { BV.inShot = true; damageBot(b, 9, end, 16, '格林機槍'); BV.inShot = false; stats.hits++; } else burst(end, ['#ffd27a', '#ffffff'], 3, 2); }
   stats.shots++; sfx.bvGat(); shake = Math.max(shake, 0.12); P.recoil += 0.002; if (gun) gun.position.z = gun.userData.z0 + 0.03;
   if (BV.nShot % 10 === 0) { const tg = bvLockList(); tg.forEach((b, k) => XT.push({ t: 0.06 * k, fn: () => bvMissile(P.pos.clone().add(new V3((k % 2 ? 1 : -1) * 0.8, 2.6, 0)), b, 60) })); if (tg.length) pop('飛彈發射！', 'ammo'); } }
-function bvMechUpdate(dt) { const P = player, on = BV.mechT > 0 && bvOn(); document.body.classList.toggle('bvmech', on); if (BV.gat) BV.gat.visible = on && !P.dead; if (BV.vm) bvRoot.visible = !on && bvOn() && !P.dead && playing && weapon === 10; if (!on) return;
+function bvMechUpdate(dt) { bvTrUpdate(dt); const P = player, on = BV.mechT > 0 && bvOn(); document.body.classList.toggle('bvmech', on); if (BV.gat) BV.gat.visible = on && !P.dead; if (BV.vm) bvRoot.visible = !on && bvOn() && !P.dead && playing && weapon === 10; if (!on) return;
   BV.mechT -= dt; BV.mechIn += dt; if (BV.gatL) for (const g of BV.gatL) { const u = g.userData; g.position.z += (u.z0 - g.position.z) * Math.min(1, dt * 14); u.sp = (u.sp || 0) + ((P.fire ? 34 : 3) - (u.sp || 0)) * Math.min(1, dt * 4); u.spin = (u.spin || 0) + dt * u.sp; g.traverse(o => { if (o.isMesh && o.name.startsWith('rot')) o.rotation.z = u.spin; });
     u.ft = (u.ft || 0); const f = u.fl; if (u.ft > 0) { f.scale.setScalar(0.42 + R() * 0.2); f.material.rotation = R() * 6; f.material.opacity = 1; } else f.scale.setScalar(0.0001); u.ft -= dt; }
   if (BV.armor <= 0 && BV.mechT > 0.01) { BV.mechT = 0.01; pop('機體損毀！', 'neg'); }
@@ -5370,7 +5384,7 @@ function bvDropUpdate(dt) { const P = player, pp = P.pos.clone().setY(P.pos.y + 
 function bvUpdate(dt) { const P = player, on = bvOn(); document.body.classList.toggle('bv', on); bvWrUpdate(dt); bvMisUpdate(dt); bvTurUpdate(dt); bvDroneUpdate(dt); bvDropUpdate(dt); bvMechUpdate(dt); bvFlameUpdate(dt); bvCkDraw();
   if (!on) { bvRoot.visible = false; return; } bvInit(); if (weapon !== 10 && !P.dead) setWeapon(10, true); P.ammo = 1; P.ads = false; BV.qCd = Math.max(0, BV.qCd - dt); BV.eCd = Math.max(0, BV.eCd - dt); bvPose(dt);
   if (BV.pilot) BV.pilot.visible = !BV.flame; if (BV.mechT <= 0 && time > BV.noGain) BV.ult = Math.min(100, BV.ult + 0.35 * (MOD.bvUlt || 1) * dt);
-  for (const b of bots) { const F = b.bvBurn; if (!F) continue; if (!b.on || b.dead) { b.bvBurn = null; continue; } F.t -= dt; F.k -= dt; if (F.k <= 0) { F.k = 0.5; const [c] = samC(b); aoeHit(b, c, 6, '燃燒', null, 0); fx(c.x + rs() * 0.3, c.y, c.z + rs() * 0.3, 0, 2, 0, 0.5, 0.3, 0.05, FC.yel, FC.red, true); } if (F.t <= 0) b.bvBurn = null; } }
+  for (const b of bots) { const F = b.bvBurn; if (!F) continue; if (!b.on || b.dead) { b.bvBurn = null; continue; } if (R() < 0.7) { const [c, h] = samC(b); fx(c.x + rs() * 0.35, c.y - h * 0.3 + R() * h * 0.6, c.z + rs() * 0.35, rs() * 0.4, 1.8 + R() * 1.5, rs() * 0.4, 0.45, 0.22 + R() * 0.15, -0.4, '#ffd27a', '#e8340f', true); } /* 燒著的怪身上冒火 */ F.t -= dt; F.k -= dt; if (F.k <= 0) { F.k = 0.5; const [c] = samC(b); aoeHit(b, c, 6, '燃燒', null, 0); fx(c.x + rs() * 0.3, c.y, c.z + rs() * 0.3, 0, 2, 0, 0.5, 0.3, 0.05, FC.yel, FC.red, true); } if (F.t <= 0) b.bvBurn = null; } }
 function bvHud() { if (!bvOn()) return; $('#bqb').style.width = BV.ult + '%'; $('#bqv').textContent = BV.mechT > 0 ? Math.ceil(BV.mechT) + 's' : Math.floor(BV.ult) + '%'; $('#bbar').classList.toggle('full', BV.ult >= 100 || BV.mechT > 0);
   const set = (id, cd, max) => { const e = $(id); e.classList.toggle('cd', cd > 0); e.lastElementChild.style.width = Math.max(0, cd / max) * 100 + '%'; e.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; };
   set('#btQ', BV.qCd, BVCD.q); set('#btE', BV.eCd, BVCD.e); $('#btF').classList.toggle('ready', BV.ult >= 100);
