@@ -5407,16 +5407,18 @@ window.__bv = { BV, root: bvRoot, mk: lv => bvTurObj(lv), bar: () => bvHpBar(), 
 /* ==SH-BEGIN== 水牛薩滿（元素系）：草原、夜市、月神殿可以玩。第一人稱拿圖騰法杖（Blender 做的 nm/sh_staff.json）。
    左鍵 閃電箭（機率變閃電鏈）；右鍵 按住蓄力「熔岩爆發」：準心指的地面裂開，放開就噴出小火山；
    Q 交通錐圖騰：點一下放上次那種，按住跳出圓盤選四種（火焰＝測速照相錐、水＝休息站錐、風＝臨檢錐、大地＝減速錐），同一種再插一次就換位置；
-   E 猛牛撞擊：往前衝，撞到的怪被撞飛，飛出去又撞到別的怪會爆炸；F 大招「綠燈浪潮」：往前推一道水浪，掃到的怪受傷被推走，自己加速。
+   E 猛牛撞擊：往前衝，撞到的怪被撞飛，飛出去又撞到別的怪會爆炸；Q 補血小海浪：往前推一道浪，打怪推怪，自己和掃到的隊友回血；V 四個圖騰一次插好；
+   F 大招「嗜血術」：範圍內的玩家（含隊友）攻擊速度 +50%、12 秒。（2026-12-06 改：原本 Q 是圓盤選單一圖騰、F 是綠燈浪潮）
    特效用 00GameDevs（MIT）：熾焰火球、聚砂咒印、白熱炎爆、療光法陣、捲葉風旋、翻浪衝潮、揚塵震波、炎紋灼地。 */
 WEAP[11] = { name: '圖騰法杖', mag: 0, ammo: 0, cd: 0.36, dmg: 34, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.1 };
-var SHCD = { e: 9, totem: 1, all: 15 };
+var SHCD = { e: 9, totem: 1, all: 12, q: 8 }; /* q：Q 補血小海浪 */
 var SH = { mana: 100, max: 100, ult: 0, eCd: 0, tCd: 0, sel: 'F', tot: {}, wheel: null, chg: -1, ring: null, lava: [], fly: [], ultT: 0, buffT: 0, airT: 0, noGain: 0, said: -9, vm: null, tip: null, bolts: [], fb: [], dash: null, waves: [], inShot: false, kick: 0, lowSaid: 0 };
 function shOn() { return CHAR === 'sh' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
 const SAY_SH = ['年輕人，騎慢一點。', '錐子插下去，這條路就歸我管。', '要我吹哨嗎？', '綠燈了，衝。', '我很有耐心的，別逼我。'];
 const SH_T = { F: { n: '測速照相錐', el: '火焰', m: 'sh_cF', c: '#ff6a3a', r: 14 }, W: { n: '休息站錐', el: '水', m: 'sh_cW', c: '#3ad8ff', r: 7 }, A: { n: '臨檢錐', el: '風', m: 'sh_cA', c: '#e8f4ff', r: 8 }, E: { n: '減速錐', el: '大地', m: 'sh_cE', c: '#ffb43a', r: 7 } };
 const SH_WHEEL = ['F', 'A', 'E', 'W']; /* 圓盤：上、右、下、左 */
-sfx.shBolt = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.12, 0.25, 4200, 900, 'highpass'); tone(t, 0.1, 0.12, 1800, 300, 'sawtooth'); };
+sfx.shBolt = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.05, 0.55, 6000, 1500, 'highpass'); tone(t, 0.06, 0.25, 2400, 400, 'sawtooth'); /* 啪！ */
+  tone(t + 0.01, 0.32, 0.16, 110, 95, 'sawtooth'); tone(t + 0.01, 0.32, 0.1, 223, 190, 'square'); for (let i = 0; i < 7; i++) noise(t + 0.02 + R() * 0.28, 0.018, 0.22 + R() * 0.15, 5000 + R() * 3000, 1200, 'highpass'); /* 滋滋滋 */ };
 sfx.shLava = (k) => { if (!ac) return; const t = ac.currentTime; noise(t, 0.6, 0.5, 900, 80); tone(t, 0.5, 0.35, 90 - k * 20, 40, 'sawtooth'); noise(t + 0.05, 0.4, 0.3, 2400, 400); };
 sfx.shTotem = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.08, 0.2, 180, 120, 'square'); noise(t, 0.12, 0.25, 1200, 300); tone(t + 0.08, 0.3, 0.12, 660, 880, 'triangle'); };
 sfx.shWhistle = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.35, 0.2, 2800, 2600, 'sine'); tone(t + 0.02, 0.33, 0.12, 2900, 2700, 'square'); };
@@ -5445,15 +5447,24 @@ function shPose(dt) { const P = player, g = SH.vm; if (!g) return; const mv = Ma
   if (SH.tipGlow) { const s = 0.12 + 0.03 * Math.sin(time * 12) + c * 0.18; SH.tipGlow.scale.setScalar(s); SH.tipGlow.material.color.set(c > 0 || SH.surge > 0 ? '#ff7a3a' : '#6ac8ff'); if (SH.surge > 0) SH.tipGlow.scale.setScalar(0.22 + 0.06 * Math.sin(time * 16)); } }
 function shTipPos() { const p = new V3(); if (SH.tip) SH.tip.getWorldPosition(p); else { camera.getWorldPosition(p); const d = new V3(); camera.getWorldDirection(d); p.addScaledVector(d, 0.8); } return p; }
 function shMana(n) { if (SH.mana < n) { if (time - SH.lowSaid > 1) { SH.lowSaid = time; pop('魔力不夠', 'neg'); } return false; } SH.mana -= n; return true; }
-function shHaste() { return (SH.airT > 0 ? (MOD.shAir ? 1.45 : 1.3) : 1) * (SH.buffT > 0 ? 1.3 : 1); }
+function shHaste() { return (SH.airT > 0 ? (MOD.shAir ? 1.45 : 1.3) : 1) * (SH.buffT > 0 ? 1.3 : 1) * (window.__blT > time ? 1.5 : 1); }
+function shMoveK() { return (SH.airT > 0 ? (MOD.shAir ? 1.45 : 1.3) : 1) * (SH.buffT > 0 ? 1.3 : 1); }
 
 /* ---------- 左鍵：閃電箭（機率閃電鏈）---------- */
-function shBoltFx(a, b, w) { const pts = [], n = Math.max(4, Math.min(14, Math.round(a.distanceTo(b) / 1.5))), d = b.clone().sub(a), side = new V3(-d.z, 0, d.x).normalize();
-  for (let i = 0; i <= n; i++) { const u = i / n, p = a.clone().addScaledVector(d, u); if (i > 0 && i < n) { const j = (R() - 0.5) * 0.9 * w; p.addScaledVector(side, j); p.y += (R() - 0.5) * 0.7 * w; } pts.push(p); }
-  const geo = new THREE.BufferGeometry().setFromPoints(pts), ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); ln.frustumCulled = false; scene.add(ln); const sp = [];
-  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 2; k++) { const s = new THREE.Sprite(glowMat(k ? '#8fd0ff' : '#e8f6ff')); s.position.lerpVectors(pts[i], pts[i + 1], (k + 0.5) / 2); s.scale.setScalar((k ? 0.55 : 0.28) * w); s.renderOrder = 4; scene.add(s); sp.push(s); }
-  SH.bolts.push({ ln, sp, t: 0 }); }
-function shBoltUpdate(dt) { for (let i = SH.bolts.length - 1; i >= 0; i--) { const B = SH.bolts[i]; B.t += dt; const a = Math.max(0, 1 - B.t / 0.16); B.ln.material.opacity = a; for (const s of B.sp) s.material.opacity = a; if (B.t > 0.16) { scene.remove(B.ln); B.ln.geometry.dispose(); for (const s of B.sp) scene.remove(s); SH.bolts.splice(i, 1); } } }
+const SH_CYL = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), SH_UPV = new V3(0, 1, 0);
+const SH_BMAT = [new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), new THREE.MeshBasicMaterial({ color: '#5ab8ff', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })];
+function shZig(a, b, w, n) { const pts = [], d = b.clone().sub(a), side = new V3(-d.z, 0, d.x).normalize(); for (let i = 0; i <= n; i++) { const u = i / n, p = a.clone().addScaledVector(d, u); if (i > 0 && i < n) { p.addScaledVector(side, (R() - 0.5) * 1.1 * w); p.y += (R() - 0.5) * 0.9 * w; } pts.push(p); } return pts; }
+/* 閃電：白色粗芯＋藍色光暈（圓柱一段一段接起來），再分岔兩三條細的；整條會閃爍、重新抖動 */
+function shBoltFx(a, b, w) { const L = a.distanceTo(b), n = Math.max(4, Math.min(16, Math.round(L / 1.2))), g = new THREE.Group(); g.renderOrder = 4; scene.add(g);
+  const seg = (p, q, r, m) => { const d = q.clone().sub(p), l = d.length(); if (l < 0.01) return; const o = new THREE.Mesh(SH_CYL, m.clone()); o.position.copy(p).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(SH_UPV, d.normalize()); o.scale.set(r, l, r); o.frustumCulled = false; g.add(o); };
+  const draw = () => { for (const c of [...g.children]) { g.remove(c); c.material.dispose(); } const pts = shZig(a, b, w, n);
+    for (let i = 0; i < pts.length - 1; i++) { seg(pts[i], pts[i + 1], 0.04 * w, SH_BMAT[0]); seg(pts[i], pts[i + 1], 0.16 * w, SH_BMAT[1]); }
+    for (let k = 0; k < 3; k++) { const i0 = 1 + Math.floor(R() * (pts.length - 2)), p0 = pts[i0], tgt = p0.clone().add(new V3(rs() * 2.2, rs() * 1.6, rs() * 2.2).multiplyScalar(w)), br = shZig(p0, tgt, w * 0.6, 4); for (let i = 0; i < br.length - 1; i++) { seg(br[i], br[i + 1], 0.02 * w, SH_BMAT[0]); seg(br[i], br[i + 1], 0.07 * w, SH_BMAT[1]); } } };
+  draw(); const sp = []; for (const [p, sc] of [[a, 0.5], [b, 1.1]]) { const s2 = new THREE.Sprite(glowMat('#9fd8ff')); s2.position.copy(p); s2.scale.setScalar(sc * w); s2.renderOrder = 5; scene.add(s2); sp.push(s2); }
+  for (let k = 0; k < 8; k++) fx(b.x, b.y, b.z, rs() * 6, rs() * 6, rs() * 6, 0.25, 0.06, 0.01, '#ffffff', '#7fd0ff', true);
+  SH.bolts.push({ g, sp, t: 0, draw, nx: 0.05 }); }
+function shBoltUpdate(dt) { for (let i = SH.bolts.length - 1; i >= 0; i--) { const B = SH.bolts[i]; B.t += dt; B.nx -= dt; if (B.nx <= 0 && B.t < 0.14) { B.nx = 0.05; B.draw(); } const a = Math.max(0, 1 - B.t / 0.22) * (0.75 + 0.25 * Math.sin(B.t * 90)); for (const o of B.g.children) o.material.opacity = (o.material.color.r > 0.9 ? 1 : 0.5) * a; for (const s2 of B.sp) s2.material.opacity = a;
+    if (B.t > 0.22) { for (const o of [...B.g.children]) o.material.dispose(); scene.remove(B.g); for (const s2 of B.sp) scene.remove(s2); SH.bolts.splice(i, 1); } } }
 function shPick(maxD, tol) { const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); mRay.set(o, d); mRay.far = maxD; const wh = mRay.intersectObjects([...coverMeshes], false)[0], wall = wh ? wh.distance : maxD; let best = null, bs = 1e9, bc = null;
   for (const b of bots) { if (!shNear(b)) continue; const [c, h] = samC(b), v = c.clone().sub(o), t = v.dot(d); if (t < 0.5 || t > Math.min(maxD, wall + 0.5)) continue; const off = v.addScaledVector(d, -t).length(), lim = tol + h * 0.35 + t * 0.012; if (off > lim) continue; const sc = off / lim + t * 0.004; if (sc < bs) { bs = sc; best = b; bc = c; } }
   return { b: best, c: bc, o, d, wall: wh ? wh.point : null }; }
@@ -5564,30 +5575,46 @@ function shFlyUpdate(dt) { for (let i = SH.fly.length - 1; i >= 0; i--) { const 
       shFx('fire-explosion', { color: '#ff7a2a', size: 1.3 }, p, 0, 1.1); shake = Math.max(shake, 0.6); sfxAt(p, () => sfx.boom && sfx.boom()); pop('撞飛連環爆！', 'ten');
       for (const q of bots) { if (!shNear(q)) continue; if (Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 3.2) { const [c] = samC(q); SH.inShot = true; aoeHit(q, c, 70 * (MOD.shChargeD || 1), '連環爆', null, 0); SH.inShot = false; } } break; } } }
 
-/* ---------- F：綠燈浪潮（往前推一道水浪）---------- */
+/* ---------- Q：補血小海浪（原本的大招縮小版）：往前推一道浪，打怪、把怪推走；自己回血，浪掃過的隊友也回血 ---------- */
+function shWave() { const P = player; if (!shOn() || P.dead) return; if (SH.qCd > 0) { if (time - SH.said > 0.8) { SH.said = time; pop('小海浪冷卻中 ' + Math.ceil(SH.qCd) + ' 秒', 'neg'); } return; } if (!shMana(15)) return; SH.qCd = SHCD.q;
+  const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), o = P.pos.clone(), ry = Math.atan2(f.x, f.z), N = MOD.shWave ? 3 : 1, W = { o, f, ry, d: 0.8, hit: new Set(), fx: [], dmg: 65 * (MOD.shUltD || 1), max: 20, wK: 0.3 };
+  for (let k = 0; k < N; k++) { const a = ry + (k - (N - 1) / 2) * 0.32, p = o.clone().add(new V3(Math.sin(a) * 1.2, 0, Math.cos(a) * 1.2)); p.y = heightAt(p.x, p.z); const w = shFx('tidal-surge', { size: 1.4, speed: 0.6, density: 1 }, p, 0, [2.2, 1.1, 2.2], a); if (w) W.fx.push(w); }
+  SH.waves.push(W); sfx.shWhistle(); shake = Math.max(shake, 0.3); const heal = 15; P.hp = Math.min(100, P.hp + heal); pop('補血小海浪！+' + heal + ' 生命', 'heal');
+  if (window.__coop && typeof pvpSend === 'function') try { pvpSend({ t: 'shq', x: +o.x.toFixed(2), z: +o.z.toFixed(2), fx: +f.x.toFixed(3), fz: +f.z.toFixed(3) }); } catch (e) { } }
+/* 多人：隊友的小海浪掃過我＝回 20 血 */
+window.__shWaveIn = d => { const P = player; if (P.dead) return; const vx = P.pos.x - d.x, vz = P.pos.z - d.z, t = vx * d.fx + vz * d.fz, s = Math.abs(-vx * d.fz + vz * d.fx); if (t < -1 || t > 20 || s > 3 + t * 0.3 + 1) return; setTimeout(() => { if (P.dead) return; P.hp = Math.min(100, P.hp + 20); pop('隊友的小海浪：+20 生命', 'heal'); }, Math.max(0, t / 9) * 1000); };
+
+/* ---------- F：嗜血術（大招）：範圍內的玩家攻擊速度提升 ---------- */
+const SH_BL = { r: 16, t: 12, k: 1.5 };
+sfx.shDrum = () => { if (!ac) return; const t0 = ac.currentTime; for (let i = 0; i < 4; i++) { const t = t0 + i * 0.16; tone(t, 0.25, 0.6, 90, 45, 'sine'); noise(t, 0.08, 0.35, 900, 120); } tone(t0 + 0.64, 0.6, 0.3, 220, 330, 'sawtooth'); };
 function shF() { const P = player; if (!shOn() || P.dead) return; if (SH.ult < 100) { if (time - SH.said > 0.9) { SH.said = time; pop('大招還沒充滿（' + Math.floor(SH.ult) + '%）', 'neg'); } return; }
-  SH.ult = 0; SH.buffT = 10; const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), o = P.pos.clone(), ry = Math.atan2(f.x, f.z), N = MOD.shWave ? 5 : 3, W = { o, f, ry, d: 0.8, hit: new Set(), fx: [] };
-  for (let k = 0; k < N; k++) { const a = ry + (k - (N - 1) / 2) * 0.32, p = o.clone().add(new V3(Math.sin(a) * 1.2, 0, Math.cos(a) * 1.2)); p.y = heightAt(p.x, p.z); const w = shFx('tidal-surge', { size: 1.8, speed: 0.6, density: 1 }, p, 0, [3.2, 1.45, 3.2], a); if (w) W.fx.push(w); }
-  SH.waves.push(W); sfx.shWhistle(); shake = Math.max(shake, 0.5); feed('水牛薩滿：全線綠燈，衝！', ''); pop('綠燈浪潮！你加速 10 秒', 'ten');
-  const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/sh_ult.png'; cut.querySelector('b').textContent = '綠燈浪潮'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); }
-  const tl = $('#shlights'); tl.classList.remove('go'); void tl.offsetWidth; tl.classList.add('go'); }
+  SH.ult = 0; SH.noGain = time + SH_BL.t; shBloodIn({ x: P.pos.x, z: P.pos.z, self: true }); feed('水牛薩滿：嗜血術！全隊加速！', '');
+  if (window.__coop && typeof pvpSend === 'function') try { pvpSend({ t: 'shbl', x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2) }); } catch (e) { }
+  const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/sh_ult.png'; cut.querySelector('b').textContent = '嗜血術'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); } }
+function shBloodIn(d) { const P = player, p = new V3(d.x, heightAt(d.x, d.z) + 0.1, d.z); for (const [r, c] of [[4, '#ffb070'], [9, '#ff7a3a'], [SH_BL.r, '#ff3a2a']]) arRing(p, new V3(0, 1, 0), r, c); sfx.shDrum(); shake = Math.max(shake, 0.5);
+  if (P.dead || Math.hypot(P.pos.x - d.x, P.pos.z - d.z) > SH_BL.r) return; window.__blT = time + SH_BL.t; pop(d.self ? '嗜血術！範圍內隊友攻擊速度 +50%' : '隊友的嗜血術：攻擊速度 +50%', 'ten'); if (typeof mFlash === 'function') mFlash(0.35, '#ff6a2a'); }
+window.__shBloodIn = shBloodIn;
+/* 嗜血術對所有角色有效：攻擊間隔縮短（薩滿自己的閃電箭、熔岩蓄力走 shHaste） */
+{ const _ps = playerShoot; playerShoot = function () { const r = _ps.apply(this, arguments); if (window.__blT > time && weapon !== 11 && player.cd > 0) player.cd /= SH_BL.k; return r; }; }
+function shBloodUpdate(dt) { const on = window.__blT > time && playing && !player.dead; document.body.classList.toggle('shbl', on); if (!on) return; const P = player; if (R() < 0.5) { const a = R() * 6.28; fx(P.pos.x + Math.cos(a) * 0.9, P.pos.y + 0.2 + R(), P.pos.z + Math.sin(a) * 0.9, 0, 1.6, 0, 0.5, 0.1, 0.02, '#ffb070', '#ff3a1a', true); } }
+{ const st = document.createElement('style'); st.textContent = '#shblv{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at center,#0000 60%,#ff6a1a33 82%,#c8300f88 100%)}body.shbl #shblv{opacity:1;animation:shblp .5s ease-in-out infinite alternate}@keyframes shblp{to{filter:brightness(1.4)}}'; document.head.appendChild(st); const v = document.createElement('div'); v.id = 'shblv'; document.body.appendChild(v); }
 function shWaveUpdate(dt) { for (let i = SH.waves.length - 1; i >= 0; i--) { const W = SH.waves[i]; W.d += 9 * dt; for (const w of W.fx) { w.group.position.x += W.f.x * 9 * dt; w.group.position.z += W.f.z * 9 * dt; w.group.position.y = heightAt(w.group.position.x, w.group.position.z); }
-    const half = 3 + W.d * 0.45 * (MOD.shWave ? 1.4 : 1), side = new V3(-W.f.z, 0, W.f.x);
+    const half = 3 + W.d * (W.wK || 0.45) * (MOD.shWave ? 1.4 : 1), side = new V3(-W.f.z, 0, W.f.x);
     for (const b of bots) { if (!shNear(b) || W.hit.has(b)) continue; const v = b.pos.clone().sub(W.o), t = v.x * W.f.x + v.z * W.f.z, s = Math.abs(v.x * side.x + v.z * side.z); if (t < W.d - 2.5 || t > W.d + 0.8 || s > half) continue;
-      W.hit.add(b); const [c] = samC(b); SH.inShot = true; aoeHit(b, c, 130 * (MOD.shUltD || 1), '綠燈浪潮', null, 0); SH.inShot = false; if (!shBig(b) && !b.dead) { b.kb = W.f.clone().multiplyScalar(12); b.stunT = Math.max(b.stunT || 0, 0.8); b.torLift = 0.8; } fx(c.x, c.y, c.z, 0, 3, 0, 0.6, 0.6, 0.1, FC.white, FC.cyan || FC.white, true); }
-    if (W.d > 30) SH.waves.splice(i, 1); } }
+      W.hit.add(b); const [c] = samC(b); SH.inShot = true; aoeHit(b, c, W.dmg || 130 * (MOD.shUltD || 1), '小海浪', null, 0); SH.inShot = false; if (!shBig(b) && !b.dead) { b.kb = W.f.clone().multiplyScalar(9); b.stunT = Math.max(b.stunT || 0, 0.5); b.torLift = 0.8; } fx(c.x, c.y, c.z, 0, 3, 0, 0.6, 0.6, 0.1, FC.white, FC.cyan || FC.white, true); }
+    if (W.d > (W.max || 30)) SH.waves.splice(i, 1); } }
 
 /* ---------- 每一格、HUD ---------- */
-function shUpdate(dt) { const P = player, on = shOn(); document.body.classList.toggle('sh', on); shFxUpdate(dt); shBoltUpdate(dt); shFbUpdate(dt); shLavaUpdate(dt); shFlyUpdate(dt); shWaveUpdate(dt); shTotUpdate(dt); shDashUpdate(dt);
+function shUpdate(dt) { shBloodUpdate(dt); const P = player, on = shOn(); document.body.classList.toggle('sh', on); shFxUpdate(dt); shBoltUpdate(dt); shFbUpdate(dt); shLavaUpdate(dt); shFlyUpdate(dt); shWaveUpdate(dt); shTotUpdate(dt); shDashUpdate(dt);
   if (!on) { shRoot.visible = false; if (SH.mk) { MAGE.moveK = 1; SH.mk = false; } return; } shInit(); if (weapon !== 11 && !P.dead) setWeapon(11, true); P.ammo = 1; P.ads = false; shRoot.visible = !P.dead && playing && weapon === 11;
-  SH.eCd = Math.max(0, SH.eCd - dt); SH.allCd = Math.max(0, (SH.allCd || 0) - dt); SH.tCd = Math.max(0, SH.tCd - dt); SH.buffT = Math.max(0, SH.buffT - dt); if (SH.surge > 0) { SH.surge -= dt; if (SH.surge <= 0) { SH.surge = 0; pop('熔岩奔騰消失了', 'neg'); } if (SH.tip && R() < 0.5) { const q = shTipPos(); fx(q.x, q.y, q.z, rs() * 0.5, 1 + R(), rs() * 0.5, 0.4, 0.08, 0.01, FC.yel, FC.red, true); } } SH.mana = Math.min(SH.max, SH.mana + 5 * (MOD.shMana ? 1.3 : 1) * dt); MAGE.moveK = shHaste() > 1 ? 1 + (shHaste() - 1) * 0.6 : 1; SH.mk = true;
+  SH.qCd = Math.max(0, (SH.qCd || 0) - dt); SH.eCd = Math.max(0, SH.eCd - dt); SH.allCd = Math.max(0, (SH.allCd || 0) - dt); SH.tCd = Math.max(0, SH.tCd - dt); SH.buffT = Math.max(0, SH.buffT - dt); if (SH.surge > 0) { SH.surge -= dt; if (SH.surge <= 0) { SH.surge = 0; pop('熔岩奔騰消失了', 'neg'); } if (SH.tip && R() < 0.5) { const q = shTipPos(); fx(q.x, q.y, q.z, rs() * 0.5, 1 + R(), rs() * 0.5, 0.4, 0.08, 0.01, FC.yel, FC.red, true); } } SH.mana = Math.min(SH.max, SH.mana + 5 * (MOD.shMana ? 1.3 : 1) * dt); MAGE.moveK = shMoveK() > 1 ? 1 + (shMoveK() - 1) * 0.6 : 1; SH.mk = true;
   if (time > SH.noGain) SH.ult = Math.min(100, SH.ult + 0.35 * (MOD.shUlt || 1) * dt); shChargeUpdate(dt); shWheelUpdate(); shPose(dt);
   for (const b of bots) { if (!b.shBurn || b.shBurn < time || !shNear(b)) continue; b.shBT = (b.shBT || 0) - dt; if (b.shBT <= 0) { b.shBT = 0.5; const [c] = samC(b); aoeHit(b, c, 4, '燃燒', null, 0); if (R() < 0.6) fx(c.x + rs() * 0.3, c.y, c.z + rs() * 0.3, 0, 2, 0, 0.5, 0.3, 0.05, FC.yel, FC.red, true); } } }
 function shHud() { if (!shOn()) return; $('#hzqb').style.width = SH.ult + '%'; $('#hzqv').textContent = Math.floor(SH.ult) + '%'; $('#hzbar').classList.toggle('full', SH.ult >= 100); $('#hzmana').style.width = SH.mana / SH.max * 100 + '%'; $('#hzmanv').textContent = Math.floor(SH.mana);
   const set = (id, cd, max) => { const e = $(id); e.classList.toggle('cd', cd > 0); e.lastElementChild.style.width = Math.max(0, cd / max) * 100 + '%'; e.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; };
-  set('#hzE', SH.eCd, SHCD.e); { const r = $('#hzR'); r.classList.toggle('ready', SH.surge > 0); r.lastElementChild.textContent = SH.surge > 0 ? '🌋 瞬發！' + Math.ceil(SH.surge) + 's' : '按住・熔岩爆發'; } set('#hzV', SH.allCd || 0, SHCD.all); $('#hzF').classList.toggle('ready', SH.ult >= 100); const T = SH_T[SH.sel]; $('#hzQ').firstChild.nextSibling.textContent = T.el + '・' + T.n; $('#hzQ').style.boxShadow = 'inset 0 -3px 0 ' + T.c;
-  $('#hzbuff').textContent = (SH.buffT > 0 ? '🟢 綠燈 ' + Math.ceil(SH.buffT) + 's　' : '') + (SH.airT > 0 ? '💨 順風' : ''); }
-{ const d = document.createElement('div'); d.id = 'hztools'; d.innerHTML = '<div id="hzbar"><div id="hzname">🐃 水牛薩滿</div><span>大招</span><div class="mb"><b id="hzqb"></b></div><em id="hzqv">0%</em><span id="hzbuff"></span><div class="xupg"><b></b></div></div><div class="hb"><span>魔力</span><div><b id="hzmana"></b></div><em id="hzmanv">100</em></div><div class="row"><div class="tl"><kbd>左鍵</kbd>閃電箭</div><div class="tl" id="hzR"><kbd>右鍵</kbd><span>按住・熔岩爆發</span></div><div class="tl" id="hzQ"><kbd>Q</kbd>火焰<i></i></div><div class="tl" id="hzV"><kbd>V</kbd>緊急封路<i></i></div><div class="tl" id="hzE"><kbd>E</kbd>猛牛撞擊<i></i></div><div class="tl" id="hzF"><kbd>F</kbd>綠燈浪潮<i></i></div></div>'; $('.hud').appendChild(d);
+  set('#hzE', SH.eCd, SHCD.e); { const r = $('#hzR'); r.classList.toggle('ready', SH.surge > 0); r.lastElementChild.textContent = SH.surge > 0 ? '🌋 瞬發！' + Math.ceil(SH.surge) + 's' : '按住・熔岩爆發'; } set('#hzV', SH.allCd || 0, SHCD.all); $('#hzF').classList.toggle('ready', SH.ult >= 100); set('#hzQ', SH.qCd || 0, SHCD.q);
+  $('#hzbuff').textContent = (window.__blT > time ? '🥁 嗜血 ' + Math.ceil(window.__blT - time) + 's　' : '') + (SH.buffT > 0 ? '🟢 綠燈 ' + Math.ceil(SH.buffT) + 's　' : '') + (SH.airT > 0 ? '💨 順風' : ''); }
+{ const d = document.createElement('div'); d.id = 'hztools'; d.innerHTML = '<div id="hzbar"><div id="hzname">🐃 水牛薩滿</div><span>大招</span><div class="mb"><b id="hzqb"></b></div><em id="hzqv">0%</em><span id="hzbuff"></span><div class="xupg"><b></b></div></div><div class="hb"><span>魔力</span><div><b id="hzmana"></b></div><em id="hzmanv">100</em></div><div class="row"><div class="tl"><kbd>左鍵</kbd>閃電箭</div><div class="tl" id="hzR"><kbd>右鍵</kbd><span>按住・熔岩爆發</span></div><div class="tl" id="hzQ"><kbd>Q</kbd>補血小海浪<i></i></div><div class="tl" id="hzV"><kbd>V</kbd>插四圖騰<i></i></div><div class="tl" id="hzE"><kbd>E</kbd>猛牛撞擊<i></i></div><div class="tl" id="hzF"><kbd>F</kbd>嗜血術<i></i></div></div>'; $('.hud').appendChild(d);
   const tl = document.createElement('div'); tl.id = 'shlights'; tl.innerHTML = '<i></i><i></i><i></i><i></i><i></i>'; document.body.appendChild(tl);
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#hztools{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:7px}body.sh #hztools{display:flex}body.sh #tools,body.sh #ammo{display:none!important}#hztools .row{display:flex;gap:8px}' +
     '#hztools .tl.ready{background:#1f8a4acc;color:#fff;box-shadow:0 0 14px #5dff8a}#hzR.ready{background:#c8401acc!important;box-shadow:0 0 16px #ff7a3a!important}#hztools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
@@ -5617,10 +5644,10 @@ CARDS.push(
   { id: 'shAir', s: 'sh', t: '順風車', d: '風圖騰的攻速、跑速加成變強', once: true, f: () => MOD.shAir = true },
   { id: 'shMana', s: 'sh', t: '魔力泉源', d: '魔力上限 +30、回魔速度 +30%', once: true, f: () => { MOD.shMana = true; SH.max = 130; } },
   { id: 'shCharge', s: 'sh', t: '蠻牛', d: '猛牛撞擊冷卻 -30%、撞擊和連環爆傷害 +50%', once: true, f: () => { MOD.shCharge = true; MOD.shChargeD = 1.5; } },
-  { id: 'shUlt', s: 'sh', t: '綠燈多一點', d: '大招充能 +30%', f: () => MOD.shUlt = (MOD.shUlt || 1) * 1.3 },
+  { id: 'shUlt', s: 'sh', t: '嗜血多一點', d: '大招充能 +30%', f: () => MOD.shUlt = (MOD.shUlt || 1) * 1.3 },
   { id: 'shChainAll', s: 'sh', t: '★ 元素過載', d: '進化：閃電箭每一發都是閃電鏈', once: true, evo: true, req: () => UPG.n >= 3, f: () => MOD.shChainAll = true },
   { id: 'shVolc', s: 'sh', t: '★ 火山群', d: '進化：熔岩爆發旁邊會再噴兩座小火山', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.shVolc = true },
-  { id: 'shWave', s: 'sh', t: '★ 大海嘯', d: '進化：綠燈浪潮變成 5 道浪、更寬，傷害 +50%', once: true, evo: true, req: () => UPG.n >= 7, f: () => { MOD.shWave = true; MOD.shUltD = 1.5; } });
+  { id: 'shWave', s: 'sh', t: '★ 大海嘯', d: '進化：補血小海浪變成 3 道浪、更寬，傷害 +50%', once: true, evo: true, req: () => UPG.n >= 7, f: () => { MOD.shWave = true; MOD.shUltD = 1.5; } });
 
 /* ---------- 接到遊戲裡 ---------- */
 { const _uk = upgKey; upgKey = function () { return shOn() ? 'sh' : _uk(); };
@@ -5628,11 +5655,9 @@ CARDS.push(
   const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (!shOn() || !b || b.dead) return _db(b, sc, point, dmg, tag, uv); const r = _db(b, sc, point, dmg, tag, uv); shSurgeTry(tag);
     if (time > SH.noGain && tag !== '燃燒' && tag !== '熔岩' && tag !== '流沙') SH.ult = Math.min(100, SH.ult + Math.min(dmg, 100) * (tag === '火球' || tag === '熔岩爆發' && !SH.inShot ? 0.012 : 0.03) * (MOD.shUlt || 1)); return r; };
   const _ub = useBaton; useBaton = function () { if (shOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (shOn()) return; return _us(); };
-  addEventListener('keydown', e => { if (!playing || !shOn() || UPG.open) return; const c = e.code; if (!['KeyQ', 'KeyE', 'KeyF', 'KeyV', 'KeyR', 'Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(c)) return; e.stopImmediatePropagation(); if (e.repeat || player.dead) return;
-    if (c === 'KeyQ') shQDown(); else if (c === 'KeyE') shE(); else if (c === 'KeyF') shF(); else if (c === 'KeyV') shPlantAll(); else if (c.startsWith('Digit')) { shWheelSel(['F', 'W', 'A', 'E'][+c.slice(5) - 1]); pop('選擇：' + SH_T[SH.sel].el + '・' + SH_T[SH.sel].n, 'ammo'); } }, true);
-  addEventListener('keyup', e => { if (e.code === 'KeyQ' && SH.wheel) { e.stopImmediatePropagation(); shQUp(); } }, true);
+  addEventListener('keydown', e => { if (!playing || !shOn() || UPG.open) return; const c = e.code; if (!['KeyQ', 'KeyE', 'KeyF', 'KeyV', 'KeyR'].includes(c)) return; e.stopImmediatePropagation(); if (e.repeat || player.dead) return;
+    if (c === 'KeyQ') shWave(); else if (c === 'KeyE') shE(); else if (c === 'KeyF') shF(); else if (c === 'KeyV') shPlantAll();  }, true);
   addEventListener('mousemove', e => { if (SH.wheel && SH.wheel.open) { SH.wheel.x += e.movementX; SH.wheel.y += e.movementY; e.stopImmediatePropagation(); } }, true);
-  addEventListener('wheel', e => { if (!playing || !shOn()) return; const i = SH_WHEEL.indexOf(SH.sel), n = (i + (e.deltaY > 0 ? 1 : 3)) % 4; shWheelSel(SH_WHEEL[n]); pop('選擇：' + SH_T[SH.sel].el + '・' + SH_T[SH.sel].n, 'ammo'); e.stopImmediatePropagation(); }, { capture: true, passive: true });
   cvs.addEventListener('mousedown', e => { if (!playing || !shOn() || e.button !== 2) return; e.stopImmediatePropagation(); if (player.dead || SH.dash) return; if (SH.surge > 0) { SH.surge = 0; shLavaRelease(true); return; } SH.chg = 0; SH.full = false; SH.lockP = null; }, true);
   addEventListener('mouseup', e => { if (e.button === 2 && SH.chg >= 0) shLavaRelease(); }, true); addEventListener('blur', () => { SH.chg = -1; if (SH.wheel) { SH.wheel = null; document.body.classList.remove('shwh'); } });
   const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); shUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); shHud(); };
@@ -9321,7 +9346,7 @@ samSlash = coopWrap(samSlash, 'melee'); samQ = coopWrap(samQ, 'melee', 1); samF 
 tankSwing = coopWrap(tankSwing, 'melee'); tkThrow = coopWrap(tkThrow, 'throw', 1); tankF = coopWrap(tankF, 'ult', 1); tankE = coopWrap(tankE, 'dash');
 tigerSwing = coopWrap(tigerSwing, 'melee'); tgFire = coopWrap(tgFire, 'ball', 1); tigerQ = coopWrap(tigerQ, 'melee', 1); tigerF = coopWrap(tigerF, 'ult', 1); tigerE = coopWrap(tigerE, 'dash');
 wrSwing = coopWrap(wrSwing, 'melee'); wrThrow = coopWrap(wrThrow, 'throw', 1); wrQ = coopWrap(wrQ, 'dash'); wrE = coopWrap(wrE, 'melee', 1); wrF = coopWrap(wrF, 'ult', 1);
-shBolt = coopWrap(shBolt, 'bolt'); shLavaRelease = coopWrap(shLavaRelease, 'ball', 1); shPlant = coopWrap(shPlant, 'throw', 1); shE = coopWrap(shE, 'dash'); shF = coopWrap(shF, 'ult', 1); bvThrow = coopWrap(bvThrow, 'throw'); bvQ = coopWrap(bvQ, 'throw', 1); bvE = coopWrap(bvE, 'dash'); bvF = coopWrap(bvF, 'ult', 1); dsRoll = coopWrap(dsRoll, 'dash'); dsTape = coopWrap(dsTape, 'throw', 1); dsUlt = coopWrap(dsUlt, 'ult', 1); copBang = coopWrap(copBang, 'throw', 1); copHealCast = coopWrap(copHealCast, 'dash'); copUlt = coopWrap(copUlt, 'ult', 1); owShoot = coopWrap(owShoot, 'bolt'); owlQ = coopWrap(owlQ, 'ball', 1); owlF = coopWrap(owlF, 'ult', 1); owlE = coopWrap(owlE, 'dash');
+shWave = coopWrap(shWave, 'ball', 1); shBolt = coopWrap(shBolt, 'bolt'); shLavaRelease = coopWrap(shLavaRelease, 'ball', 1); shPlant = coopWrap(shPlant, 'throw', 1); shE = coopWrap(shE, 'dash'); shF = coopWrap(shF, 'ult', 1); bvThrow = coopWrap(bvThrow, 'throw'); bvQ = coopWrap(bvQ, 'throw', 1); bvE = coopWrap(bvE, 'dash'); bvF = coopWrap(bvF, 'ult', 1); dsRoll = coopWrap(dsRoll, 'dash'); dsTape = coopWrap(dsTape, 'throw', 1); dsUlt = coopWrap(dsUlt, 'ult', 1); copBang = coopWrap(copBang, 'throw', 1); copHealCast = coopWrap(copHealCast, 'dash'); copUlt = coopWrap(copUlt, 'ult', 1); owShoot = coopWrap(owShoot, 'bolt'); owlQ = coopWrap(owlQ, 'ball', 1); owlF = coopWrap(owlF, 'ult', 1); owlE = coopWrap(owlE, 'dash');
 
 /* ---------- 收到的東西 ---------- */
 { const _d2 = pvpData2; pvpData2 = function (d) {
@@ -9330,6 +9355,8 @@ shBolt = coopWrap(shBolt, 'bolt'); shLavaRelease = coopWrap(shLavaRelease, 'ball
     case 'bvs': coopBvIn(d); return;
     case 'shs': coopShIn(d); return;
     case 'wrb': if (window.__wrRoarIn) window.__wrRoarIn(d); return;
+    case 'shq': if (window.__shWaveIn) window.__shWaveIn(d); return;
+    case 'shbl': if (window.__shBloodIn) window.__shBloodIn(d); return;
     case 'tm': if (!PVP.host) coopApplyState(d); return;
     case 'bn': if (!PVP.host) __O.banner(d.a, d.b); return;
     case 'fd': if (!PVP.host) __O.feed(d.a, d.b); return;
