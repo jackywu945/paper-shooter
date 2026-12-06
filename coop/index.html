@@ -5649,6 +5649,93 @@ function shRemoteFire(from, to) { const d = to.clone().sub(from).normalize(), f 
   XT.push({ t: Math.min(1.6, L), fn: () => { if (f) { try { f.hit(to.clone()); } catch (e) { } f.life = 0.01; } burst(to, ['#ffd27a', '#ff6a2a'], 6, 3); } }); }
 window.__sh = { remote: { mk: shRemoteMk, kill: shRemoteKill, fire: shRemoteFire, T: SH_T }, all: () => { SH.allCd = 0; shPlantAll(); }, dbg: () => { const A = shPick(60, 0.35), L = bots.filter(b => shNear(b)).slice(0, 3); return [A.wall ? A.o.distanceTo(A.wall).toFixed(1) : 'nowall', A.b ? 'B' : 'none', L.map(b => { const [c, h] = samC(b); const v = c.clone().sub(A.o), tt = v.dot(A.d); return c.y.toFixed(1) + '/' + h.toFixed(1) + '/t' + tt.toFixed(1) + '/off' + v.addScaledVector(A.d, -tt).length().toFixed(2) + '/' + [b.on, b.dead, b.hide, b.rise].join(':'); }).join(' ')]; }, SH, root: shRoot, plant: k => { SH.tCd = 0; shPlant(k); }, e: () => shE(), f: () => shF(), lava: c => { SH.chg = c; shLavaRelease(); }, surge: () => { SH.surge = 10; }, inst: () => { SH.surge = 0; shLavaRelease(true); } }; /* 測試用 */
 /* ==SH-END== */
+/* ==G3-BEGIN== 3D 精英怪「攻城魔像」：月神殿原本的紙片魔像換成真正立體的模型（Blender 做的 nm/golem.json，拆成 12 個關節，動作用程式算）。
+   玩法數值沒動（血、速度、打水晶的傷害都照 tp 的表）；紙片還留著但畫不出來，只拿來當「打得到的範圍」。
+   動作：從地底爬出來→吼叫；像大猩猩一樣拳頭撐地走路（每一步地面會震）；走到水晶旁邊舉起雙拳往下砸；你靠太近會被橫掃；被打會晃、被冰會變藍；死掉整隻垮成一堆石頭。
+   單機、多人的房主和隊友都看得到（隊友那邊用位置、姿勢、血量的變化來推動作）。 */
+const G3 = { K: null, j: null, req: false, rigs: new Map(), debris: [], rings: [], SC: 0.92 };
+function g3Load() { if (G3.req) return; G3.req = true; fetch('nm/golem.json').then(r => r.json()).then(j => { G3.j = j; G3.K = hamBuild(j, typeof katEnv === 'function' ? katEnv() : null); }).catch(() => { G3.req = false; }); }
+function g3Client() { return typeof PVP !== 'undefined' && PVP.on && !PVP.host; }
+function g3Sprite(b, show) { for (const m of [b.mesh, b.back]) { m.material.colorWrite = show; m.material.depthWrite = show; } b.mesh.castShadow = show; }
+function g3Make(b) { const K = G3.K, j = G3.j, root = new THREE.Group(), J = {}, mats = new Map(), stone = [], hot = [];
+  for (const k in j.joints) J[k] = new THREE.Group();
+  for (const k in j.joints) { const d = j.joints[k], p = d.p, q = d.parent ? j.joints[d.parent].p : [0, 0, 0]; J[k].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); J[k].userData.rest = J[k].position.clone(); (d.parent ? J[d.parent] : root).add(J[k]); }
+  for (const m of K.g.children) { const jn = m.name.split('_')[1]; if (!J[jn]) continue; let mat = mats.get(m.material); if (!mat) { mat = m.material.clone(); mat.userData.c0 = mat.color.clone(); mats.set(m.material, mat); if (mat.emissiveMap) hot.push(mat); else if (/_(S|D)$/.test(m.name)) stone.push(mat); }
+    const c = new THREE.Mesh(m.geometry, mat), p = j.joints[jn].p; c.position.set(-p[0], -p[1], -p[2]); c.castShadow = true; c.frustumCulled = false; J[jn].add(c); }
+  const mark = (jn, key, col, s) => { const sp = new THREE.Sprite(glowMat(col)), p = j.joints[jn].p, q = j.marks[key]; sp.position.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); sp.scale.setScalar(s); sp.renderOrder = 4; J[jn].add(sp); return sp; };
+  const glows = { core: mark('torso', 'core', '#4ab8ff', 1.7), eyeL: mark('head', 'eyeL', '#7ad0ff', 0.42), eyeR: mark('head', 'eyeR', '#7ad0ff', 0.42) };
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 44; const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true })); bar.scale.set(3.4, 0.58, 1); bar.position.set(0, 5.75, 0); bar.renderOrder = 9; root.add(bar);
+  root.scale.setScalar(G3.SC * (b.g.scale.x || 1)); scene.add(root); const p0 = b.g.position;
+  return { root, J, mats: [...mats.values()], stone, hot, glows, bar, cv, lx: p0.x, lz: p0.z, ph: R() * 6, mv: 0, yaw: Math.atan2(-p0.x, -p0.z), act: null, thr: false, fl: 0, flS: 1, hp: b.hp, hpDrawn: -1, seed: R() * 9, step: 0, rose: !(b.rise > 0 || b.tilt.position.y < -0.05), roar: 0, dead: false, wind: 0 }; }
+function g3Bar(b, Rg) { const k = Math.max(0, Math.min(1, b.hp / (b.hp0 || 1))), q = Math.round(k * 100); if (q === Rg.hpDrawn) return; Rg.hpDrawn = q; const x = Rg.cv.getContext('2d'); x.clearRect(0, 0, 256, 44);
+  x.font = '900 17px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000c'; x.strokeText('精英・攻城魔像', 128, 16); x.fillStyle = '#ffd98a'; x.fillText('精英・攻城魔像', 128, 16);
+  x.fillStyle = '#000b'; x.fillRect(8, 24, 240, 14); x.fillStyle = k > 0.35 ? '#ff9a3a' : '#ff4a3a'; x.fillRect(10, 26, 236 * k, 10); x.strokeStyle = '#ffe2a8'; x.lineWidth = 1.5; x.strokeRect(8.5, 24.5, 239, 13); Rg.bar.material.map.needsUpdate = true; }
+function g3Shake(p, k, far) { const d = Math.hypot(player.pos.x - p.x, player.pos.z - p.z), f = Math.max(0, 1 - d / (far || 24)); if (f > 0) shake = Math.max(shake, k * f); return f; }
+function g3Thud(f, big) { if (!ac || f <= 0.02) return; const t = ac.currentTime; noise(t, big ? 0.5 : 0.22, (big ? 0.5 : 0.26) * f, big ? 500 : 280, 40); tone(t, big ? 0.45 : 0.2, (big ? 0.5 : 0.3) * f, big ? 62 : 70, 30, 'sine'); }
+function g3Ring(p, r1, col) { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), new THREE.MeshBasicMaterial({ color: col || '#d8c8a8', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -PI / 2; m.position.set(p.x, p.y + 0.08, p.z); scene.add(m); G3.rings.push({ m, t: 0, r1 }); }
+function g3Impact(Rg, big) { const f = new V3(Math.sin(Rg.yaw), 0, Math.cos(Rg.yaw)), p = Rg.root.position.clone().addScaledVector(f, 2.3 * G3.SC); p.y = heightAt(p.x, p.z);
+  fxSphere(p.clone().setY(p.y + 0.3), big ? 46 : 20, big ? 9 : 5, 0.7, 0.7, 0.2, FC.dust, FC.smoke, false, 0.4, 1.2); for (let k = 0; k < (big ? 16 : 6); k++) fx(p.x + rs() * 1.6, p.y + 0.2, p.z + rs() * 1.6, rs() * 6, 5 + R() * 6, rs() * 6, 1.1, 0.2, 0.14, FC.rock, FC.dust, false, 1, 16);
+  if (big) { g3Ring(p, 6.5); g3Ring(p, 4, '#8fd0ff'); burst(p.clone().setY(p.y + 0.5), ['#8fd0ff', '#ffffff', '#b8ab94'], 14, 6); } g3Thud(g3Shake(p, big ? 0.9 : 0.5, 30), true); }
+/* 死掉：每個關節各自飛出去，掉在地上變成一堆石頭，過幾秒沉進地裡 */
+function g3Crumble(b, Rg) { Rg.dead = true; const root = Rg.root; for (const m of Rg.stone) { m.emissive.setRGB(0, 0, 0); m.color.copy(m.userData.c0); } for (const m of Rg.hot) m.emissiveIntensity = 0.15; root.updateMatrixWorld(true); root.remove(Rg.bar); Rg.bar.material.map.dispose(); Rg.bar.material.dispose(); for (const k in Rg.glows) Rg.glows[k].parent.remove(Rg.glows[k]);
+  const c = root.position.clone(); c.y += 2.6 * root.scale.y; const L = [];
+  for (const k in Rg.J) { const g = Rg.J[k], me = g.children.find(o => o.isMesh); if (!me) continue; if (!me.geometry.boundingSphere) me.geometry.computeBoundingSphere(); const bs = me.geometry.boundingSphere; L.push([g, g.matrixWorld.clone(), bs.center.clone().add(me.position), bs.radius]); }
+  for (const [g, M, lc, r] of L) { scene.add(g); M.decompose(g.position, g.quaternion, g.scale); const wc = lc.clone().applyMatrix4(M), out = wc.clone().sub(c); out.y = 0; if (out.lengthSq() < 0.01) out.set(rs(), 0, rs()); out.normalize();
+    G3.debris.push({ g, lc, r: r * g.scale.x, v: out.multiplyScalar(1.5 + R() * 3).add(new V3(rs(), 2.5 + R() * 4, rs())), w: new V3(rs() * 3, rs() * 3, rs() * 3), t: 0, rest: false, Rg }); }
+  scene.remove(root); Rg.root = null; Rg.pieces = L.length;
+  fxSphere(c, 60, 10, 1.0, 0.9, 0.3, FC.dust, FC.smoke, false, 0.5, 1.4); fxSphere(c, 30, 12, 0.6, 0.5, 0.04, FC.white, FC.cyan, true, 2, 2); burst(c, ['#4ab8ff', '#ffffff', '#b8ab94', '#7fa040'], 30, 8); g3Ring(root.position, 7, '#8fd0ff'); g3Thud(g3Shake(c, 1.1, 40), true); }
+function g3DebrisUpdate(dt) { for (let i = G3.debris.length - 1; i >= 0; i--) { const D = G3.debris[i], g = D.g; D.t += dt;
+    if (!D.rest) { D.v.y -= 20 * dt; g.position.addScaledVector(D.v, dt); const a = D.w.length(); if (a > 0.01) g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(D.w.clone().normalize(), a * dt));
+      const wc = D.lc.clone().multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position), gy = heightAt(wc.x, wc.z) + D.r * 0.55; if (wc.y < gy) { g.position.y += gy - wc.y; if (Math.abs(D.v.y) > 2.2) { g3Thud(g3Shake(wc, 0.18, 18) * 0.5, false); fx(wc.x, gy - D.r * 0.4, wc.z, rs() * 2, 1 + R() * 2, rs() * 2, 0.6, 0.5, 0.9, FC.dust, FC.smoke, false); } D.v.y *= -0.28; D.v.x *= 0.55; D.v.z *= 0.55; D.w.multiplyScalar(0.45); if (Math.abs(D.v.y) < 0.9) { D.rest = true; D.restT = D.t; } } }
+    else if (D.t > Math.max(4, D.restT + 2.5)) { g.position.y -= dt * 0.7; if (D.t > Math.max(4, D.restT + 2.5) + 3.2) { scene.remove(g); G3.debris.splice(i, 1); if (--D.Rg.pieces <= 0) for (const m of D.Rg.mats) m.dispose(); } } }
+  for (let i = G3.rings.length - 1; i >= 0; i--) { const Q = G3.rings[i]; Q.t += dt; const u = Q.t / 0.55; Q.m.scale.setScalar(0.5 + Q.r1 * (1 - (1 - u) * (1 - u))); Q.m.material.opacity = 0.8 * Math.max(0, 1 - u); if (u >= 1) { scene.remove(Q.m); Q.m.geometry.dispose(); Q.m.material.dispose(); G3.rings.splice(i, 1); } } }
+function g3Free(b, Rg) { if (Rg.root) { scene.remove(Rg.root); Rg.bar.material.map.dispose(); Rg.bar.material.dispose(); for (const m of Rg.mats) m.dispose(); } g3Sprite(b, true); G3.rigs.delete(b); }
+const g3L = (a, b, t) => a + (b - a) * t, g3E = t => t * t * (3 - 2 * t);
+function g3Anim(b, Rg, dt) { const pos = b.g.position, P = player, S = b.K.mob, J = Rg.J, client = g3Client();
+  if (b.dead) { if (!Rg.dead) g3Crumble(b, Rg); return; } if (Rg.dead) return;
+  const dx = pos.x - Rg.lx, dz = pos.z - Rg.lz, dist = Math.hypot(dx, dz); Rg.lx = pos.x; Rg.lz = pos.z; const frozen = b.frozenT > 0, held = frozen || (!client && b.stunT > 0), moving = dt > 0 && dist / dt > 0.15 && dist < 3 && !held;
+  Rg.mv += ((moving ? 1 : 0) - Rg.mv) * Math.min(1, dt * 5); const dC = Math.hypot(pos.x, pos.z), dP = Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z);
+  /* 從地底爬出來 */ const kk = !client && b.rise > 0 ? Math.pow(Math.min(1, b.rise / 0.75), 2) : Math.max(0, -b.tilt.position.y / 2.2), rising = kk > 0.001; if (rising) { Rg.rose = false; if (R() < 0.6) fx(pos.x + rs() * 2.2, pos.y + 0.1, pos.z + rs() * 2.2, rs() * 2, 1.5 + R() * 3, rs() * 2, 0.8, 0.5, 1.0, FC.dust, FC.smoke, false); if (R() < 0.2) fx(pos.x + rs() * 2, pos.y + 0.2, pos.z + rs() * 2, rs() * 4, 4 + R() * 4, rs() * 4, 1, 0.16, 0.12, FC.rock, FC.dust, false, 1, 16); if (!Rg.rumT || time - Rg.rumT > 0.25) { Rg.rumT = time; g3Thud(g3Shake(pos, 0.22, 30) * 0.7, false); } }
+  else if (!Rg.rose) { Rg.rose = true; Rg.roar = 1.3; g3Thud(g3Shake(pos, 0.7, 40), true); if (ac) { const t = ac.currentTime; tone(t, 1.1, 0.3, 82, 44, 'sawtooth'); tone(t, 1.1, 0.2, 61, 38, 'square'); noise(t, 1.0, 0.25, 420, 90); } feed('精英・攻城魔像出現了！', '牠一拳扣水晶一大截'); g3Ring(pos, 6); }
+  Rg.root.position.set(pos.x, pos.y - 5.0 * kk * G3.SC, pos.z); Rg.bar.visible = !rising && !b.hide; g3Bar(b, Rg);
+  /* 被打：晃一下、發紅 */ if (b.hp < Rg.hp - 0.5) { Rg.fl = Math.min(1, Rg.fl + Math.min(0.6, 0.15 + (Rg.hp - b.hp) / 300)); Rg.flS = R() < 0.5 ? 1 : -1; } Rg.hp = b.hp; Rg.fl = Math.max(0, Rg.fl - dt * 4);
+  for (const m of Rg.stone) { m.emissive.setRGB(Rg.fl * 0.26, Rg.fl * 0.07, Rg.fl * 0.04); m.color.copy(m.userData.c0); if (frozen) m.color.multiply(new THREE.Color('#8fc8ff')); else if (b.chill > 20) m.color.multiply(new THREE.Color('#cfe6ff')); }
+  if (held) return;
+  /* 出招判斷：紙片換成「攻擊」姿勢的那一刻＝打下去了 */ const thr = b.pose === 'throw'; let wind = 0;
+  if (!client && !moving && !Rg.act && typeof b.atkT === 'number' && b.atkT < 0.9 && dC < (S.reach || 4.3) + 1.2 && !rising) wind = 1 - Math.max(0, b.atkT) / 0.9;
+  if (thr && !Rg.thr && !rising) { const nearC = dC < (S.reach || 4.3) + 1.5, swipe = client ? dP < 4.2 && !nearC : b.pT > 1.9 && dP < 4.2 && !(b.atkT > 2); Rg.act = { k: swipe ? 'swipe' : 'slam', t: swipe || Rg.wind > 0.5 ? 0 : -0.22, hit: false }; if (swipe) Rg.tyaw = Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z); } Rg.thr = thr; Rg.wind = wind;
+  /* 面向：走路朝前進方向；站著朝水晶（或剛剛橫掃的方向） */ let ty = Rg.yaw; if (moving && dist > 0.002) ty = Math.atan2(dx, dz); else if (Rg.act && Rg.act.k === 'swipe') ty = Rg.tyaw; else if (!moving && dC < 9) ty = Math.atan2(-pos.x, -pos.z);
+  let dy = ty - Rg.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); Rg.yaw += dy * Math.min(1, dt * 3.5); Rg.root.rotation.y = Rg.yaw;
+  /* 走路（像大猩猩，拳頭撐地）＋站著呼吸 */ if (moving) Rg.ph += dist * 2.0 / G3.SC; const s = Math.sin(Rg.ph), c = Math.cos(Rg.ph), w = Rg.mv, br = Math.sin(time * 1.3 + Rg.seed);
+  const T = { pelvis: [0.05 * w, s * 0.07 * w, c * 0.03 * w], torso: [0.08 + 0.07 * w + br * 0.014, -s * 0.13 * w, -s * 0.03 * w], head: [-0.04 + br * 0.02 - 0.05 * w, s * 0.09 * w, 0], jaw: [0.03 + Math.max(0, br) * 0.04, 0, 0],
+    thighL: [-s * 0.5 * w, 0, 0.02], shinL: [Math.max(0, c) * 0.7 * w, 0, 0], thighR: [s * 0.5 * w, 0, -0.02], shinR: [Math.max(0, -c) * 0.7 * w, 0, 0],
+    armUL: [0.04 + s * 0.34 * w, 0, 0.07 + br * 0.01], armFL: [-0.1 - Math.max(0, -c) * 0.3 * w, 0, 0], armUR: [0.04 - s * 0.34 * w, 0, -0.07 - br * 0.01], armFR: [-0.1 - Math.max(0, c) * 0.3 * w, 0, 0] };
+  let lift = -0.1 * w * Math.abs(s), kS = 9; const st = Math.floor(Rg.ph / PI + 0.5); if (st !== Rg.step) { Rg.step = st; if (w > 0.4 && !rising) { const side = st % 2 ? 1 : -1, fp = new V3(pos.x + Math.cos(Rg.yaw) * 0.7 * side + Math.sin(Rg.yaw) * 0.6, pos.y + 0.15, pos.z - Math.sin(Rg.yaw) * 0.7 * side + Math.cos(Rg.yaw) * 0.6); fxSphere(fp, 8, 2.5, 0.6, 0.5, 0.9, FC.dust, FC.smoke, false, 0.2, 0.6); g3Thud(g3Shake(fp, 0.3, 22), false); } }
+  const ov = (O, wt) => { for (const k in O) { const a = T[k], o = O[k]; for (let i = 0; i < 3; i++) a[i] = g3L(a[i], o[i], wt); } };
+  /* 吼叫（剛爬出來）*/ if (Rg.roar > 0) { Rg.roar -= dt; const u = Math.min(1, Rg.roar / 0.3, (1.3 - Rg.roar) / 0.25), q = Math.sin(time * 38) * 0.03; ov({ torso: [-0.22 + q, 0, 0], head: [-0.45, 0, q], jaw: [0.62, 0, 0], armUL: [-0.5, 0, 0.75], armUR: [-0.5, 0, -0.75], armFL: [-0.9, 0, 0], armFR: [-0.9, 0, 0] }, g3E(Math.max(0, u))); if (u > 0.8) g3Shake(pos, 0.25, 30); }
+  /* 舉拳（蓄力）→ 往下砸 */ const A = Rg.act; let e = g3E(Math.max(wind, A && A.k === 'slam' && A.t < 0 ? (A.t + 0.22) / 0.22 : 0));
+  if (A && A.k === 'slam' && A.t >= 0) { const u = Math.min(1, A.t / 0.12), out = A.t < 0.5 ? 1 : Math.max(0, 1 - (A.t - 0.5) / 0.45); kS = A.t < 0.22 ? 34 : 8; e = 0;
+    ov({ armUL: [g3L(-2.75, -0.62, u), 0, 0.12], armUR: [g3L(-2.75, -0.62, u), 0, -0.12], armFL: [g3L(-0.55, -0.5, u), 0, 0], armFR: [g3L(-0.55, -0.5, u), 0, 0], torso: [g3L(-0.3, 0.52, u), 0, 0], head: [g3L(-0.35, -0.3, u), 0, 0], jaw: [0.5, 0, 0], thighL: [-0.3 * u, 0, 0.05], thighR: [-0.3 * u, 0, -0.05], shinL: [0.45 * u, 0, 0], shinR: [0.45 * u, 0, 0] }, out); lift = -0.22 * u * out;
+    if (!A.hit && A.t >= 0.11) { A.hit = true; g3Impact(Rg, true); } }
+  if (e > 0) { const q = Math.sin(time * 30) * 0.015 * e; ov({ armUL: [-2.75 + q, 0, 0.12], armUR: [-2.75 - q, 0, -0.12], armFL: [-0.55, 0, 0], armFR: [-0.55, 0, 0], torso: [-0.3, 0, 0], head: [-0.35, 0, 0], jaw: [0.55, 0, 0], pelvis: [-0.06, 0, 0] }, e); kS = 10; }
+  /* 橫掃（你靠太近）：右手從外往內掃 */ if (A && A.k === 'swipe') { const u = Math.min(1, Math.max(0, A.t) / 0.42), wt = Math.min(1, A.t / 0.08, (0.62 - A.t) / 0.2), q = g3E(u); kS = 22;
+    ov({ armUR: [-1.25, g3L(-1.0, 1.0, q), -0.35], armFR: [-0.35, 0, 0], torso: [0.22, g3L(-0.45, 0.5, q), 0], head: [0, g3L(-0.2, 0.3, q), 0], jaw: [0.4, 0, 0], armUL: [0.3, 0, 0.3] }, Math.max(0, wt)); if (!A.hit && u > 0.5) { A.hit = true; g3Impact(Rg, false); } }
+  if (A) { A.t += dt; if (A.t > (A.k === 'slam' ? 0.95 : 0.62)) Rg.act = null; }
+  /* 被打的晃動 */ if (Rg.fl > 0) { T.torso[0] -= 0.12 * Rg.fl; T.torso[2] += 0.07 * Rg.fl * Rg.flS; T.head[0] -= 0.16 * Rg.fl; T.head[2] -= 0.1 * Rg.fl * Rg.flS; kS = Math.max(kS, 16); }
+  const kq = Math.min(1, dt * kS); for (const k in T) { const r = J[k].rotation, a = T[k]; r.x += (a[0] - r.x) * kq; r.y += (a[1] - r.y) * kq; r.z += (a[2] - r.z) * kq; }
+  J.pelvis.position.y += (J.pelvis.userData.rest.y + lift - J.pelvis.position.y) * Math.min(1, dt * 14); Rg.root.rotation.z = s * 0.03 * w;
+  /* 發光：核心、眼睛、回紋（蓄力時更亮，血少會閃）*/ const low = b.hp < (b.hp0 || 1) * 0.3, pul = 0.85 + 0.15 * Math.sin(time * (low ? 14 : 3) + Rg.seed), gk = pul * (1 + e * 1.2 + (A && A.k === 'slam' && A.t >= 0 && A.t < 0.3 ? 1.2 : 0)) * (low ? 0.75 + 0.25 * Math.sin(time * 23) : 1);
+  Rg.glows.core.scale.setScalar(1.6 * gk); Rg.glows.eyeL.scale.setScalar(0.42 * gk); Rg.glows.eyeR.scale.setScalar(0.42 * gk); for (const m of Rg.hot) m.emissiveIntensity = 0.9 * gk + Rg.fl; }
+function g3Update(dt) { g3DebrisUpdate(dt); const on = LEVEL === 6 && typeof TP !== 'undefined' && TP.mobs && TP.mobs.length;
+  if (!on) { if (G3.rigs.size) for (const [b, Rg] of [...G3.rigs]) g3Free(b, Rg); return; }
+  for (const b of TP.mobs) { const is = b.on && b.g.visible && b.K && b.K.id === 'm_golem'; let Rg = G3.rigs.get(b);
+    if (is && !Rg) { if (!G3.K) { g3Load(); continue; } Rg = g3Make(b); G3.rigs.set(b, Rg); g3Sprite(b, false); }
+    else if (!is && Rg) { g3Free(b, Rg); continue; }
+    if (Rg) try { g3Anim(b, Rg, dt); } catch (e) { if (!G3.err) { G3.err = String(e.stack || e).slice(0, 300); console.warn('g3', e); } } } }
+{ const _mwG = mageWorld; mageWorld = function (dt) { _mwG(dt); g3Update(dt); };
+  const _slG = setLevel; setLevel = function (n) { const r = _slG.apply(this, arguments); if (LEVEL === 6) g3Load(); return r; }; }
+window.__g3 = { G3, spawn: (x, z) => tpMobSpawn('m_golem', 0, [x, z]) }; /* 測試用 */
+/* ==G3-END== */
 /* ==MENU-BEGIN== 選單改成三步：點一下進入 → 選關卡 → 選角色（這關不能選角色就直接開始）。
    暫停、考完回到選單時，直接停在「選角色／繼續」那一步，可以按「← 換關卡」回去。 */
 const MENU_CHR = [0, 1, 6, 7], MENU_OPT = [4], MENU_MP = { 1: '夜市對戰', 6: '月神殿合作' }, MENU_MPURL = 'https://jackywu945.github.io/paper-shooter/coop/';
@@ -5684,6 +5771,7 @@ function menuPick(n) { if (playing || window.__coopSite) return; const direct = 
   new MutationObserver(() => { if (!$('#menu').hidden && !window.__coopSite && (stats.shots || stats.kills || stats.deaths || go.textContent !== '開始遊戲')) menuStage(3); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
   const _sl = setLevel; setLevel = function (n) { const r = _sl.apply(this, arguments); if (document.body.classList.contains('ms3')) menuS3(); return r; }; }
 /* ==MENU-END== */
+
 
 
 
