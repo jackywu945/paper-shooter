@@ -4976,7 +4976,15 @@ function dsAt(root, p) { let o = root; for (const i of p) { o = o && o.children[
 /* ---------- 左手那把手槍（右手是遊戲原本的手槍） ---------- */
 function dsGun2() { if (DS.p2) return DS.p2; const path = dsPath(pMuzzle, pistol), g = pistol.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); camera.add(g);
   DS.p2 = g; DS.m2 = dsAt(g, path); if (DS.m2) for (const c of [...DS.m2.children]) if (c.isGroup) DS.m2.remove(c); DS.f2 = flash.clone(true); DS.f2.position.copy(flash.position); DS.f2.visible = false; if (DS.m2) DS.m2.add(DS.f2); g.visible = false; return g; }
-function dsGun2Sync(dt) { const g = DS.p2; if (!g) return; const on = dsOn() && DS.style !== 'snp' && pistol.visible && !player.dead && !(DS.roll); g.visible = on; if (!on) return;
+/* 換彈匣甩槍：槍在手指上往前轉一圈再接回來（兩把錯開一點點）。把槍的零件包進一層「轉盤」，繞槍身中心轉，零件原本的位置不動 */
+function dsSpinRig(g) { let s = g.children.find(o => o.name === 'dsSpin'); if (s) return s; s = new THREE.Group(); s.name = 'dsSpin'; const kids = [...g.children]; for (const k of kids) { g.remove(k); s.add(k); } g.add(s);
+  const box = new THREE.Box3(), inv = new THREE.Matrix4(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert(); s.traverse(o => { if (o.isMesh) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
+  s.userData.pv = box.isEmpty() ? new V3() : box.getCenter(new V3()); return s; }
+function dsSpinSet(g, a) { if (!g) return; const s = dsSpinRig(g), pv = s.userData.pv; s.rotation.set(a, 0, 0); s.position.copy(pv).sub(pv.clone().applyEuler(s.rotation)); }
+function dsSpinUpdate(dt) { const P = player, on = dsOn() && DS.style !== 'snp' && !P.dead; if (on && P.reload > 0 && !DS.spinOn) { DS.spinOn = true; DS.spinT = 0; DS.spinD = Math.min(0.6, Math.max(0.35, WEAP[1].reload * 0.6)); if (ac) { const t0 = ac.currentTime; noise(t0, 0.25, 0.05, 3000, 900, 'bandpass'); tone(t0 + 0.32, 0.05, 0.12, 900, 700, 'square'); } }
+  if (!(P.reload > 0)) DS.spinOn = false; let a1 = 0, a2 = 0; if (DS.spinT !== undefined && DS.spinT < DS.spinD + 0.1) { DS.spinT += dt; const f = u => { u = Math.max(0, Math.min(1, u)); return -(u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) * PI * 2; }; a1 = f(DS.spinT / DS.spinD); a2 = f((DS.spinT - 0.08) / DS.spinD); }
+  if (!on) { a1 = a2 = 0; } dsSpinSet(pistol, a1); if (DS.p2) dsSpinSet(DS.p2, a2); }
+function dsGun2Sync(dt) { dsSpinUpdate(dt); const g = DS.p2; if (!g) return; const on = dsOn() && DS.style !== 'snp' && pistol.visible && !player.dead && !(DS.roll); g.visible = on; if (!on) return;
   DS.rl = (DS.rl || 0) + ((player.reload > 0 ? 1 : 0) - (DS.rl || 0)) * Math.min(1, dt * 12); /* 換彈匣時左手那把放低、往外收，才不會跟右手卡在一起 */
   g.position.set(-Math.abs(pistol.position.x) - 0.05 - DS.rl * 0.06, pistol.position.y - DS.rl * 0.16, pistol.position.z + DS.k2 * 0.04 + DS.rl * 0.04); g.rotation.set(pistol.rotation.x + DS.k2 * 0.25 - DS.rl * 0.5, -pistol.rotation.y - DS.rl * 0.3, -pistol.rotation.z + DS.rl * 0.4); g.scale.copy(pistol.scale); DS.k2 = Math.max(0, DS.k2 - dt * 10);
   if (DS.f2) { DS.f2.visible = DS.f2T > 0; DS.f2T -= dt; } }
