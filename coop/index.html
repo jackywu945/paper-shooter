@@ -6106,14 +6106,13 @@ function dsvLoad() { if (DSV.on || !ac) return; DSV.on = true; fetch('snd/ds_pac
 function dsv(k, gap, force) { if (!dsOn()) return false; dsvLoad(); if (time - (DSV.t[k] ?? -99) < (gap || 0)) return false; if (!force && time - DSV.last < 1.1) return false;
   const L = DSV_M[k]; if (!L) return false; let f = L[(Math.random() * L.length) | 0]; if (L.length > 1 && f === DSV.p[k]) f = L[(L.indexOf(f) + 1) % L.length];
   if (playSample(['dsv_' + f], 1.0, 1)) { DSV.last = time; DSV.t[k] = time; DSV.p[k] = f; return true; } return false; }
-{ const _ps = playerShoot; playerShoot = function () { const r = _ps.apply(this, arguments); try { if (dsOn() && !DS.kata && !DS.heli) { DSV.shots++; if (DS.style === 'snp' ? DSV.shots % 3 === 0 : time - (DSV.t.atk ?? -99) > 3) dsv('atk', DS.style === 'snp' ? 0 : 3); } } catch (e) { } return r; }; }
-{ const _hp = hurtPlayer; hurtPlayer = function (dmg) { const P = player, h0 = P.hp; const r = _hp.apply(this, arguments); try { if (dsOn() && !P.dead && P.hp < h0) dsv('hurt', 1.6); } catch (e) { } return r; }; }
+/* 左鍵開槍不喊（使用者 12/07：開槍太頻繁，只給有冷卻的技能配語音） */
+{ const _hp = hurtPlayer; hurtPlayer = function (dmg) { const P = player, h0 = P.hp; const r = _hp.apply(this, arguments); try { if (dsOn() && !P.dead && h0 - P.hp >= 15) dsv('hurt', 5); } catch (e) { } return r; }; }
 { const _db = damageBot; damageBot = function (b, sc, point, dmg, tag) { const was = b && b.dead; const r = _db.apply(this, arguments); try { if (dsOn() && b && !was && b.dead) {
     const S = b.K && b.K.mob;
     if (S && S.boss) { dsv('boss', 0, true); XT.push({ t: 1.6, fn: () => dsv('laugh', 0, true) }); }
     else if (tag === '連鎖爆頭') { if (time - DSV.chainT > 1.5) DSV.chainN = 0; DSV.chainT = time; DSV.chainN++; if (DSV.chainN === 2) dsv('chain', 0, true); }
-    else if (tag === '穿甲爆裂彈') dsv('heliKill', 3);
-    else if (sc === 10 && DS.style === 'snp' && !DS.heli) dsv('head', 2.5); } } catch (e) { } return r; }; }
+    else if (tag === '穿甲爆裂彈') dsv('heliKill', 3); } } catch (e) { } return r; }; }
 { const _up = upgPick; upgPick = function () { const r = _up.apply(this, arguments); try { if (dsOn()) setTimeout(() => dsv('card', 0, true), 150); } catch (e) { } return r; }; }
 { const _du = dsUpdate; dsUpdate = function (dt) { const r = _du.apply(this, arguments); try { const P = player, on = dsOn() && playing;
   if (!on) { DSV.wasOn = false; return r; } dsvLoad();
@@ -6127,7 +6126,7 @@ function dsv(k, gap, force) { if (!dsOn()) return false; dsvLoad(); if (time - (
   if (DS.kata && !DSV.kata) dsv('kata', 0, true); if (!DS.kata && DSV.kata && !P.dead) dsv('kataEnd', 0, true); DSV.kata = !!DS.kata;
   if (DS.heli && !DSV.heli) { dsv('heli', 0, true); DSV.heliUp = false; } if (DS.heli && !DSV.heliUp && DS.heli.t > 1.1) { DSV.heliUp = true; dsv('heliUp', 0, true); } DSV.heli = !!DS.heli;
   const rdy = DS.ult >= 100 && !DS.kata && !DS.heli && !P.dead; if (rdy && !DSV.rdy) dsv('ready', 20); DSV.rdy = rdy;
-  if (typeof PV !== 'undefined' && PV.dsN !== DSV.n6) { DSV.n6 = PV.dsN; if (PV.dsN > 0 && PV.dsN % 6 === 0) dsv('crit', 2.5); }
+  if (typeof PV !== 'undefined' && PV.dsN !== DSV.n6) { DSV.n6 = PV.dsN; /* 第六發不喊 */ }
   if (typeof TP !== 'undefined' && TP.on && TP.wv) { const W = TP.wv, s = W.st;
     if (s !== DSV.st) { if (s === 'rest' && DSV.st === 'fight') dsv('clear', 0, true); else if (s === 'lost') dsv('lose', 0, true); else if (s === 'won') dsv('win', 0, true); DSV.st = s; }
     if (s === 'rest' && W.n > 0) { if (DSV.snd > 2.3 && W.t <= 2.3 && W.t > 1.5) dsv('count', 0, true); DSV.snd = W.t; } else DSV.snd = 99; }
