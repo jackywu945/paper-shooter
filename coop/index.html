@@ -5994,9 +5994,10 @@ function knBehind(b) { const P = player, l = Math.hypot(b.pos.x, b.pos.z) || 1, 
 { const _tu = tpMobUpdate; tpMobUpdate = function (dt) { _tu(dt); try { for (const b of TP.mobs) if (b.on && !b.dead && b.K && b.K.id === 'm_knight') setPose(b, b.pose || 'idle'); } catch (e) { } }; }
 /* 虎虎語音：日文女聲（機器人腔），RUOK〈Japanese Female Alien/Robot Vocal SFX〉CC0（OpenGameArt） */
 var HHV = { on: false, last: -9, rdy: false, rdyT: -99, chgSaid: false, ultFin: false, lowT: -99, st: '' };
-const HHV_N = ['charge', 'ready', 'ult', 'fin', 'q', 'e', 'shield', 'crit', 'ko', 'clear', 'wave'];
-function hhvLoad() { if (HHV.on || !ac) return; HHV.on = true; for (const n of HHV_N) fetch('snd/hh/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { samples['hh_' + n] = buf; }).catch(() => { }); }
-function hhv(n, force) { if (typeof tigerOn !== 'function' || !tigerOn()) return; hhvLoad(); if (!force && time - HHV.last < 1.2) return; if (playSample(['hh_' + n], 1.0, 1)) HHV.last = time; }
+const HHV_M = { charge: [12, 3], ready: [13], ult: [14, 23], fin: [22, 24, 21], q: [15, 2, 19], e: [20, 21], shield: [6, 5, 7], crit: [8, 9], ko: [25, 26], clear: [11, 10], wave: [31, 16, 32] }; /* 同一個時機有好幾句可以輪流說，避免一直重複同一句 */
+const HHV_N = [...new Set(Object.values(HHV_M).flat())];
+function hhvLoad() { if (HHV.on || !ac) return; HHV.on = true; for (const n of HHV_N) fetch('snd/hh/j' + String(n).padStart(2, '0') + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { samples['hh_' + n] = buf; }).catch(() => { }); }
+function hhv(n, force) { if (typeof tigerOn !== 'function' || !tigerOn()) return; hhvLoad(); if (!force && time - HHV.last < 1.2) return; const L = HHV_M[n] || []; let k = L[(Math.random() * L.length) | 0]; if (L.length > 1 && k === HHV['p_' + n]) k = L[(L.indexOf(k) + 1) % L.length]; if (k && playSample(['hh_' + k], 1.0, 1)) { HHV.last = time; HHV['p_' + n] = k; } }
 { const _q = tigerQ; tigerQ = function () { const a = TG.kick; const r = _q.apply(this, arguments); if (!a && TG.kick) hhv('q', true); return r; }; }
 { const _e = tigerE; tigerE = function () { const a = TG.dash; const r = _e.apply(this, arguments); if (!a && TG.dash) hhv('e'); return r; }; }
 { const _f = tigerF; tigerF = function () { const a = TG.ult; const r = _f.apply(this, arguments); if (!a && TG.ult) { HHV.ultFin = false; hhv('ult', true); } return r; }; }
