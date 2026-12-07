@@ -5992,6 +5992,21 @@ function knBehind(b) { const P = player, l = Math.hypot(b.pos.x, b.pos.z) || 1, 
 { const _ti = tpMobInit; tpMobInit = function () { const first = !TP.mobs.length; _ti.apply(this, arguments); if (!first) return; try { Object.assign(SP, { tp_kn_bidle: { pw: 298, ph: 330, ax: 0.5 }, tp_kn_bthrow: { pw: 274, ph: 334, ax: 0.5 } }); const K = KINDS.m_knight, ppm = SP.tp_kn_idle.ph / 2.75; K.poses.bidle = mkPose('tp_kn_bidle', 'tp/kn_bidle', ppm); K.poses.bthrow = mkPose('tp_kn_bthrow', 'tp/kn_bthrow', ppm); } catch (e) { } }; }
 { const _sp = setPose; setPose = function (b, name) { if (b && b.K && b.K.id === 'm_knight' && b.K.poses.bidle && TP.on && !b.dead && (name === 'idle' || name === 'throw' || name === 'hit') && knBehind(b)) { _sp(b, name === 'throw' ? 'bthrow' : 'bidle'); b.pose = name; return; } return _sp(b, name); }; }
 { const _tu = tpMobUpdate; tpMobUpdate = function (dt) { _tu(dt); try { for (const b of TP.mobs) if (b.on && !b.dead && b.K && b.K.id === 'm_knight') setPose(b, b.pose || 'idle'); } catch (e) { } }; }
+/* 虎虎語音：日文女聲（機器人腔），RUOK〈Japanese Female Alien/Robot Vocal SFX〉CC0（OpenGameArt） */
+var HHV = { on: false, last: -9, rdy: false, rdyT: -99, chgSaid: false, ultFin: false, lowT: -99, st: '' };
+const HHV_N = ['charge', 'ready', 'ult', 'fin', 'q', 'e', 'shield', 'crit', 'ko', 'clear', 'wave'];
+function hhvLoad() { if (HHV.on || !ac) return; HHV.on = true; for (const n of HHV_N) fetch('snd/hh/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { samples['hh_' + n] = buf; }).catch(() => { }); }
+function hhv(n, force) { if (typeof tigerOn !== 'function' || !tigerOn()) return; hhvLoad(); if (!force && time - HHV.last < 1.2) return; if (playSample(['hh_' + n], 1.0, 1)) HHV.last = time; }
+{ const _q = tigerQ; tigerQ = function () { const a = TG.kick; const r = _q.apply(this, arguments); if (!a && TG.kick) hhv('q', true); return r; }; }
+{ const _e = tigerE; tigerE = function () { const a = TG.dash; const r = _e.apply(this, arguments); if (!a && TG.dash) hhv('e'); return r; }; }
+{ const _f = tigerF; tigerF = function () { const a = TG.ult; const r = _f.apply(this, arguments); if (!a && TG.ult) { HHV.ultFin = false; hhv('ult', true); } return r; }; }
+{ const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { const P = player, h0 = P.hp, d0 = P.dead; const r = _hp.apply(this, arguments); try { if (tigerOn()) { if (!d0 && P.dead) hhv('ko', true); else if (!P.dead && P.hp < 25 && time - HHV.lowT > 20) { HHV.lowT = time; hhv('crit', true); } else if (!P.dead && h0 - P.hp >= 25) hhv('shield'); } } catch (e) { } return r; }; }
+{ const _tu = tigerUpdate; tigerUpdate = function (dt) { const r = _tu.apply(this, arguments); try { if (tigerOn() && !player.dead) { hhvLoad();
+  const C = TG.chg; if (C && C.c >= 1) { if (!HHV.chgSaid) { HHV.chgSaid = true; hhv('charge', true); } } else HHV.chgSaid = false;
+  const rdy = TG.fCd <= 0 && TG.qi >= TGCOST.f && !TG.ult; if (rdy && !HHV.rdy && time - HHV.rdyT > 20) { HHV.rdyT = time; hhv('ready'); } HHV.rdy = rdy;
+  if (TG.ult && TG.ult.fin && !HHV.ultFin) { HHV.ultFin = true; hhv('fin', true); }
+  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const s = TP.wv.st; if (s !== HHV.st) { if (s === 'rest' && HHV.st === 'fight') hhv('clear', true); else if (s === 'spawn' && HHV.st) hhv('wave'); HHV.st = s; } } } } catch (e) { } return r; }; }
+window.__hhv = HHV;
 
 /* ==KICK-BEGIN== 1) 每個角色的招式都能把場景道具（夜市的椅子、紙箱、三角錐、鐵桶…）打飛；原本只有學姊和武士會。
    2) 刀、爪、斧砍死的紙片怪都會被一刀兩斷（原本只有武士砍持刀靶、持槍靶）。
