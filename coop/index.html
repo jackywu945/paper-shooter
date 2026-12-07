@@ -30,12 +30,10 @@ body.playing .hud{display:block}
 #xh .l{left:calc(-9px - var(--g))}#xh .r{left:var(--g)}
 #xh.off{opacity:0}
 #hm{position:absolute;left:50%;top:50%;opacity:0}
-#hm i{position:absolute;width:2px;height:9px;left:-1px;top:-4.5px;background:#fff;box-shadow:0 0 2px #000}
-#hm i:nth-child(1){transform:rotate(45deg) translateY(-12px)}
-#hm i:nth-child(2){transform:rotate(135deg) translateY(-12px)}
-#hm i:nth-child(3){transform:rotate(225deg) translateY(-12px)}
-#hm i:nth-child(4){transform:rotate(315deg) translateY(-12px)}
-#hm.kill i{background:var(--red)}
+#hm i{position:absolute;width:3px;height:11px;left:-1.5px;top:-5.5px;background:#fff;box-shadow:0 0 3px #000c;border-radius:1px;--a:45deg;transform:rotate(var(--a)) translateY(calc(-1 * var(--d,13px)))}
+#hm i:nth-child(1){--a:45deg}#hm i:nth-child(2){--a:135deg}#hm i:nth-child(3){--a:225deg}#hm i:nth-child(4){--a:315deg}
+#hm.kill i{background:var(--red);width:4px;height:15px;left:-2px;top:-7.5px}
+#hm.head i{background:#ffd24a}#hm.kill.head i{background:#ff4a3a;box-shadow:0 0 6px #ffd24a}
 #hp{position:absolute;left:28px;bottom:22px;display:flex;align-items:flex-end;gap:12px}
 #hp .num{font-size:64px}
 #hp .lab{font-size:13px;color:var(--dim);letter-spacing:.05em;margin-bottom:10px}
@@ -62,7 +60,7 @@ body.playing .hud{display:block}
 @keyframes popup{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}15%{transform:translate(-50%,-70%) scale(1.25);opacity:1}100%{transform:translate(-50%,-190%) scale(1);opacity:0}}
 #banner{position:absolute;left:50%;top:21%;transform:translateX(-50%) rotate(-3deg);text-align:center;opacity:0;pointer-events:none;white-space:nowrap}#banner b{display:block;font:900 clamp(40px,7vw,76px)/1 "Noto Sans TC",sans-serif;color:#ffd24a;-webkit-text-stroke:2px #3a2500;text-shadow:4px 5px 0 #3a2500}#banner span{font:600 34px/1 "Teko",sans-serif;color:#fff;text-shadow:0 2px 0 #000a}
 #banner.go{animation:bn 1.5s ease-out forwards}@keyframes bn{0%{opacity:0;transform:translateX(-50%) rotate(-3deg) scale(2.2)}12%{opacity:1;transform:translateX(-50%) rotate(-3deg) scale(1)}75%{opacity:1}100%{opacity:0;transform:translateX(-50%) rotate(-3deg) scale(1) translateY(-20px)}}
-#hm.pp{animation:hmp .2s ease-out}@keyframes hmp{0%{transform:scale(1.9)}100%{transform:scale(1)}}
+#hm.pp i{animation:hmp .16s ease-out}@keyframes hmp{0%{--d:6px;opacity:1}60%{--d:15px}100%{--d:13px}}#hm.pp.kill i{animation:hmk .3s ease-out}@keyframes hmk{0%{--d:4px}50%{--d:19px}100%{--d:15px}}@property --d{syntax:'<length>';inherits:true;initial-value:13px}
 @media(prefers-reduced-motion:reduce){.pop,#banner.go,#hm.pp{animation-duration:.01s}}
 #feed{position:absolute;top:16px;right:20px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 #feed div{background:#000a;padding:4px 12px;border-radius:4px;font-size:14px;transition:opacity .5s}
@@ -977,11 +975,26 @@ dot.position.set(0, 0.077, -0.075); dot.renderOrder = 999; gun.add(dot);
 const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.004, -0.66); gun.add(muzzle);
 const starPts = (ro, ri, n) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * PI * 2, r = i % 2 ? ri : ro; p.push([Math.cos(a) * r, Math.sin(a) * r]); } return p; };
 const starGeo = ext(poly(starPts(0.1, 0.04, 7)), 0.006);
-const flashMats = [new THREE.MeshBasicMaterial({ color: '#ff9a3c' }), new THREE.MeshBasicMaterial({ color: '#ffd9a0' })];
+/* 槍口火光（2026-12-07 擬真版）：中心白熱光球＋不規則放射狀火舌（正面看）＋往前噴的火焰（側面看），每一槍隨機換形狀，兩格內淡掉 */
+const FLX = { v: [], pl: [] };
+{ const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  FLX.coreTex = mk(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,250,1)'); g.addColorStop(0.18, 'rgba(255,246,200,1)'); g.addColorStop(0.42, 'rgba(255,196,90,.75)'); g.addColorStop(0.7, 'rgba(255,120,30,.25)'); g.addColorStop(1, 'rgba(255,90,10,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  for (let v = 0; v < 4; v++) { /* 正面的放射火舌，四種形狀輪流 */
+    FLX.v.push(mk(128, 128, (x) => { x.globalCompositeOperation = 'lighter'; const n = 4 + ((v * 3) % 3) + (v === 3 ? 2 : 0), a0 = Math.random() * 6;
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2 + (Math.random() - 0.5) * 0.5, L = 34 + Math.random() * 28, wd = 5 + Math.random() * 6; x.save(); x.translate(64, 64); x.rotate(a);
+        const g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,250,220,.95)'); g.addColorStop(0.35, 'rgba(255,200,90,.8)'); g.addColorStop(1, 'rgba(255,110,20,0)'); x.fillStyle = g;
+        x.beginPath(); x.moveTo(0, -wd); x.quadraticCurveTo(L * 0.5, -wd * 0.9, L, (Math.random() - 0.5) * 3); x.quadraticCurveTo(L * 0.5, wd * 0.9, 0, wd); x.closePath(); x.fill(); x.restore(); }
+      for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = 10 + Math.random() * 40, s = 1 + Math.random() * 2; x.fillStyle = 'rgba(255,220,140,' + (0.3 + Math.random() * 0.5) + ')'; x.fillRect(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, s, s); } })); }
+  for (let v = 0; v < 3; v++) { /* 往前噴的火焰（長條），有一兩團分開的火球 */
+    FLX.pl.push(mk(64, 256, (x) => { x.globalCompositeOperation = 'lighter'; const blob = (cy, ry, rx, a) => { const g = x.createRadialGradient(32, cy, 0, 32, cy, ry); g.addColorStop(0, 'rgba(255,248,215,' + a + ')'); g.addColorStop(0.4, 'rgba(255,190,80,' + a * 0.75 + ')'); g.addColorStop(1, 'rgba(255,100,20,0)'); x.fillStyle = g; x.save(); x.translate(32, cy); x.scale(rx / ry, 1); x.translate(-32, -cy); x.beginPath(); x.arc(32, cy, ry, 0, 7); x.fill(); x.restore(); };
+      blob(230, 60, 26, 1); blob(170 - v * 10, 48 + v * 6, 18, 0.85); if (v !== 1) blob(95 - v * 8, 30, 13, 0.6); if (v === 2) blob(45, 20, 9, 0.45); })); } }
+const flMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+FLX.mCore = flMat(FLX.coreTex); FLX.mStar = flMat(FLX.v[0]); FLX.mPlume = flMat(FLX.pl[0]); FLX.mats = [FLX.mCore, FLX.mStar, FLX.mPlume];
 const flash = new THREE.Group();
-flash.add(new THREE.Mesh(starGeo, flashMats));
-{ const a = new THREE.Mesh(ext(poly(starPts(0.068, 0.03, 6)), 0.006), new THREE.MeshBasicMaterial({ color: '#ffe066' })); a.position.z = 0.008; a.rotation.z = 0.4;
-  const b = new THREE.Mesh(ext(poly(starPts(0.036, 0.016, 5)), 0.006), new THREE.MeshBasicMaterial({ color: '#fffbe6' })); b.position.z = 0.016; flash.add(a, b); }
+{ const core = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), FLX.mCore), star = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), FLX.mStar); star.position.z = -0.004;
+  const pg = new THREE.PlaneGeometry(0.1, 0.4).rotateX(-PI / 2).translate(0, 0, -0.17), p1 = new THREE.Mesh(pg, FLX.mPlume), p2 = new THREE.Mesh(pg.clone().rotateZ(PI / 2), FLX.mPlume);
+  for (const m of [core, star, p1, p2]) { m.renderOrder = 5; m.frustumCulled = false; } flash.add(core, star, p1, p2); FLX.plumes = [p1, p2]; }
+function flashVary() { FLX.mStar.map = FLX.v[(R() * FLX.v.length) | 0]; FLX.mPlume.map = FLX.pl[(R() * FLX.pl.length) | 0]; const L = 0.7 + R() * 0.6; for (const p of FLX.plumes) p.scale.set(0.8 + R() * 0.4, 1, L); for (const m of FLX.mats) m.opacity = 1; if (flashLight) flashLight.color.setHSL(0.08 + R() * 0.03, 1, 0.6); }
 flash.position.z = -0.02; flash.visible = false; muzzle.add(flash);
 const flashLight = new THREE.PointLight('#ffb35a', 0, 8, 2); muzzle.add(flashLight);
 gun.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
@@ -1155,6 +1168,7 @@ function bkHit(hit, dir, force) { // force：不管多重都炸飛（學姊的�
     hp[id] = (hp[id] || 0) + 1; if (hp[id] >= BK_BOOM[bk.key]) { hp[id] = -1; bkExplode(im, id, c); return true; }
     if (hp[id] === BK_BOOM[bk.key] - 1) { sfx.hiss && sfx.hiss(); burst(hit.point, ['#ffffff', '#cfd8e0'], 14, 3.2); } /* 最後一槍前：漏氣 */ }
   if (!BK_LIGHT[bk.key] && !force) { // 彈孔
+    impactFx(hit.point, n, ({ barrel: 1, trash: 1, propane: 1, lpg: 1, gen: 1, mrack: 1, desk: 1, filecab: 1, ftable: 1, wire: 1, slight: 1, cctv: 1, arcade: 1, ubox: 1 })[bk.key] ? 'metal' : ({ barrier: 1 })[bk.key] ? 'stone' : 'wood');
     const h = holes.length >= 120 ? holes.shift() : new THREE.Mesh(holeGeo, holeMat); h.material = holeMat; h.position.copy(hit.point).addScaledVector(n, 0.006); h.lookAt(hit.point.clone().add(n)); h.rotation.z = R() * PI; h.scale.setScalar(0.7 + R() * 0.6); scene.add(h); holes.push(h);
     if (bk.key === 'barrel' || bk.key === 'trash') sfx.ting(); return true; }
   // 輕的東西：把那一個從整排裡拿掉，換成會飛的單獨模型
@@ -1242,7 +1256,7 @@ Object.assign(SP, {"br_idle": {"pw": 380, "ph": 500, "ax": 0.5, "head": [0.36, 0
   KINDS.kzhi = { name: '幹部阿志', melee: true, stick: 0, hop: 0.08, step: 3.8, wind: 0.26, follow: 0.34, cd: [0.6, 0.3], body: 5, conf: ['#d8362c', '#ffffff', '#2a2a2a', '#f0c060'], verb: '把你砍倒了', title: '你被幹部阿志砍倒了', attack: b => slash(b), poses: { idle: Z('idle'), wind: Z('wind'), throw: Z('throw'), hit: Z('hit'), dead: Z('dead') } };
   { const BR = k => mkPose('br_' + k, 'kk/br_' + k, SP.br_idle.ph / 1.66); KINDS.kbrute = Object.assign({}, KINDS.kzhi, { name: '園區打手', hp: 700, wind: 0.5, follow: 0.6, cd: [1.3, 0.6], step: 2.6, verb: '一拳把你打飛了', title: '你被園區打手打倒了', attack: b => kkBruteHit(b), stunPose: 'dead', conf: ['#1a1a1a', '#c9a86a', '#e8c040', '#6a7040'], poses: { idle: BR('idle'), wind: BR('wind'), throw: BR('throw'), hit: BR('hit'), dead: BR('down') } }); } /* 打手：打不死，暈倒時單膝跪地 */
   KINDS.kmonkey = { name: '幹部猴子', stick: 0, hop: 0.08, step: 3.6, wind: 0.34, follow: 0.3, cd: [1.2, 1.0], body: 5, noSlip: 1, conf: ['#d8362c', '#f0d060', '#8a5a3a', '#fbf6e8'], verb: '用磚塊砸倒了你', title: '你被幹部猴子打倒了', attack: b => throwBrick(b), poses: { idle: M('idle'), throw: M('throw'), hit: M('hit'), dead: M('dead') } }; }
-const BOT_KINDS = ['luo', 'gun', 'knife', 'luo', 'gun', 'knife', 'luo', 'gun', 'knife', 'slip', 'slip', 'luo', 'gun', 'knife', 'slip', 'luo', 'gun', 'knife', 'slip']; // 草原用前 9 隻＋2 隻拖鞋羅東元；夜市分批進場最多 19 隻
+const BOT_KINDS = ['luo', 'gun', 'knife', 'luo', 'gun', 'knife', 'luo', 'gun', 'knife', 'slip', 'slip', 'luo', 'gun', 'knife', 'slip', 'luo', 'gun', 'knife', 'slip', 'luo', 'gun', 'knife', 'luo', 'gun', 'knife', 'slip', 'luo', 'gun', 'knife', 'luo', 'gun', 'knife', 'slip', 'luo', 'gun', 'knife']; // 2026-12-07 怪海加量：草原同時 20 隻；夜市分批進場最多 33 隻
 const opaqueAt = (b, uv) => { const p = b.poseP; if (!p || !p.mask || !uv) return true; return p.mask[((Math.min(p.mh - 1, Math.max(0, Math.floor((1 - uv.y) * p.mh))) * 64 + Math.min(63, Math.max(0, Math.floor(uv.x * 64)))) * 4) + 3] > 100; };
 const inHead = (b, uv) => { const h = b.poseP && b.poseP.head; return !!(h && uv && uv.x > h[0] && uv.x < h[1] && uv.y > h[2] && uv.y < h[3]); };
 function zoneScore(b, uv) { // 靶子照身上的計分圈算分；羅東元只分頭和身體
@@ -1656,15 +1670,15 @@ function birdsUpdate(dt, out) {
 }
 /* ===== 夜市大戰：敵人分批進場 ===== */
 const WAVE = { t: 0, shown: 0 };
-const WAVES = [ // 幾秒後、各種敵人最多幾隻、公告
-  { t: 0, knife: 3, gun: 0, luo: 0, slip: 0 },
-  { t: 30, knife: 3, gun: 3, luo: 0, slip: 0, msg: ['持槍靶進場！', '小心遠處的紙球'] },
-  { t: 60, knife: 3, gun: 3, luo: 3, slip: 0, msg: ['羅東元來了！', '襪子要飛過來了'] },
-  { t: 90, knife: 4, gun: 4, luo: 4, slip: 2, msg: ['拖鞋羅東元出現！', '藍白拖飛得很快'] },
-  { t: 120, knife: 5, gun: 5, luo: 5, slip: 4, msg: ['全面失控！', '撐住！'] }
+const WAVES = [ // 幾秒後、各種敵人最多幾隻、公告（2026-12-07 怪海加量，約原本 1.7 倍）
+  { t: 0, knife: 5, gun: 0, luo: 0, slip: 0 },
+  { t: 25, knife: 6, gun: 5, luo: 0, slip: 0, msg: ['持槍靶進場！', '小心遠處的紙球'] },
+  { t: 50, knife: 6, gun: 6, luo: 6, slip: 0, msg: ['羅東元來了！', '襪子要飛過來了'] },
+  { t: 80, knife: 8, gun: 7, luo: 8, slip: 3, msg: ['拖鞋羅東元出現！', '藍白拖飛得很快'] },
+  { t: 110, knife: 10, gun: 8, luo: 10, slip: 5, msg: ['全面失控！', '羅東元海來了，撐住！'] }
 ];
 function botOn(b, i) { // 這隻敵人現在該不該在場上
-  if (b.kk) return LEVEL === 5 && !b.kkDone && (!b.kk[6] || !!b.called); /* KK 園區：打倒就不會再出來 */ if (LEVEL === 2 || LEVEL === 4 || LEVEL === 5 || LEVEL === 6 || LEVEL === 7) return false; if (LEVEL === 3) return snpOn(b, i); if (LEVEL === 0) return i < 11;
+  if (b.kk) return LEVEL === 5 && !b.kkDone && (!b.kk[6] || !!b.called); /* KK 園區：打倒就不會再出來 */ if (LEVEL === 2 || LEVEL === 4 || LEVEL === 5 || LEVEL === 6 || LEVEL === 7) return false; if (LEVEL === 3) return snpOn(b, i); if (LEVEL === 0) return i < 20;
   let w = WAVES[0]; for (const x of WAVES) if (WAVE.t >= x.t) w = x; if (BOSS.on) w = { knife: Math.min(1, w.knife), gun: Math.min(1, w.gun), luo: Math.min(1, w.luo), slip: Math.min(1, w.slip) }; /* BOSS 在場時小兵少一點 */ const k = BOT_KINDS[i]; return BOT_KINDS.slice(0, i).filter(q => q === k).length < w[k]; // 這隻是同種裡的第幾隻
 }
 function waveUpdate(dt) {
@@ -2320,7 +2334,7 @@ function snpShoot() {
   if (pr && origin.distanceTo(pr.hit.point) > 22) { const head = zoneScore(pr.hit.object.userData.bot, pr.hit.uv) === 10; if (head || snpAlive() <= 1 || origin.distanceTo(pr.hit.point) > 55 || R() < 0.55) snpCamStart(b, pr); } /* 爆頭、最後一個目標、很遠的一槍一定播特寫 */
   if (b.masked) pop('有掩護，沒被發現', 'ammo'); else { SNP.alert = Math.min(100, SNP.alert + 34); SNP.quietT = 0; }
   P.recoil += scoped ? w.recAds : w.rec; P.recoilYaw += (R() - 0.5) * 0.012; P.kick = 1; shake = Math.max(shake, w.shake);
-  flash.visible = true; flash.rotation.z = R() * PI; flash.scale.setScalar(1.1 + R() * 0.5); flashLight.intensity = 40; flashT = 0.06;
+  flash.visible = true; flashVary(); flash.rotation.z = R() * PI; flash.scale.setScalar(1.1 + R() * 0.5); flashLight.intensity = 40; flashT = 0.06; { const m3 = new V3(); snMuzzle.getWorldPosition(m3); muzzleFx(m3, dir, 4); }
   sfx.snipe(); sfx.bolt();
 }
 function snpImpact(b, hit, dir) {
@@ -2330,7 +2344,7 @@ function snpImpact(b, hit, dir) {
     b.kills = (b.kills || 0) + 1; if (b.kills === 2) { stats.score += 200; banner('一槍兩個！', '+200'); } }
   else if (ud.bk && bkHit(hit, dir)) { }
   else { const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new V3(0, 1, 0); if (n.dot(dir) > 0) n.negate(); if (hit.instanceId === undefined) decal(pt, n);
-    burst(pt, hit.object === terrainRef ? ['#6a6f80', '#3b4052', '#c9c9d2'] : ud.kind === 'stall' ? ['#e8473a', '#f2c14e', '#f4f1ea', '#3a8f7a'] : ['#cfc6ae', '#f6eedc', '#a59d88'], 10, 2.6); }
+    burst(pt, hit.object === terrainRef ? ['#6a6f80', '#3b4052', '#c9c9d2'] : ud.kind === 'stall' ? ['#e8473a', '#f2c14e', '#f4f1ea', '#3a8f7a'] : ['#cfc6ae', '#f6eedc', '#a59d88'], 10, 2.6); impactFx(pt, n, ud.kind === 'stall' ? 'wood' : 'stone'); }
   if (!b.masked) civScare(pt);
 }
 function snpBullets(dt) {
@@ -2548,18 +2562,101 @@ function playerShoot() {
     else {
       const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new V3(0, 1, 0);
       if (hit.instanceId === undefined) decal(hit.point, n);
-      burst(hit.point, hit.object === terrainRef ? ['#8fbf62', '#d9c08e', '#f6eedc'] : hit.object.userData.kind === 'crate' ? ['#c9975a', '#f0d9a8'] : hit.object.userData.kind === 'stall' ? ['#e8473a', '#f2c14e', '#f4f1ea', '#3a8f7a'] : treeIMs.includes(hit.object) ? ['#68a64a', '#9bcb67', '#f6eedc'] : ['#cfc6ae', '#f6eedc', '#a59d88'], 9, 2.4);
+      burst(hit.point, hit.object === terrainRef ? ['#8fbf62', '#d9c08e', '#f6eedc'] : hit.object.userData.kind === 'crate' ? ['#c9975a', '#f0d9a8'] : hit.object.userData.kind === 'stall' ? ['#e8473a', '#f2c14e', '#f4f1ea', '#3a8f7a'] : treeIMs.includes(hit.object) ? ['#68a64a', '#9bcb67', '#f6eedc'] : ['#cfc6ae', '#f6eedc', '#a59d88'], 6, 2.4);
+      impactFx(hit.point, n, hit.object === terrainRef ? 'dirt' : (hit.object.userData.kind === 'crate' || hit.object.userData.kind === 'stall' || treeIMs.includes(hit.object)) ? 'wood' : 'stone');
     }
   }
   player.recoil += aim ? w.recAds : w.rec; player.recoilYaw += (R() - 0.5) * 0.008; player.kick = 1; shake = Math.max(shake, w.shake);
-  flash.visible = true; flash.rotation.z = R() * PI; flash.scale.setScalar((weapon === 1 ? 0.5 : 0.85) + R() * 0.6); flashLight.intensity = 32; flashT = 0.05;
-  { // 彈殼往右邊彈出去
-    const m = new THREE.Mesh(confGeo, shellMat); m.scale.set(0.5, 0.35, 1); m.position.copy(origin).addScaledVector(dir, 0.45).addScaledVector(right, 0.14).addScaledVector(up, -0.09); scene.add(m);
-    bursts.push({ m, v: right.clone().multiplyScalar(2.2 + R()).addScaledVector(up, 2 + R()).addScaledVector(dir, R() - 0.5), s: new V3(R() * 20, R() * 20, R() * 20), life: 1.2 }); }
+  flash.visible = true; flashVary(); flash.rotation.z = R() * PI; flash.scale.setScalar(weapon === 1 ? 0.5 + R() * 0.3 : 1.35 + R() * 0.5); /* 步槍的槍口比較遠，火光要放大才看得到 */ flashLight.intensity = 28 + R() * 16; flashT = 0.05; muzzleFx(mp, dir, weapon);
+  { // 彈殼往右邊彈出去（真的黃銅彈殼，狙擊槍拉槍機時才退殼）
+    const w0 = weapon; if (w0 === 4) setTimeout(() => { const o2 = new V3(), d2 = new V3(); camera.getWorldPosition(o2); camera.getWorldDirection(d2); const r2 = new V3().crossVectors(d2, camera.up).normalize(), u2 = new V3().crossVectors(r2, d2).normalize(); ejectShell(o2, d2, r2, u2, 4); }, 520); else ejectShell(origin, dir, right, up, w0, (w0 === 1 ? pistol : gun).position.x < -0.01); }
   if (LEVEL === 4) { player.recoil += 0.035; player.recoilYaw += (R() - 0.5) * 0.02; } /* 靶場：後座力加重一點 */
   if (weapon === 1) sfx.pistol(); else if (weapon === 4) { sfx.snipe(); setTimeout(() => sfx.bolt(), 350); } else sfx.shot(); if (LEVEL === 1) civScare(player.pos); // 居民聽到槍聲會跑
 }
 const shellMat = new THREE.MeshLambertMaterial({ color: '#e2b34a', side: THREE.DoubleSide });
+/* ===== 槍擊質感升級（2026-12-07）：真的黃銅彈殼會落地彈跳叮噹響；子彈打牆有火花、煙塵、碎屑；打中紙片人會打穿一個洞、紙屑從背後噴出去 ===== */
+const GFX = { shells: [], sparks: [], chips: [], puffs: [], holes: [], smoke: [], mags: [], tinkT: 0 };
+GFX.brass = new THREE.MeshPhongMaterial({ color: '#e0a83c', specular: '#fff4c8', shininess: 90, emissive: '#3a2604' });
+GFX.primer = new THREE.MeshPhongMaterial({ color: '#b07a2a', specular: '#ffe0a0', shininess: 60 });
+GFX.shellGeo = { p: new THREE.CylinderGeometry(0.0105, 0.0105, 0.045, 8).rotateX(PI / 2), r: new THREE.CylinderGeometry(0.011, 0.0118, 0.08, 8).rotateX(PI / 2), s: new THREE.CylinderGeometry(0.0125, 0.0135, 0.11, 8).rotateX(PI / 2) /* 比真的大一點，遊戲裡才看得清楚 */ };
+GFX.rimGeo = new THREE.CylinderGeometry(0.0125, 0.0125, 0.005, 8).rotateX(PI / 2);
+GFX.sparkGeo = new THREE.BoxGeometry(1, 1, 1);
+GFX.sparkMat = new THREE.MeshBasicMaterial({ color: '#ffd98a', toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+GFX.chipGeo = new THREE.BoxGeometry(0.022, 0.012, 0.016); GFX.chipMats = {};
+GFX.puffTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+GFX.holeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); /* 紙被打穿：破破的白紙邊＋中間黑洞 */
+  const jag = (r0, k) => { x.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * PI * 2, r = r0 * (1 - k + k * 2 * ((Math.sin(i * 7.3) + 1) / 2)); x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.closePath(); };
+  jag(27, 0.28); x.fillStyle = '#f7f2e4'; x.fill(); x.strokeStyle = 'rgba(80,70,55,.5)'; x.lineWidth = 2; x.stroke();
+  jag(15, 0.22); x.fillStyle = '#16120d'; x.fill(); return new THREE.CanvasTexture(c); })();
+GFX.holeMat = new THREE.MeshBasicMaterial({ map: GFX.holeTex, transparent: true, alphaTest: 0.05, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6 });
+GFX.holeGeo = new THREE.PlaneGeometry(0.11, 0.11);
+const GFX_SURF = { /* 煙塵顏色、碎屑顏色、火花數量、煙塵大小 */
+  dirt: { dust: '#a8946a', chip: ['#7a6440', '#5d7a3a'], spark: 0, size: 0.95 },
+  wood: { dust: '#bfa27a', chip: ['#8a5f34', '#c9975a'], spark: 1, size: 0.7 },
+  stone: { dust: '#b5afa3', chip: ['#8d8a84', '#b9b4aa'], spark: 4, size: 0.8 },
+  metal: { dust: '#9da3aa', chip: ['#5a5e64'], spark: 8, size: 0.35 } };
+function gfxPuff(p, col, size, v) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: GFX.puffTex, color: col, transparent: true, depthWrite: false, opacity: 0.9 })); m.position.copy(p); m.scale.setScalar(size * 0.25); scene.add(m); GFX.puffs.push({ m, v, t: 0, dur: 0.55 + R() * 0.35, size }); }
+function impactFx(p, n, kind) { const S = GFX_SURF[kind] || GFX_SURF.stone; if (PERF && PERF.low) return gfxPuff(p.clone().addScaledVector(n, 0.05), S.dust, S.size, n.clone().multiplyScalar(0.6));
+  const t1 = new V3(), t2 = new V3(); t1.crossVectors(n, Math.abs(n.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0)).normalize(); t2.crossVectors(n, t1);
+  const cone = (s) => n.clone().multiplyScalar(0.6 + R() * 0.6).addScaledVector(t1, (R() - 0.5) * s).addScaledVector(t2, (R() - 0.5) * s).normalize();
+  for (let i = 0; i < S.spark; i++) { const m = new THREE.Mesh(GFX.sparkGeo, GFX.sparkMat); m.position.copy(p).addScaledVector(n, 0.02); scene.add(m); GFX.sparks.push({ m, v: cone(1.8).multiplyScalar(5 + R() * 7), t: 0, dur: 0.09 + R() * 0.12 }); }
+  for (let i = 0; i < 4; i++) { const c = S.chip[i % S.chip.length], m = new THREE.Mesh(GFX.chipGeo, GFX.chipMats[c] || (GFX.chipMats[c] = new THREE.MeshLambertMaterial({ color: c }))); m.position.copy(p).addScaledVector(n, 0.03); m.rotation.set(R() * 6, R() * 6, R() * 6); m.scale.setScalar(0.6 + R() * 0.9); scene.add(m); GFX.chips.push({ m, v: cone(1.4).multiplyScalar(2 + R() * 2.5).add(new V3(0, 1, 0)), s: new V3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(25), t: 0, dur: 1.1 + R() * 0.5, b: 0 }); }
+  gfxPuff(p.clone().addScaledVector(n, 0.06), S.dust, S.size, n.clone().multiplyScalar(0.9).add(new V3(0, 0.25, 0)));
+  gfxPuff(p.clone().addScaledVector(n, 0.03), S.dust, S.size * 0.6, n.clone().multiplyScalar(0.35).add(new V3(0, 0.45, 0))); }
+function paperHitFx(b, point) { /* 紙片人中彈：打穿一個洞（洞會跟著人走，1.5 秒後淡掉）、紙屑從背後噴出去 */
+  const dir = point.clone().sub(camera.position).normalize();
+  if (b.tilt) { const h = new THREE.Mesh(GFX.holeGeo, GFX.holeMat.clone()); const lp = b.tilt.worldToLocal(point.clone()); h.position.set(lp.x, lp.y, 0.012); h.rotation.z = R() * PI; b.tilt.add(h); GFX.holes.push({ h, t: 0, dur: 1.5 }); }
+  const back = point.clone().addScaledVector(dir, 0.06), cols = ['#f7f2e4', '#efe6cf', ...[].concat(b.K.conf || [])];
+  for (let i = 0; i < 9; i++) { const c = cols[i % cols.length], m = new THREE.Mesh(confGeo, confMats[c] || (confMats[c] = new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }))); m.position.copy(back); m.rotation.set(R() * 6, R() * 6, R() * 6); m.scale.setScalar(0.35 + R() * 0.5); scene.add(m);
+    bursts.push({ m, v: dir.clone().multiplyScalar(3 + R() * 3.5).add(new V3((R() - 0.5) * 2, R() * 1.6, (R() - 0.5) * 2)), s: new V3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(22), life: 0.8 + R() * 0.6 }); }
+  gfxPuff(back, '#f4efe2', 0.45, dir.clone().multiplyScalar(1.4).add(new V3(0, 0.2, 0))); }
+function muzzleFx(p, dir, w) { /* 槍口冒煙（一縷一縷往上飄，連射會疊起來）＋幾顆往前噴的火星 */
+  const big = w === 4 ? 1.6 : w === 1 ? 0.7 : 1; if (!(PERF && PERF.low)) for (let i = 0; i < 2; i++) GFX.smoke.push(gfxSmoke(p.clone().addScaledVector(dir, 0.08 + i * 0.12), dir, big));
+  const n = w === 1 ? 2 : 3; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(GFX.sparkGeo, GFX.sparkMat); m.position.copy(p).addScaledVector(dir, 0.1); scene.add(m); GFX.sparks.push({ m, v: dir.clone().multiplyScalar(14 + R() * 10).add(new V3((R() - 0.5) * 2.5, (R() - 0.5) * 2.5, (R() - 0.5) * 2.5)), t: 0, dur: 0.05 + R() * 0.06 }); } }
+function gfxSmoke(p, dir, big) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: GFX.puffTex, color: '#d9d6d0', transparent: true, depthWrite: false, opacity: 0 })); m.position.copy(p); scene.add(m); return { m, v: dir.clone().multiplyScalar(0.7 + R() * 0.5).add(new V3((R() - 0.5) * 0.15, 0.22 + R() * 0.2, (R() - 0.5) * 0.15)), t: 0, dur: 0.9 + R() * 0.7, big, rot: (R() - 0.5) * 1.5 }; }
+function dropMag(mg, w) { /* 換彈匣：把手上那個舊彈匣複製一份丟到世界裡，掉到地上彈一下、留著 */
+  mg.updateWorldMatrix(true, true); const c = mg.clone(true); mg.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.traverse(o => { if (o.isMesh) { o.frustumCulled = true; o.castShadow = true; } }); scene.add(c);
+  const f = new V3(); camera.getWorldDirection(f); f.y = 0; f.normalize();
+  const v = new V3(0, -0.3, 0).addScaledVector(f, 1.3); /* 往前下方掉，低頭看得到它躺在腳前面 */ if (player && player.vel) v.addScaledVector(player.vel, 0.8);
+  if (GFX.mags.length >= 10) { const o = GFX.mags.shift(); scene.remove(o.m); }
+  GFX.mags.push({ m: c, v, s: new V3((R() - 0.5) * 6, (R() - 0.5) * 4, (R() - 0.5) * 6), t: 0, b: 0, rest: false, w }); }
+sfx.magHit = (v = 1, w) => { if (!ac) return; const t = ac.currentTime; /* 彈匣掉地：塑膠＋金屬的「喀噠」 */ tone(t, 0.06, 0.22 * v, w === 1 ? 900 : 620, w === 1 ? 420 : 260, 'triangle'); noise(t, 0.045, 0.28 * v, 3200, 900); tone(t + 0.012, 0.05, 0.08 * v, 2600, 2100, 'square'); };
+function ejectShell(origin, dir, right, up, w, left) { /* left：雙槍時左手那把——彈殼照樣從槍的右側彈出，所以會往右橫越畫面（擬真又唬爛） */ /* w：1 手槍、4 狙擊、其他步槍 */
+  const k = w === 1 ? 'p' : w === 4 ? 's' : 'r', g = new THREE.Group(), body = new THREE.Mesh(GFX.shellGeo[k], GFX.brass), rim = new THREE.Mesh(GFX.rimGeo, GFX.primer);
+  rim.position.z = (k === 'p' ? 0.023 : k === 's' ? 0.055 : 0.04); g.add(body, rim); g.castShadow = false;
+  g.position.copy(origin).addScaledVector(dir, 0.42).addScaledVector(right, left ? -0.09 : 0.13).addScaledVector(up, -0.08); g.quaternion.copy(camera.quaternion); g.rotateY(PI / 2); scene.add(g);
+  const v = left ? right.clone().multiplyScalar(2.6 + R() * 0.8).addScaledVector(up, 2.9 + R() * 0.8).addScaledVector(dir, 0.45 + R() * 0.4) /* 左手那把：拋高一點、往右飛過畫面中間 */ : right.clone().multiplyScalar(1.5 + R() * 0.6).addScaledVector(up, 2.4 + R() * 0.8).addScaledVector(dir, 0.2 + R() * 0.5); /* 往右上方彈、稍微往前，飛的那一下在畫面裡看得到 */ if (player && player.vel) v.addScaledVector(player.vel, 0.9);
+  if (GFX.shells.length >= 36) { const o = GFX.shells.shift(); scene.remove(o.m); }
+  GFX.shells.push({ m: g, v, s: new V3((R() - 0.5) * 8, 18 + R() * 14, (R() - 0.5) * 30), t: 0, b: 0, rest: false, k }); }
+sfx.tink = (v = 1, k = 'r') => { if (!ac) return; const t = ac.currentTime, f = k === 'p' ? 5200 : k === 's' ? 3300 : 4200; tone(t, 0.09, 0.09 * v, f + R() * 500, f * 0.82, 'triangle'); tone(t + 0.004, 0.16, 0.05 * v, f * 1.51, f * 1.4, 'sine'); noise(t, 0.015, 0.06 * v, 7000, 3500, 'highpass'); };
+function gfxUpdate(dt) {
+  GFX.tinkT -= dt;
+  for (let i = GFX.shells.length - 1; i >= 0; i--) { const o = GFX.shells[i]; o.t += dt;
+    if (!o.rest) { o.v.y -= 11 * dt; o.m.position.addScaledVector(o.v, dt); o.m.rotation.x += o.s.x * dt; o.m.rotation.y += o.s.y * dt; o.m.rotation.z += o.s.z * dt;
+      const gy = heightAt(o.m.position.x, o.m.position.z) + 0.012;
+      if (o.m.position.y < gy) { o.m.position.y = gy; o.b++;
+        if (o.v.y < -1.1 && o.b < 4) { o.v.y *= -0.38; o.v.x *= 0.55; o.v.z *= 0.55; o.s.multiplyScalar(0.5); if (GFX.tinkT <= 0 && o.m.position.distanceTo(camera.position) < 14) { sfx.tink(o.b === 1 ? 1 : 0.55, o.k); GFX.tinkT = 0.05; } }
+        else { o.rest = true; o.m.rotation.x = 0; o.m.rotation.z = 0; o.roll = Math.hypot(o.v.x, o.v.z) * 0.6 + 0.15; o.rv = new V3(o.v.x, 0, o.v.z).multiplyScalar(0.4); } } }
+    else if (o.roll > 0) { o.roll -= dt; o.m.position.addScaledVector(o.rv, dt); o.rv.multiplyScalar(Math.exp(-dt * 3)); }
+    if (o.t > 7) { o.m.scale.multiplyScalar(Math.exp(-dt * 6)); if (o.t > 7.8) { scene.remove(o.m); GFX.shells.splice(i, 1); } } }
+  for (let i = GFX.sparks.length - 1; i >= 0; i--) { const o = GFX.sparks[i]; o.t += dt; o.v.y -= 9 * dt; o.m.position.addScaledVector(o.v, dt); const sp = o.v.length(), q = 1 - o.t / o.dur;
+    o.m.lookAt(o.m.position.clone().add(o.v)); o.m.scale.set(0.012 * q + 0.002, 0.012 * q + 0.002, Math.min(0.28, sp * 0.03) * q + 0.01); if (o.t > o.dur) { scene.remove(o.m); GFX.sparks.splice(i, 1); } }
+  for (let i = GFX.chips.length - 1; i >= 0; i--) { const o = GFX.chips[i]; o.t += dt; o.v.y -= 9.8 * dt; o.m.position.addScaledVector(o.v, dt); o.m.rotation.x += o.s.x * dt; o.m.rotation.y += o.s.y * dt;
+    const gy = heightAt(o.m.position.x, o.m.position.z) + 0.006; if (o.m.position.y < gy) { o.m.position.y = gy; if (o.b++ < 1) { o.v.y *= -0.3; o.v.x *= 0.5; o.v.z *= 0.5; o.s.multiplyScalar(0.4); } else { o.v.set(0, 0, 0); o.s.set(0, 0, 0); } }
+    if (o.t > o.dur - 0.25) o.m.scale.multiplyScalar(Math.exp(-dt * 10)); if (o.t > o.dur) { scene.remove(o.m); GFX.chips.splice(i, 1); } }
+  for (let i = GFX.puffs.length - 1; i >= 0; i--) { const o = GFX.puffs[i]; o.t += dt; const q = o.t / o.dur; o.m.position.addScaledVector(o.v, dt); o.v.multiplyScalar(Math.exp(-dt * 3)); o.m.scale.setScalar(o.size * (0.25 + 0.9 * (1 - Math.pow(1 - q, 3)))); o.m.material.opacity = 0.9 * (1 - q) * (1 - q);
+    if (o.t > o.dur) { scene.remove(o.m); o.m.material.dispose(); GFX.puffs.splice(i, 1); } }
+  for (let i = GFX.mags.length - 1; i >= 0; i--) { const o = GFX.mags[i]; o.t += dt;
+    if (!o.rest) { o.v.y -= 9.8 * dt; o.m.position.addScaledVector(o.v, dt); o.m.rotation.x += o.s.x * dt; o.m.rotation.y += o.s.y * dt; o.m.rotation.z += o.s.z * dt;
+      const gy = heightAt(o.m.position.x, o.m.position.z) + 0.02; if (o.m.position.y < gy) { o.m.position.y = gy; o.b++;
+        if (o.v.y < -1.2 && o.b < 3) { if (o.m.position.distanceTo(camera.position) < 12) sfx.magHit(o.b === 1 ? 1 : 0.5, o.w); o.v.y *= -0.25; o.v.x *= 0.4; o.v.z *= 0.4; o.s.multiplyScalar(0.35); }
+        else { o.rest = true; const e = new THREE.Euler().setFromQuaternion(o.m.quaternion, 'YXZ'); o.m.rotation.set(Math.round(e.x / (PI / 2)) * (PI / 2), e.y, Math.round(e.z / (PI / 2)) * (PI / 2), 'YXZ'); } } }
+    if (o.t > 14) { o.m.scale.multiplyScalar(Math.exp(-dt * 5)); if (o.t > 15) { scene.remove(o.m); GFX.mags.splice(i, 1); } } }
+  for (let i = GFX.smoke.length - 1; i >= 0; i--) { const o = GFX.smoke[i]; o.t += dt; const q = o.t / o.dur; o.m.position.addScaledVector(o.v, dt); o.v.multiplyScalar(Math.exp(-dt * 2.2)); o.v.y += 0.35 * dt; o.m.material.rotation += o.rot * dt;
+    o.m.scale.setScalar((0.07 + 0.42 * Math.sqrt(q)) * o.big); o.m.material.opacity = 0.32 * Math.min(1, o.t * 14) * (1 - q) * (1 - q);
+    if (o.t > o.dur) { scene.remove(o.m); o.m.material.dispose(); GFX.smoke.splice(i, 1); } }
+  for (let i = GFX.holes.length - 1; i >= 0; i--) { const o = GFX.holes[i]; o.t += dt; const q = o.t / o.dur; o.h.scale.setScalar(o.t < 0.06 ? 0.4 + o.t / 0.06 * 0.75 : 1.15 - Math.min(0.15, (o.t - 0.06) * 2)); if (q > 0.7) o.h.material.opacity = (1 - q) / 0.3;
+    if (o.t > o.dur) { o.h.parent && o.h.parent.remove(o.h); o.h.material.dispose(); GFX.holes.splice(i, 1); } } }
 let flashT = 0;
 const PART_POSE = { head: 'hhead', hand: 'hhand', groin: 'hgroin', foot: 'hfoot' }, PART_TXT = { hand: '打到手！', groin: '正中胯下！', foot: '打到腳趾！' };
 sfx.ouch = part => { if (!ac) return; const t = ac.currentTime; if (part === 'groin') { tone(t, 0.55, 0.3, 900, 2400, 'triangle'); tone(t + 0.05, 0.5, 0.12, 1800, 4800, 'sine'); } else if (part === 'foot') { tone(t, 0.12, 0.3, 500, 900, 'square'); tone(t + 0.14, 0.12, 0.3, 500, 900, 'square'); } else { noise(t, 0.09, 0.5, 3500, 700, 'highpass'); tone(t, 0.25, 0.25, 700, 300, 'sawtooth'); } };
@@ -2567,9 +2664,9 @@ function damageBot(b, sc, point, dmg, tag, uv) { // sc：打中的分數圈（10
   if (b.dead) return; if (b.mobDmg) dmg = b.mobDmg(b, dmg, tag); stats.hits++; const head = sc === 10, part = head ? 'head' : hitPart(b, uv), pp = PART_POSE[part]; b.hitPose = pp && b.K.poses[pp] ? pp : null;
   if (PART_TXT[part] && b.hitPose) { pop(PART_TXT[part], part === 'groin' ? 'ten' : ''); sfx.ouch(part); if (part === 'groin') stats.score += 20; }
   b.hp -= dmg; b.flashT = 0.24; b.alert = 5; b.sees = true;
-  burst(point, b.K.conf, 10, 2.4);
+  burst(point, b.K.conf, 6, 2.4); if (point) paperHitFx(b, point);
   stats.score += sc; if (!b.mob) pop(tag ? tag : sc + ' 分', head ? 'ten' : '');
-  showHit(b.hp <= 0); sfx.hit(head);
+  showHit(b.hp <= 0, head); sfx.hit(head);
   if (b.hp <= 0) { // 打飛出去、噴一堆紙屑、連殺加分
     b.dead = true; b.deadT = 0; b.landed = false; stats.kills++; if (head) stats.heads++; /* 爆頭擊殺數 */ b.stunT = b.confT = 0; showStars(b, false);
     const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, dl = Math.hypot(dx, dz) || 1, pw = head ? 2.5 : 1, pu = head ? 1.75 : 1; b.headKill = head; // 爆頭：飛得又高又遠、轉更快
@@ -2613,7 +2710,9 @@ function relDir(pos) { const P = player, x = pos.x - P.pos.x, z = pos.z - P.pos.
 function hurtPlayer(dmg, by, sh) { const P = player; if (P.dead) return; if (LEVEL === 5 && KK.armor > 0) { const a = Math.min(KK.armor, dmg * 0.6); KK.armor -= a; dmg -= a; if (KK.armor <= 0) { KK.armor = 0; pop('防彈背心壞了', ''); } } if (typeof mutHurt === 'function') { dmg = mutHurt(dmg, by); if (!(dmg > 0)) return; } P.hp -= dmg;
   if (by && by.pos) { const d = document.createElement('div'); d.className = 'dd'; d.style.setProperty('--a', relDir(by.pos).ang + 'rad'); $('#dmgdir').appendChild(d); setTimeout(() => d.remove(), 1400); } // 紅光指出是從哪邊打過來的
   hurtT = 0.5; lastHurt = time; shake = Math.max(shake, sh || 0.4); sfx.hurt(); combo = 0; comboT = 0; if (P.hp <= 0) die(by); }
-function showHit(kill) { hmT = kill ? 0.35 : 0.18; ui.hm.classList.toggle('kill', kill); ui.hm.classList.remove('pp'); void ui.hm.offsetWidth; ui.hm.classList.add('pp'); }
+function showHit(kill, head) { hmT = kill ? 0.4 : 0.2; ui.hm.classList.toggle('kill', !!kill); ui.hm.classList.toggle('head', !!head); ui.hm.classList.remove('pp'); void ui.hm.offsetWidth; ui.hm.classList.add('pp'); sfx.hmTick && sfx.hmTick(kill, head); }
+sfx.hmTick = (kill, head) => { if (!ac) return; const t = ac.currentTime; /* 命中提示音：清脆的「喀」；擊倒再加一聲低沉的「咚」 */ noise(t, 0.018, 0.22, 7500, 4000, 'highpass'); tone(t, 0.035, 0.1, head ? 3600 : 3000, head ? 3100 : 2500, 'square');
+  if (kill) { tone(t + 0.01, 0.16, 0.32, 190, 75, 'sine'); noise(t + 0.01, 0.06, 0.18, 900, 200); } };
 function feed(txt, tag) {
   const d = document.createElement('div'); d.textContent = txt;
   if (tag) { const e = document.createElement('em'); e.textContent = tag; d.appendChild(e); }
@@ -2668,7 +2767,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!locked && playing && !lockFailed) pause();
 });
 document.addEventListener('pointerlockerror', () => { lockFailed = true; });
-function startReload() { if (LEVEL === 4) return; /* 靶場一次就是十發，不換彈匣 */ const w = WEAP[weapon]; if (!w.mag || player.reload > 0 || player.ammo >= w.mag || player.dead) return; if ((weapon === 2 || (weapon === 4 && LEVEL === 5)) && w.reserve <= 0) return; player.reload = player.reloadMax = w.reload; sfx.reload(w.reload, weapon); }
+function startReload() { if (LEVEL === 4) return; /* 靶場一次就是十發，不換彈匣 */ const w = WEAP[weapon]; if (!w.mag || player.reload > 0 || player.ammo >= w.mag || player.dead) return; if ((weapon === 2 || (weapon === 4 && LEVEL === 5)) && w.reserve <= 0) return; player.reload = player.reloadMax = w.reload; player.magDrop = (weapon === 1 || weapon === 2) ? 0 : 1; sfx.reload(w.reload, weapon); }
 function pause() {
   playing = false; document.body.classList.remove('playing');
   $('#mt').textContent = '已暫停'; $('#mt2').hidden = true; $('#ms').textContent = `目前 ${stats.score} 分，擊殺 ${stats.kills}（爆頭 ${stats.heads}），陣亡 ${stats.deaths}。`; $('#go').textContent = '繼續'; $('#menu').hidden = false;
@@ -2753,11 +2852,12 @@ function update(dt) {
   }
   const mg = weapon === 1 ? pMag : rMag, ax = weapon === 1 ? PMAG_AX : RMAG_AX;
   mg.position.copy(ax).multiplyScalar(md * (weapon === 1 ? 1 : 1.7)); mg.rotation.set(mspin * 0.6, 0, mspin * (weapon === 1 ? 0.5 : -0.4)); mg.visible = !(ru > 0.41 && ru < 0.43);
+  if (ru > 0.34 && P.magDrop === 0) { P.magDrop = 1; dropMag(mg, weapon); } /* 舊彈匣真的掉到地上 */
   if (weapon === 1) { rMag.position.set(0, 0, 0); rMag.rotation.set(0, 0, 0); rMag.visible = true; } else { pMag.position.set(0, 0, 0); pMag.rotation.set(0, 0, 0); pMag.visible = true; }
   const RR = weapon === 1 ? [0.12, 1.1, 0.12] : [0.05, 1.15, 0.05]; /* 換彈匣時把槍轉成側面，看得到彈匣 */ vm.rotation.set(P.kick * wv.flip * (P.adsT > 0.5 ? 0.6 : 1) + rl * RR[0] - seat * 0.08 + (sprinting ? -0.35 : 0), (sprinting ? 0.5 : 0.1 * (1 - P.adsT)) + rl * RR[1], rl * RR[2] + (sprinting ? 0.3 : -0.04 * (1 - P.adsT))); if (LEVEL === 4 && weapon === 1) { vm.rotation.x += RAIM.g[1] * 5 * P.adsT; vm.rotation.y += RAIM.g[0] * 5 * P.adsT; }
   vm.position.y += rl * (weapon === 1 ? 0.075 : 0.09) - seat * 0.012 - (sprinting ? 0.04 : 0); vm.position.x -= rl * (weapon === 1 ? 0.06 : 0.02); vm.position.z -= rl * 0.04; vm.position.z += rack * (weapon === 1 ? 0.01 : 0.025);
   pSlide.position.z = P.kick * 0.028 + (weapon === 1 ? rack * 0.03 : 0); if (m4ch) m4ch.position.z = weapon === 2 ? rack * 0.055 : 0; // 滑套後退／步槍拉柄往後拉
-  if (flashT > 0) { flashT -= dt; if (flashT <= 0) { flash.visible = false; flashLight.intensity = 0; } }
+  if (flashT > 0) { flashT -= dt; const fk = Math.max(0, Math.min(1, flashT / 0.035)); for (const m of FLX.mats) m.opacity = fk; flashLight.intensity *= 0.6; if (flashT <= 0) { flash.visible = false; flashLight.intensity = 0; } }
 
   if (LEVEL === 3) snpUpdate(dt); else if (weapon === 4) snGunPose(dt);
   if (LEVEL === 4) rngUpdate(dt); /* 警察靶場 */ if (LEVEL === 5) kkUpdate(dt); /* KK 園區 */ if (LEVEL === 6) tpUpdate(dt); /* 月神殿 */ if (LEVEL === 7) lnUpdate(dt); /* 異世界單線戰 */
@@ -2871,6 +2971,7 @@ function updateFx(dt) {
     if (b.life < 0.3) b.m.scale.multiplyScalar(Math.exp(-dt * 8));
     if (b.life <= 0) { scene.remove(b.m); bursts.splice(i, 1); }
   }
+  gfxUpdate(dt);
   const mp = motes.g.attributes.position;
   for (let i = 0; i < motes.base.length; i++) { const m = motes.base[i]; mp.setXYZ(i, m[0] + Math.sin(time * 0.3 + m[3]) * 1.5, m[1] + Math.sin(time * 0.7 + m[3] * 2) * 0.4, m[2] + Math.cos(time * 0.25 + m[3]) * 1.5); }
   mp.needsUpdate = true;
@@ -2881,7 +2982,7 @@ function updateHud(dt) {
   ui.xh.style.setProperty('--g', spreadPx.toFixed(1) + 'px');
   ui.xh.classList.toggle('off', (weapon === 1 && P.adsT > 0.4) || P.dead || (weapon === 4 && !(typeof dsSnp === 'function' && dsSnp() && P.adsT < 0.5))); // 手槍瞄準看準星照門，步槍照樣用十字
   ui.scope.style.opacity = weapon === 4 ? 0 : P.adsT;
-  hmT -= dt; ui.hm.style.opacity = hmT > 0 ? 1 : 0;
+  hmT -= dt; ui.hm.style.opacity = hmT > 0 ? Math.min(1, hmT / 0.08) : 0;
   stinkT -= dt; stinkEl.style.opacity = Math.max(0, Math.min(1, stinkT)) * 0.85;
   hurtT -= dt; ui.vig.style.opacity = Math.max(hurtT * 1.6, P.hp < 35 && !P.dead ? 0.35 + Math.sin(time * 5) * 0.1 : 0);
   ui.hpv.textContent = Math.max(0, Math.ceil(P.hp)); ui.hpb.style.width = Math.max(0, P.hp) + '%'; ui.hp.classList.toggle('low', P.hp < 35);
@@ -4827,7 +4928,7 @@ function copAutoShot(T, k2) { const P = player, w = WEAP[2], mp = new V3(), left
   tracer(mp, end, 0.06); COP.inShot = true; damageBot(T.b, 9, end, w.dmg * (k2 || 1), '鎖定射擊'); COP.inShot = false; burst(end, ['#ffffff', '#ffd27a', '#ff8a3a'], 6, 3); }
 /* 大招時左手多一把突擊步槍，兩把輪流開火（傷害不變，純爽） */
 function copGun2() { if (COP.gun2) return COP.gun2; const path = dsPath(muzzle, gun), g = gun.clone(true), L = []; g.traverse(o => { if (o.isLight || o.userData.isFlash) L.push(o); }); L.forEach(o => o.parent.remove(o)); g.visible = false; camera.add(g);
-  const m2 = dsAt(g, path); for (const c of [...(m2 ? m2.children : [])]) if (c.isGroup) m2.remove(c); /* 複製時剛好掛在上面的火光拿掉，換成自己的 */ const f2 = flash.clone(true); f2.position.copy(flash.position); f2.visible = false; if (m2) m2.add(f2);
+  const m2 = dsAt(g, path); for (const c of [...(m2 ? m2.children : [])]) if (c.isGroup) m2.remove(c); /* 複製時剛好掛在上面的火光拿掉，換成自己的 */ const f2 = flash.clone(true); f2.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.opacity = 1; } }); /* 第二把槍的火光用自己的材質，不會跟著主槍一起淡掉 */ f2.position.copy(flash.position); f2.visible = false; if (m2) m2.add(f2);
   COP.gun2 = g; COP.mz2 = m2; COP.fl2 = f2; return g; }
 function copGun2Sync(dt) { const g = COP.gun2; if (!g) return; const on = COP.ultT > 0 && copOn() && !player.dead; g.visible = on && gun.visible; if (!on) return; player.ads = false;
   g.position.set(-gun.position.x - 0.02, gun.position.y, gun.position.z + (COP.kick2 || 0) * 0.05); g.rotation.set(gun.rotation.x + (COP.kick2 || 0) * 0.08, -gun.rotation.y + 0.06, -gun.rotation.z); g.scale.copy(gun.scale); COP.kick2 = Math.max(0, (COP.kick2 || 0) - dt * 9);
@@ -4835,7 +4936,7 @@ function copGun2Sync(dt) { const g = COP.gun2; if (!g) return; const on = COP.ul
 function copUltShot() { const P = player, w = WEAP[weapon]; if (!COP.vis.length) return false; stats.shots++; P.cd = w.cd * 0.7 * (MOD.pgRate || 1);
   COP.side = !COP.side; copAutoShot(COP.vis[0]); if (MOD.pgVisor && COP.vis[1]) copAutoShot(COP.vis[1], 0.6);
   const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const right = new V3().crossVectors(d, camera.up).normalize(), up = new V3().crossVectors(right, d).normalize();
-  P.recoil += w.recAds * 0.4; P.recoilYaw += (R() - 0.5) * 0.004; if (!COP.side) P.kick = 1; shake = Math.max(shake, w.shake * 0.6); if (!COP.side) { flash.visible = true; flashT = 0.05; } flash.rotation.z = R() * PI; flash.scale.setScalar(0.95 + R() * 0.6); flashLight.intensity = 32;
+  P.recoil += w.recAds * 0.4; P.recoilYaw += (R() - 0.5) * 0.004; if (!COP.side) P.kick = 1; shake = Math.max(shake, w.shake * 0.6); if (!COP.side) { flash.visible = true; flashVary(); flashT = 0.05; } flash.rotation.z = R() * PI; flash.scale.setScalar(0.95 + R() * 0.6); flashLight.intensity = 32;
   const m = new THREE.Mesh(confGeo, shellMat); m.scale.set(0.5, 0.35, 1); m.position.copy(o).addScaledVector(d, 0.45).addScaledVector(right, 0.14).addScaledVector(up, -0.09); scene.add(m); bursts.push({ m, v: right.clone().multiplyScalar(2.2 + R()).addScaledVector(up, 2 + R()).addScaledVector(d, R() - 0.5), s: new V3(R() * 20, R() * 20, R() * 20), life: 1.2 });
   sfx.shot(); return true; }
 
@@ -4975,7 +5076,7 @@ function dsAt(root, p) { let o = root; for (const i of p) { o = o && o.children[
 
 /* ---------- 左手那把手槍（右手是遊戲原本的手槍） ---------- */
 function dsGun2() { if (DS.p2) return DS.p2; const path = dsPath(pMuzzle, pistol), g = pistol.clone(true), L = []; g.traverse(o => { if (o.isLight) L.push(o); }); L.forEach(o => o.parent.remove(o)); camera.add(g);
-  DS.p2 = g; DS.m2 = dsAt(g, path); if (DS.m2) for (const c of [...DS.m2.children]) if (c.isGroup) DS.m2.remove(c); DS.f2 = flash.clone(true); DS.f2.position.copy(flash.position); DS.f2.visible = false; if (DS.m2) DS.m2.add(DS.f2); g.visible = false; return g; }
+  DS.p2 = g; DS.m2 = dsAt(g, path); if (DS.m2) for (const c of [...DS.m2.children]) if (c.isGroup) DS.m2.remove(c); DS.f2 = flash.clone(true); DS.f2.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.opacity = 1; } }); /* 第二把槍的火光用自己的材質，不會跟著主槍一起淡掉 */ DS.f2.position.copy(flash.position); DS.f2.visible = false; if (DS.m2) DS.m2.add(DS.f2); g.visible = false; return g; }
 /* 換彈匣甩槍：槍在手指上往前轉一圈再接回來（兩把錯開一點點）。把槍的零件包進一層「轉盤」，繞槍身中心轉，零件原本的位置不動 */
 function dsSpinRig(g) { let s = g.children.find(o => o.name === 'dsSpin'); if (s) return s; s = new THREE.Group(); s.name = 'dsSpin'; const kids = [...g.children]; for (const k of kids) { g.remove(k); s.add(k); } g.add(s);
   const box = new THREE.Box3(), inv = new THREE.Matrix4(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert(); s.traverse(o => { if (o.isMesh) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
@@ -4999,7 +5100,7 @@ function dsTargets(maxD, cone) { const o = new V3(), d = new V3(); camera.getWor
 function dsFanStart() { const P = player; if (!dsOn() || P.dead || DS.fan || DS.roll) return; if (DS.fanCd > 0) { if (time - DS.said > 0.8) { DS.said = time; pop('亂槍打鳥冷卻中 ' + Math.ceil(DS.fanCd) + ' 秒', 'neg'); } return; }
   DS.fanCd = DSCD.fan * (MOD.dsFan ? 0.7 : 1); DS.fan = { t: 0, n: 10 + (MOD.dsFan ? 6 : 0), done: 0, L: dsTargets(30, 0.75) }; P.reload = 0; pop('亂槍打鳥！', 'ten'); }
 /* 亂槍打鳥：每一發左右輪流，槍口要有火光＋火花 */
-function dsMz() { const mp = new V3(), left = DS.side = !DS.side; if (left && DS.m2 && DS.p2 && DS.p2.visible) { DS.m2.getWorldPosition(mp); DS.k2 = 1; DS.f2T = 0.08; } else { pMuzzle.getWorldPosition(mp); flash.visible = true; flashT = 0.07; flash.rotation.z = R() * 6; player.kick = 1; }
+function dsMz() { const mp = new V3(), left = DS.side = !DS.side; if (left && DS.m2 && DS.p2 && DS.p2.visible) { DS.m2.getWorldPosition(mp); DS.k2 = 1; DS.f2T = 0.08; } else { pMuzzle.getWorldPosition(mp); flash.visible = true; flashVary(); flashT = 0.07; flash.rotation.z = R() * 6; player.kick = 1; }
   const d = new V3(); camera.getWorldDirection(d); for (let k = 0; k < 4; k++) fx(mp.x, mp.y, mp.z, d.x * 6 + rs() * 3, d.y * 6 + rs() * 3 + 1, d.z * 6 + rs() * 3, 0.12 + R() * 0.08, 0.035, 0.008, FC.white, FC.yel, true);
   const g = DS.fl || (DS.fl = (() => { const s = new THREE.Sprite(glowMat('#ffc060')); s.renderOrder = 5; scene.add(s); return s; })()); g.position.copy(mp).addScaledVector(d, 0.05); g.scale.setScalar(0.35 + R() * 0.15); g.visible = true; DS.flT = 0.05; return mp; }
 function dsAuto(T, dmg, tag) { const mp = dsMz();
@@ -5153,12 +5254,12 @@ CARDS.push(
   { const _r = respawn; respawn = function () { if (DS.heli) { DS.heli = null; if (DS.hm) DS.hm.visible = false; } return _r.apply(this, arguments); }; }
   const _ac = applyChar; applyChar = function () { _ac(); const on = dsOn(); Object.assign(WEAP[1], on ? DS_W : DS_W0); Object.assign(WEAP[4], on && DS.style === 'snp' ? DS_S : DS_S0); if (on) { const w = dsWeap(); if (weapon !== w) setWeapon(w, true); player.ammo = Math.min(player.ammo, WEAP[w].mag); } else if (weapon === 4 && LEVEL !== 3 && LEVEL !== 5) setWeapon(1, true);
     document.body.classList.toggle('dspick', CHAR === 'ds'); dsStyleDraw();
-    if (CHAR === 'ds') { const ok = LEVEL <= 1 || LEVEL === 6, hero = $('#hero'); if (hero && ok) { hero.src = DS.style === 'snp' ? 'sp/ds_ult.png' : 'sp/ds_idle.png'; hero.alt = '女刑警學姊'; hero.style.height = '80%'; hero.style.marginTop = '18%'; } const bub = $('.herobox .bubble'); if (bub && ok) { const L = DS.style === 'snp' ? SAY_DSS : SAY_DS; bub.textContent = L[(R() * L.length) | 0]; } } };
+    if (CHAR === 'ds') { const ok = LEVEL <= 1 || LEVEL === 6, hero = $('#hero'); if (hero && ok) { hero.src = DS.style === 'snp' ? 'sp/ds_snp.png' : 'sp/ds_idle.png'; /* 狙擊流派換成拿狙擊槍的圖 */ hero.alt = '女刑警學姊'; hero.style.height = '80%'; hero.style.marginTop = '18%'; } const bub = $('.herobox .bubble'); if (bub && ok) { const L = DS.style === 'snp' ? SAY_DSS : SAY_DS; bub.textContent = L[(R() * L.length) | 0]; } } };
   { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="ds"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'ds'; b.innerHTML = '<img src="ui/ch_ds.jpg" alt=""><b>女刑警學姊</b><i>雙槍／狙擊</i>'; row.appendChild(b);
       b.addEventListener('click', () => { CHAR = 'ds'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 6) pop('女刑警學姊目前只能玩草原、夜市和月神殿', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
   try { if (localStorage.getItem('bf-char') === 'ds') { CHAR = 'ds'; applyChar(); } } catch (e) { } }
 /* 選角時的「學姊流派」：雙槍／狙擊（跟法師學姊選系一樣） */
-function dsStyleSet(st) { if (DS.style === st) return; DS.style = st; try { localStorage.setItem('ds-style', st); } catch (e) { } applyChar(); if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了流派，這局重新開始', 'ammo'); } }
+function dsStyleSet(st) { if (DS.style === st) return; DS.style = st; try { localStorage.setItem('ds-style', st); } catch (e) { } applyChar(); { const h = $('#hero'); if (h && CHAR === 'ds') h.src = st === 'snp' ? 'sp/ds_snp.png' : 'sp/ds_idle.png'; } dsStyleDraw(); if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了流派，這局重新開始', 'ammo'); } }
 function dsStyleDraw() { const r = $('#dsch'); if (r) r.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === DS.style)); }
 { const row = document.createElement('div'); row.className = 'sch'; row.id = 'dsch'; row.innerHTML = '<span>學姊流派</span><button type="button" data-s="dual"><b>🔫 雙槍</b><i>雙手槍連射、亂槍打鳥</i><i class="u">大招・子彈時間</i></button><button type="button" data-s="snp"><b>🎯 狙擊</b><i>開鏡、一槍貫穿一整排、連鎖爆頭</i><i class="u">大招・空中支援（直升機）</i></button>';
   const chr = document.querySelector('#menu .chr'); if (chr) chr.after(row); row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sfx.click(); dsStyleSet(b.dataset.s); }));
@@ -5869,7 +5970,7 @@ function menuPick(n) { if (playing || window.__coopSite) return; const direct = 
     'body.ms2 #menu .chr,body.ms2 #menu .sch,body.ms2 #menu .phorow,body.ms2 #go,body.ms2 #mback,body.ms2 #mmp,body.ms2 #msel,body.ms2 #ms{display:none!important}' +
     'body.ms3 #menu .lvt,body.ms3 #menu .lv,body.ms3 #mlvtip{display:none!important}body.ms3.ms3nochr #menu .chr,body.ms3.ms3nochr #menu .sch{display:none!important}' +
     '#menu .mpgo{display:none!important}' +
-    'body.ms3 #bQ,body.ms3 #bAud{display:none!important}' +
+    'body.ms3 #bQ,body.ms3 #bAud{display:none!important}body.ms3 .foot{display:none!important}' + /* 選角畫面把版本號／感謝名單藏起來，才不會壓到流派按鈕 */
     'body.ms2 #menu .lv{display:grid;grid-template-columns:repeat(4,minmax(0,172px));gap:14px;max-width:none}body.ms2 #menu .lv button{width:auto}body.ms2 #menu .lvt{font-size:22px;margin-top:10px}' +
     'body.ms2 #menu .mm{order:9;margin-top:16px}body.ms2 #menu .mm button{font-size:14px;padding:6px 14px;min-height:0}' +
     '.lv button{position:relative}.lv button .mptag{position:absolute;top:10px;right:10px;padding:2px 8px;border-radius:999px;background:#3be07f;color:#06210f;font:900 12px "Noto Sans TC",sans-serif;box-shadow:0 2px 0 #0c6b39}' +
@@ -5973,6 +6074,66 @@ function pvUpdate(dt) {
 { const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); pvUpdate(dt); }; }
 window.__pv = { PV, PV_TXT };
 /* ==PV-END== */
+/* ==BUDV-BEGIN== */
+/* 學妹鴿語音（2026-12-07）：TSUKAERU BATTLE female 免費試用版，作者 MITSUGETSU eight。
+   可商用、不用署名，但不是 CC0：禁止把音檔本身轉發，所以 5 句包成一個打包檔 snd/bud_pack.json。
+   時機：俯衝啄人喊聲、學姊快沒血「大丈夫？」、學姊大招充好「チャンス！」、月神殿下一波前「3、2、1」。 */
+const BUDV = { on: false, last: -99, atk: 0, atkT: -99, rdy: false, rdyT: -99, st: '', cdT: 99, said: 0 };
+function budvLoad() { if (BUDV.on || !ac) return; BUDV.on = true; fetch('snd/bud_pack.json').then(r => r.json()).then(j => { for (const n in j) { const bin = atob(j[n]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer).then(buf => { samples['kh_' + n] = buf; }).catch(() => { }); } }).catch(() => { BUDV.on = false; }); }
+function budv(n, gap) { if (!BUD.list.length || !mageOn()) return false; budvLoad(); if (time - BUDV.last < (gap == null ? 1 : gap)) return false; if (playSample(['kh_' + n], 0.95, 1)) { BUDV.last = time; return true; } return false; }
+{ const _bs = budSay; budSay = function (k, force) { const before = BUD.said[k] || 0; const r = _bs.apply(this, arguments); try { if (k === 'low' && (BUD.said[k] || 0) !== before) budv('ok', 0); } catch (e) { } return r; }; }
+{ const _bu = budUpdate; budUpdate = function (dt) { const r = _bu.apply(this, arguments); try {
+  const o = BUD.list[0]; if (!o || !mageOn() || !playing) { BUDV.st = ''; return r; } budvLoad();
+  if (o.st === 'aim' && BUDV.st !== 'aim' && time - BUDV.atkT > 4) { BUDV.atkT = time; BUDV.atk ^= 1; budv(BUDV.atk ? 'atk1' : 'atk2', 0.8); } BUDV.st = o.st;
+  const rdy = !player.dead && MAGE.fCd <= 0 && MAGE.mana >= MCOST.f; if (rdy && !BUDV.rdy && time - BUDV.rdyT > 25) { BUDV.rdyT = time; budv('chance', 0.5); } BUDV.rdy = rdy;
+  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const W = TP.wv; if (W.st === 'rest' && W.n > 0) { if (BUDV.cdT > 2.3 && W.t <= 2.3 && W.t > 1.5) budv('cd', 0); BUDV.cdT = W.t; } else BUDV.cdT = 99; }
+} catch (e) { } return r; }; }
+window.__budv = BUDV;
+/* ==BUDV-END== */
+/* ==DSV-BEGIN== */
+/* 女刑警學姊語音（2026-12-07）：TSUKAERU BATTLE female vol.2 的 commander_1（指揮官 1 號），作者 MITSUGETSU eight，使用者買斷。
+   不是 CC0，禁止轉發音檔本身，所以 55 句包成一個打包檔 snd/ds_pack.json，選到女刑警學姊才下載。配音表見 Claude Docs 對照表。 */
+const DSV = { on: false, last: -99, p: {}, t: {}, st: '', snd: 0, dead: false, low: false, rdy: false, kata: false, heli: false, heliUp: false, fan: false, roll: false, eCd: 0, n6: 0, chainT: -9, chainN: 0, shots: 0, wasOn: false, startT: 0 };
+const DSV_M = { start: ['start_kaishi', 'Lets_go_ikuyo', 'Lets_go_ikuyo2'], atk: ['attack', 'attack2', 'attack3', 'attack4', 'attack5', 'attack6', 'attack7', 'attack8', 'attack9'],
+  crit: ['got_it_moratta', 'got_it_moratta2'], head: ['Youre_wide_open_garaakida', 'This_is_the_end_todome'], chain: ['Its_a_natural_result_tozen'], fan: ['Take_this_kurae', 'Take_this_kurae2'],
+  roll: ['oops_otto'], tape: ['I_wont_let_you_get_away_nigasanai'], ready: ['Leave_it_to_us_makasete'], kata: ['I_ll_show_you_miseteageru', 'I_ll_show_you_miseteageru2'], kataEnd: ['Explode_hazero'],
+  heli: ['Lend_me_your_strength_chikarawo'], heliUp: ['rise_maiagare'], heliKill: ['Blast_todoroke', 'Blast_todoroke2', 'Inferno_rengoku', 'Inferno_rengoku2'],
+  hurt: ['damage', 'damage2', 'damage3', 'damage4', 'damage5', 'damage6'], low: ['Damn_kuso'], safe: ['safe'], ko: ['I_lost_make'], revive: ['go_for_it_ganbare'],
+  clear: ['Its_a_natural_result_tozen', 'good', 'nice'], count: ['3count_down'], card: ['get'], boss: ['too_bad_zannen'], laugh: ['laghter', 'laghter2', 'laghter3', 'laghter4', 'laghter5'],
+  win: ['win_shouri', 'perfect', 'complete'], lose: ['game_over'] };
+function dsvLoad() { if (DSV.on || !ac) return; DSV.on = true; fetch('snd/ds_pack.json').then(r => r.json()).then(j => { for (const n in j) { const bin = atob(j[n]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer).then(buf => { samples['dsv_' + n] = buf; }).catch(() => { }); } }).catch(() => { DSV.on = false; }); }
+/* k：時機；gap：這個時機自己最少隔幾秒；force：不管其他語音剛講完 */
+function dsv(k, gap, force) { if (!dsOn()) return false; dsvLoad(); if (time - (DSV.t[k] ?? -99) < (gap || 0)) return false; if (!force && time - DSV.last < 1.1) return false;
+  const L = DSV_M[k]; if (!L) return false; let f = L[(Math.random() * L.length) | 0]; if (L.length > 1 && f === DSV.p[k]) f = L[(L.indexOf(f) + 1) % L.length];
+  if (playSample(['dsv_' + f], 1.0, 1)) { DSV.last = time; DSV.t[k] = time; DSV.p[k] = f; return true; } return false; }
+{ const _ps = playerShoot; playerShoot = function () { const r = _ps.apply(this, arguments); try { if (dsOn() && !DS.kata && !DS.heli) { DSV.shots++; if (DS.style === 'snp' ? DSV.shots % 3 === 0 : time - (DSV.t.atk ?? -99) > 3) dsv('atk', DS.style === 'snp' ? 0 : 3); } } catch (e) { } return r; }; }
+{ const _hp = hurtPlayer; hurtPlayer = function (dmg) { const P = player, h0 = P.hp; const r = _hp.apply(this, arguments); try { if (dsOn() && !P.dead && P.hp < h0) dsv('hurt', 1.6); } catch (e) { } return r; }; }
+{ const _db = damageBot; damageBot = function (b, sc, point, dmg, tag) { const was = b && b.dead; const r = _db.apply(this, arguments); try { if (dsOn() && b && !was && b.dead) {
+    const S = b.K && b.K.mob;
+    if (S && S.boss) { dsv('boss', 0, true); XT.push({ t: 1.6, fn: () => dsv('laugh', 0, true) }); }
+    else if (tag === '連鎖爆頭') { if (time - DSV.chainT > 1.5) DSV.chainN = 0; DSV.chainT = time; DSV.chainN++; if (DSV.chainN === 2) dsv('chain', 0, true); }
+    else if (tag === '穿甲爆裂彈') dsv('heliKill', 3);
+    else if (sc === 10 && DS.style === 'snp' && !DS.heli) dsv('head', 2.5); } } catch (e) { } return r; }; }
+{ const _up = upgPick; upgPick = function () { const r = _up.apply(this, arguments); try { if (dsOn()) setTimeout(() => dsv('card', 0, true), 150); } catch (e) { } return r; }; }
+{ const _du = dsUpdate; dsUpdate = function (dt) { const r = _du.apply(this, arguments); try { const P = player, on = dsOn() && playing;
+  if (!on) { DSV.wasOn = false; return r; } dsvLoad();
+  if (!DSV.wasOn) { DSV.wasOn = true; DSV.startT = 0.8; DSV.dead = P.dead; DSV.st = ''; }
+  if (DSV.startT > 0 && !P.dead) { DSV.startT -= dt; if (DSV.startT <= 0) dsv('start', 0, true); }
+  if (!DSV.dead && P.dead) dsv('ko', 0, true); if (DSV.dead && !P.dead) dsv('revive', 0, true); DSV.dead = P.dead;
+  if (!P.dead && P.hp < 25) { if (!DSV.low) { DSV.low = true; dsv('low', 20, true); } } else if (DSV.low && P.hp > 60) { DSV.low = false; dsv('safe', 0); }
+  if (DS.roll && !DSV.roll && Math.random() < 0.35) dsv('roll', 4); DSV.roll = !!DS.roll;
+  if (DS.eCd > DSV.eCd + 1) dsv('tape', 0, true); DSV.eCd = DS.eCd;
+  if (DS.fan && !DSV.fan) dsv('fan', 0, true); DSV.fan = !!DS.fan;
+  if (DS.kata && !DSV.kata) dsv('kata', 0, true); if (!DS.kata && DSV.kata && !P.dead) dsv('kataEnd', 0, true); DSV.kata = !!DS.kata;
+  if (DS.heli && !DSV.heli) { dsv('heli', 0, true); DSV.heliUp = false; } if (DS.heli && !DSV.heliUp && DS.heli.t > 1.1) { DSV.heliUp = true; dsv('heliUp', 0, true); } DSV.heli = !!DS.heli;
+  const rdy = DS.ult >= 100 && !DS.kata && !DS.heli && !P.dead; if (rdy && !DSV.rdy) dsv('ready', 20); DSV.rdy = rdy;
+  if (typeof PV !== 'undefined' && PV.dsN !== DSV.n6) { DSV.n6 = PV.dsN; if (PV.dsN > 0 && PV.dsN % 6 === 0) dsv('crit', 2.5); }
+  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const W = TP.wv, s = W.st;
+    if (s !== DSV.st) { if (s === 'rest' && DSV.st === 'fight') dsv('clear', 0, true); else if (s === 'lost') dsv('lose', 0, true); else if (s === 'won') dsv('win', 0, true); DSV.st = s; }
+    if (s === 'rest' && W.n > 0) { if (DSV.snd > 2.3 && W.t <= 2.3 && W.t > 1.5) dsv('count', 0, true); DSV.snd = W.t; } else DSV.snd = 99; }
+} catch (e) { } return r; }; }
+window.__dsv = DSV;
+/* ==DSV-END== */
 /* 放大招的時候先不跳三選一，大招結束才跳（呼叫端每一幀都會再檢查） */
 function ultBusy() { try {
   if (typeof MAGE !== 'undefined' && (MAGE.cast || MAGE.storm)) return true;
@@ -9656,7 +9817,7 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
 { const st = document.createElement('style'); st.textContent = '.mpbadge{display:block;width:max-content;margin:12px auto 0 0;padding:6px 20px;background:#3be07f;color:#06210f;font-weight:900;font-size:clamp(20px,3vw,34px);border-radius:12px;transform:rotate(-3deg);box-shadow:0 5px 0 #0c6b39,0 0 24px #3be07f88;letter-spacing:.12em}#splash .mpbadge{margin:12px auto 0}';
   document.head.appendChild(st);
   for (const a of document.querySelectorAll('.mpgo')) a.remove(); /* 已經在多人版：拿掉標題的多人連線入口 */
-  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; d.title = '版本 2026-12-06'; { const v = document.createElement('span'); v.textContent = ' 12/06'; v.style.cssText = 'opacity:.6;font-size:.75em;margin-left:.3em'; d.appendChild(v); } lg.appendChild(d); }
+  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; d.title = '版本 2026-12-06'; { const v = document.createElement('span'); v.textContent = ' 12/07'; v.style.cssText = 'opacity:.6;font-size:.75em;margin-left:.3em'; d.appendChild(v); } lg.appendChild(d); }
   const fix = () => { const h = document.querySelector('#pvpbox h3'); if (h) h.textContent = '多人連線（夜市對戰・月神殿合作）'; else setTimeout(fix, 300); }; fix(); }
 /* 多人版選單：點一下進入 → 選模式（夜市對戰／月神殿合作）→ 打名字開房間（或輸入房號加入）。一間房只玩一種模式 */
 window.__coopSite = true; PVP.want = null;
