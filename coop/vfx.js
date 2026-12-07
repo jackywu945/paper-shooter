@@ -27248,6 +27248,205 @@ F['hyperdimensional-meteor-arrow'] = function (options = {}) { return createHype
 
 })();
 const P = {
+'smoke-puff': [
+  {
+    "id": "smoke-puff",
+    "lifecycle": {
+      "start": 0.35000000000000003,
+      "end": 1.575
+    },
+    "name": "驟散煙團",
+    "english": "Dispersing Smoke Puff",
+    "category": "smoke",
+    "color": "#b1afc8",
+    "description": "一團煙快速膨脹再散去，適合出現、消失或落地時使用。",
+    "tags": "煙 消失 忍者 落地 消散煙團 Smoke puff",
+    "maxParticles": 96,
+    "kind": 5,
+    "variant": 3,
+    "duration": 3.5,
+    "burst": true,
+    "seed": 220488
+  },
+  {
+    "speed": 1,
+    "detail": 1,
+    "color": "#b1afc8",
+    "size": 1,
+    "density": 0.5
+  }
+],
+'ground-fog': [
+  {
+    "id": "ground-fog",
+    "lifecycle": {
+      "start": 0.5,
+      "end": 1.2
+    },
+    "name": "貼地薄霧",
+    "english": "Ground-Hugging Mist",
+    "category": "smoke",
+    "color": "#a6c9ca",
+    "description": "薄霧貼著地面鋪開，讓場景有神祕感，也能遮住低處。",
+    "tags": "霧 環境 地面 地面煙霧 Ground fog",
+    "maxParticles": 128,
+    "kind": 5,
+    "variant": 1,
+    "duration": 5,
+    "burst": false,
+    "seed": 202114
+  },
+  {
+    "speed": 1,
+    "detail": 1,
+    "color": "#a6c9ca",
+    "size": 1,
+    "density": 0.5
+  }
+],
+'smoke-column': [
+  {
+    "id": "smoke-column",
+    "lifecycle": {
+      "start": 0.5,
+      "end": 1.2
+    },
+    "name": "湧升煙柱",
+    "english": "Billowing Smoke Column",
+    "category": "smoke",
+    "color": "#aeb9cb",
+    "description": "一團團煙往上冒，越高越散，也慢慢變淡。",
+    "tags": "煙 環境 燃燒 煙柱 Smoke column",
+    "maxParticles": 128,
+    "kind": 5,
+    "variant": 0,
+    "duration": 5,
+    "burst": false,
+    "seed": 192927
+  },
+  {
+    "speed": 1,
+    "detail": 1,
+    "color": "#aeb9cb",
+    "size": 1,
+    "density": 0.5
+  }
+],
+'steam-jet': [
+  {
+    "id": "steam-jet",
+    "lifecycle": {
+      "start": 0.5,
+      "end": 1.2
+    },
+    "name": "沖天汽柱",
+    "english": "Rising Steam Jet",
+    "category": "smoke",
+    "color": "#d1dfe8",
+    "description": "一股細長蒸汽快速往上衝，到頂端後散成薄霧。",
+    "tags": "蒸氣 工業 噴射 蒸汽噴發 Steam jet",
+    "maxParticles": 96,
+    "kind": 5,
+    "variant": 2,
+    "duration": 5,
+    "burst": false,
+    "seed": 211301,
+    "schools": [
+      "water"
+    ]
+  },
+  {
+    "speed": 1,
+    "detail": 1,
+    "color": "#d1dfe8",
+    "size": 1,
+    "density": 0.5
+  }
+],
+'venom-pool': [
+  {
+    "id": "venom-pool",
+    "quantity": {
+      "min": 1,
+      "max": 14,
+      "default": 7,
+      "label": "毒泡數量",
+      "unit": "個",
+      "help": "毒沼表面的立體鼓泡數量，保留地面毒沼。"
+    },
+    "lifecycle": {
+      "start": 0.7,
+      "end": 1
+    },
+    "name": "沸泡毒陣",
+    "english": "Bubbling Venom Sigil",
+    "kind": 2,
+    "variant": 8,
+    "color": "#acdc6f",
+    "duration": 5,
+    "burst": false,
+    "description": "地上的綠色魔法圖案冒出毒泡，泡泡破掉後散出小波紋與毒霧。",
+    "category": "area",
+    "tags": "劇毒 Poison 法術 魔法 腐蝕毒沼 Venom pool",
+    "schools": [
+      "poison"
+    ],
+    "maxParticles": 512,
+    "seed": 422203,
+    "previewTime": 1.6,
+    "thumbnailTime": 1.6
+  },
+  {
+    "speed": 1,
+    "detail": 1,
+    "color": "#acdc6f",
+    "size": 1,
+    "density": 0.5,
+    "quantity": 7
+  }
+],
+'venom-stream': [
+  {
+    "id": "venom-stream",
+    "quantity": {
+      "min": 1,
+      "max": 16,
+      "default": 8,
+      "label": "每輪液團",
+      "unit": "團",
+      "help": "每輪噴出的主要液團數量；零星液滴與末端濺蝕保留，不等於同時可見數。"
+    },
+    "lifecycle": {
+      "start": 0.25,
+      "end": 0.7
+    },
+    "name": "濺蝕毒流",
+    "english": "Corrosive Venom Jet",
+    "category": "beam",
+    "color": "#acdc6f",
+    "description": "毒液往目標噴去，途中濺出水滴，停止後剩下的毒液會流完。",
+    "tags": "噴流 毒液 腐蝕 劇毒 Poison 劇毒噴流 Venom stream",
+    "maxParticles": 512,
+    "kind": 1,
+    "variant": 6,
+    "duration": 5,
+    "burst": false,
+    "seed": 422602,
+    "schools": [
+      "poison"
+    ],
+    "previewTime": 1.2,
+    "thumbnailTime": 1.2
+  },
+  {
+    "speed": 1,
+    "detail": 1,
+    "color": "#acdc6f",
+    "size": 1,
+    "density": 0.5,
+    "quantity": 8
+  }
+],
 'arc-ray': [{
   "id": "arc-ray",
   "quantity": {

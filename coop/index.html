@@ -349,11 +349,12 @@ body.nochar .chr,body.nochar .sch{display:none}body.lvmoon.nochar .sch{display:f
     </ul><button type="button" id="kClose">知道了</button></div></div>
   <div class="kpanel" id="thxP" hidden><div class="kcard thx"><h2>感謝名單</h2>
     <p>這款遊戲用到不少創作者無償分享的素材，謝謝他們！</p>
-    <h3>魔法特效</h3><ul><li><b>00GameDevs（@00vchannel）</b>：金刃雷矢、分岔雷流、繞絲光束、渦雷落擊、暗雷風暴、捲葉風旋、蒼刃迴斬、扇形劍氣、蒼刃連爆、一瞬千斬、星焰爆破、揚塵震波、熔脈地裂、炎紋灼地、星穹箭雨、超時空流星箭、療光法陣、雙管機砲塔、磁軌砲塔、飛彈砲塔、偵察無人機、翻浪衝潮、熾焰火球、聚砂咒印、白熱炎爆、戰斧 ── MIT 授權，<a href="https://00gamedevs.com/" target="_blank" rel="noopener">00gamedevs.com</a></li></ul>
+    <h3>魔法特效</h3><ul><li><b>00GameDevs（@00vchannel）</b>：金刃雷矢、分岔雷流、繞絲光束、渦雷落擊、暗雷風暴、捲葉風旋、蒼刃迴斬、扇形劍氣、蒼刃連爆、一瞬千斬、星焰爆破、揚塵震波、熔脈地裂、炎紋灼地、星穹箭雨、超時空流星箭、療光法陣、雙管機砲塔、磁軌砲塔、飛彈砲塔、偵察無人機、翻浪衝潮、熾焰火球、聚砂咒印、白熱炎爆、戰斧、驟散煙團、貼地薄霧、湧升煙柱、沸泡毒陣、濺蝕毒流 ── MIT 授權，<a href="https://00gamedevs.com/" target="_blank" rel="noopener">00gamedevs.com</a></li></ul>
     <h3>場景物件</h3><ul><li><b>00GameDevs（@00vchannel）</b>：水彩樹、圓冠樹、松樹、稜角岩、石拱門、木柵欄、木箱、木桶、寶箱、草叢、花叢（異世界單線戰的場景） ── MIT 授權</li></ul>
     <h3>3D 道具（CC0）</h3><ul><li><b>Poly Haven</b>：辦公桌、舊電視、盆栽、冷氣室外機、監視器、配電箱、發電機、鐵架、保全燈、瓦斯桶、塑膠籃、垃圾袋、板凳、油桶</li>
-      <li><b>John Carlo</b>：M4 步槍、玻璃茶几　<b>abd3d</b>：辦公椅　<b>Rohma Ansari</b>：筆電　<b>dleon3D León</b>：沙發　<b>Free poly</b>：檔案櫃　<b>Vavrinec Foltan</b>：鐵床　<b>Zoltán Péter Fáth</b>：鐵絲網　<b>ReWork3D</b>：衛星天線　<b>Kin Chen</b>：折疊桌　<b>Roy aka RGB_V1 Guerra</b>：遊戲機　<b>LensError Error</b>：棧板　<b>Salman Ramezani</b>：腳踏車</li>
+      <li><b>Lamoot</b>：AK-47（OpenGameArt）　<b>John Carlo</b>：M4 步槍、玻璃茶几　<b>abd3d</b>：辦公椅　<b>Rohma Ansari</b>：筆電　<b>dleon3D León</b>：沙發　<b>Free poly</b>：檔案櫃　<b>Vavrinec Foltan</b>：鐵床　<b>Zoltán Péter Fáth</b>：鐵絲網　<b>ReWork3D</b>：衛星天線　<b>Kin Chen</b>：折疊桌　<b>Roy aka RGB_V1 Guerra</b>：遊戲機　<b>LensError Error</b>：棧板　<b>Salman Ramezani</b>：腳踏車</li>
       <li><b>Hao0321 Studio</b>：夜市攤位　（素材來自 <a href="https://www.blenderkit.com/" target="_blank" rel="noopener">BlenderKit</a>）</li></ul>
+    <h3>聲音</h3><ul><li><b>SnakeF8</b>：AK47 槍聲、換彈匣（Snake's Authentic Gun Sounds）</li></ul>
     <h3>程式庫</h3><ul><li><b>three.js</b>：3D 繪圖（MIT 授權）</li></ul>
     <button type="button" id="thxClose">關閉</button></div></div>
 
@@ -2987,7 +2988,7 @@ function updateHud(dt) {
   hurtT -= dt; ui.vig.style.opacity = Math.max(hurtT * 1.6, P.hp < 35 && !P.dead ? 0.35 + Math.sin(time * 5) * 0.1 : 0);
   ui.hpv.textContent = Math.max(0, Math.ceil(P.hp)); ui.hpb.style.width = Math.max(0, P.hp) + '%'; ui.hp.classList.toggle('low', P.hp < 35);
   ui.am.textContent = P.ammo; ui.res.textContent = weapon === 2 ? '/ ' + WEAP[2].reserve : weapon === 4 && LEVEL === 5 ? '/ ' + WEAP[4].reserve : '/ ∞'; ui.ammo.style.visibility = weapon === 3 ? 'hidden' : 'visible'; wingEl.style.visibility = P.dead ? 'hidden' : 'visible';
-  okT -= dt; { const mg = heroOn(), want = wrOn() ? (P.dead ? 'sp/wr_ko.png' : P.hp < 35 ? 'sp/wr_hurt.png' : 'sp/wr_ava.png') : shOn() ? (P.dead ? 'sp/sh_ko.png' : P.hp < 35 ? 'sp/sh_hurt.png' : 'sp/sh_ava.png') : bvOn() ? (P.dead ? 'sp/bv_ko.png' : P.hp < 35 ? 'sp/bv_hurt.png' : 'sp/bv_ava.png') : dsOn() ? (P.dead ? 'sp/ds_ko.png' : 'sp/ds_ava.png') : owlOn() ? (P.dead ? 'sp/om_ko.png' : 'sp/om_ava.png') : tigerOn() ? (P.dead ? 'sp/hh_ko.png' : 'sp/hh_ava.png') : tankOn() ? (P.dead ? 'sp/tk_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/tk_hit.png' : 'sp/tk_ava.png') : samOn() ? 'sp/rn_ava.png' : mg ? (P.dead ? 'sp/mg_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/mg_hit.png' : okT > 0 ? 'sp/mg_ok.png' : 'sp/mg_idle.png') : P.dead ? 'sp/pg_ko.png' : stinkT > 0.25 ? 'sp/pg_hit.png' : okT > 0 ? 'sp/pg_ok.png' : 'pigeon.png'; /* 學姊有自己的大頭照 */ if (avaEl.dataset.s !== want) { avaEl.dataset.s = want; avaEl.src = want; } } ui.ammo.classList.toggle('empty', P.ammo <= (weapon === 1 ? 3 : weapon === 4 ? 1 : 5));
+  okT -= dt; { const mg = heroOn(), want = luoOn() ? (P.dead ? 'sp/lo_ko.png' : 'sp/lo_ava.png') : wrOn() ? (P.dead ? 'sp/wr_ko.png' : P.hp < 35 ? 'sp/wr_hurt.png' : 'sp/wr_ava.png') : shOn() ? (P.dead ? 'sp/sh_ko.png' : P.hp < 35 ? 'sp/sh_hurt.png' : 'sp/sh_ava.png') : bvOn() ? (P.dead ? 'sp/bv_ko.png' : P.hp < 35 ? 'sp/bv_hurt.png' : 'sp/bv_ava.png') : dsOn() ? (P.dead ? 'sp/ds_ko.png' : 'sp/ds_ava.png') : owlOn() ? (P.dead ? 'sp/om_ko.png' : 'sp/om_ava.png') : tigerOn() ? (P.dead ? 'sp/hh_ko.png' : 'sp/hh_ava.png') : tankOn() ? (P.dead ? 'sp/tk_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/tk_hit.png' : 'sp/tk_ava.png') : samOn() ? 'sp/rn_ava.png' : mg ? (P.dead ? 'sp/mg_ko.png' : stinkT > 0.25 || hurtT > 0.2 ? 'sp/mg_hit.png' : okT > 0 ? 'sp/mg_ok.png' : 'sp/mg_idle.png') : P.dead ? 'sp/pg_ko.png' : stinkT > 0.25 ? 'sp/pg_hit.png' : okT > 0 ? 'sp/pg_ok.png' : 'pigeon.png'; /* 學姊有自己的大頭照 */ if (avaEl.dataset.s !== want) { avaEl.dataset.s = want; avaEl.src = want; } } ui.ammo.classList.toggle('empty', P.ammo <= (weapon === 1 ? 3 : weapon === 4 ? 1 : 5));
   ui.rl.textContent = weapon === 3 || LEVEL === 4 ? '' : P.reload > 0 ? '換彈匣中…' : (P.ammo === 0 ? (weapon === 2 && WEAP[2].reserve <= 0 ? '步槍沒子彈了，打倒敵人會掉彈藥' : '按 R 換彈匣') : '');
   drawRadar();
   ui.kills.textContent = stats.kills; ui.deaths.textContent = stats.score; headsEl.textContent = stats.heads;
@@ -3137,7 +3138,7 @@ var CHAR = 'pig'; try { const c0 = localStorage.getItem('bf-char'); if (c0 === '
 var MAGE = { mana: 100, max: 100, regenT: 0, chg: 0, full: false, eCd: 0, fCd: 0, orbs: [], arrows: [], balls: [], decoy: null, kills: 0, said: 0, cast: null, storm: null, castK: 0, mets: [], fxs: [], lowT: 0 };
 const MCOST = { e: 25, f: 70 }, MCD = { e: 10, f: 25 };
 WEAP[5] = { name: '月亮法杖', mag: 0, ammo: 0, cd: 0.3, dmg: 70, hip: 0, ads: 0, heat: 0, rec: 0.02, recAds: 0.01, reload: 1, shake: 0.1, flip: 0.15 };
-function mageOn() { return ((CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger' && CHAR !== 'owl' && CHAR !== 'pig' && CHAR !== 'ds' && CHAR !== 'bv' && CHAR !== 'sh' && CHAR !== 'wr')) && !(typeof MOB !== 'undefined' && MOB.on); } /* 月神殿固定用學姊 */
+function mageOn() { return ((CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger' && CHAR !== 'owl' && CHAR !== 'pig' && CHAR !== 'ds' && CHAR !== 'bv' && CHAR !== 'sh' && CHAR !== 'wr' && CHAR !== 'luo')) && !(typeof MOB !== 'undefined' && MOB.on); } /* 月神殿固定用學姊 */
 function mageBlock(n) { return (mageOn() && n !== 5) || (samOn() && n !== 6); } // 學姊只能拿法杖
 
 /* ---- 共用的光點貼圖 ---- */
@@ -3662,7 +3663,7 @@ const SAY_MG = [ /* 學姊的台詞 */
   ['水晶交給我守。', '今晚月亮很圓，適合打怪。', '學妹，站我後面。', '骨龍來了也不怕。', '撐越久越強，我也是。', '水晶碎了就要寫報告⋯⋯']
 ];
 function applyChar() { // 換角色、換關卡時呼叫
-  const on = mageOn(), sm = samOn(); document.body.classList.toggle('mage', on); document.body.classList.toggle('sam', sm); document.body.classList.toggle('pickmage', (CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger' && CHAR !== 'owl' && CHAR !== 'pig' && CHAR !== 'ds' && CHAR !== 'bv' && CHAR !== 'sh' && CHAR !== 'wr')); document.body.classList.toggle('nochar', LEVEL >= 2 && LEVEL !== 6 && LEVEL !== 7); document.body.classList.toggle('lv6pick', LEVEL === 6); /* 射擊考核、頂樓狙擊、靶場、KK 園區：固定刑事鴿 */ document.body.classList.toggle('lvrange', LEVEL === 4); /* 靶場不分角色：選單上不顯示選角色、選流派 */ document.querySelectorAll('.chr button').forEach(b => b.classList.toggle('on', b.dataset.c === CHAR)); mageClear();
+  const on = mageOn(), sm = samOn(); document.body.classList.toggle('mage', on); document.body.classList.toggle('sam', sm); document.body.classList.toggle('pickmage', (CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'sam' && CHAR !== 'tank' && CHAR !== 'tiger' && CHAR !== 'owl' && CHAR !== 'pig' && CHAR !== 'ds' && CHAR !== 'bv' && CHAR !== 'sh' && CHAR !== 'wr' && CHAR !== 'luo')); document.body.classList.toggle('nochar', LEVEL >= 2 && LEVEL !== 6 && LEVEL !== 7); document.body.classList.toggle('lv6pick', LEVEL === 6); /* 射擊考核、頂樓狙擊、靶場、KK 園區：固定刑事鴿 */ document.body.classList.toggle('lvrange', LEVEL === 4); /* 靶場不分角色：選單上不顯示選角色、選流派 */ document.querySelectorAll('.chr button').forEach(b => b.classList.toggle('on', b.dataset.c === CHAR)); mageClear();
   const smp = CHAR === 'sam' && ((LEVEL <= 1 || LEVEL === 7) || LEVEL === 6), mg = (CHAR === 'mage' && (LEVEL <= 1 || LEVEL === 7)) || (LEVEL === 6 && CHAR !== 'pig'), hero = $('#hero'); if (hero) { hero.src = smp ? 'sp/rn_idle.png' : mg ? 'sp/mg_idle.png' : 'pigeon.png'; hero.alt = smp ? '武士學姊' : mg ? '學姊' : '刑事鴿'; } { const ci = $('#mcut img'); if (ci) ci.src = smp ? 'sp/rn_slash.png' : 'sp/mg_ult.png'; const cb = $('#mcut b'); if (cb && !smp) try { cb.textContent = SCH().ult; } catch (e) { } } const bub = $('.herobox .bubble'); if (bub) { const L = smp ? SAY_SM : (mg ? SAY_MG : SAY_PG)[LEVEL] || ['又要加班了⋯⋯']; let t; do t = L[(R() * L.length) | 0]; while (L.length > 1 && t === bub.textContent); bub.textContent = t; } /* 每次換關卡，右邊角色隨機換一句吐槽 */
   if (on) { if (weapon !== 5) setWeapon(5, true); MAGE.mana = MAGE.max; MAGE.eCd = MAGE.fCd = 0; } else if (sm) { if (SAM) { if (weapon !== 6) setWeapon(6, true); samReset(); samInit(); } } else if (weapon === 5 || weapon === 6) { setWeapon(1, true); }
   if (!on) staff.visible = false; if (!sm && SAM) katRoot.visible = false; ammoMat.color.set(on || sm ? '#6fdcff' : '#ffffff'); /* 學姊場上的補給箱變成藍色的，代表魔力 */
@@ -6086,7 +6087,7 @@ function budv(n, gap) { if (!BUD.list.length || !mageOn()) return false; budvLoa
   const o = BUD.list[0]; if (!o || !mageOn() || !playing) { BUDV.st = ''; return r; } budvLoad();
   if (o.st === 'aim' && BUDV.st !== 'aim' && time - BUDV.atkT > 4) { BUDV.atkT = time; BUDV.atk ^= 1; budv(BUDV.atk ? 'atk1' : 'atk2', 0.8); } BUDV.st = o.st;
   const rdy = !player.dead && MAGE.fCd <= 0 && MAGE.mana >= MCOST.f; if (rdy && !BUDV.rdy && time - BUDV.rdyT > 25) { BUDV.rdyT = time; budv('chance', 0.5); } BUDV.rdy = rdy;
-  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const W = TP.wv; if (W.st === 'rest' && W.n > 0) { if (BUDV.cdT > 2.3 && W.t <= 2.3 && W.t > 1.5) budv('cd', 0); BUDV.cdT = W.t; } else BUDV.cdT = 99; }
+  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const W = TP.wv; if (W.st === 'rest' && W.n > 0) { /* 2026-12-07 拿掉學妹鴿的「3、2、1」倒數 */ BUDV.cdT = W.t; } else BUDV.cdT = 99; }
 } catch (e) { } return r; }; }
 window.__budv = BUDV;
 /* ==BUDV-END== */
@@ -6129,7 +6130,7 @@ function dsv(k, gap, force) { if (!dsOn()) return false; dsvLoad(); if (time - (
   if (typeof PV !== 'undefined' && PV.dsN !== DSV.n6) { DSV.n6 = PV.dsN; /* 第六發不喊 */ }
   if (typeof TP !== 'undefined' && TP.on && TP.wv) { const W = TP.wv, s = W.st;
     if (s !== DSV.st) { if (s === 'rest' && DSV.st === 'fight') dsv('clear', 0, true); else if (s === 'lost') dsv('lose', 0, true); else if (s === 'won') dsv('win', 0, true); DSV.st = s; }
-    if (s === 'rest' && W.n > 0) { if (DSV.snd > 2.3 && W.t <= 2.3 && W.t > 1.5) dsv('count', 0, true); DSV.snd = W.t; } else DSV.snd = 99; }
+    if (s === 'rest' && W.n > 0) { /* 2026-12-07 使用者說不用：拿掉下一波前的「3、2、1」倒數語音 */ DSV.snd = W.t; } else DSV.snd = 99; }
 } catch (e) { } return r; }; }
 window.__dsv = DSV;
 /* ==DSV-END== */
@@ -6472,6 +6473,261 @@ CARDS.push(
   const _pk = wrPick; wrPick = function (T, bonus) { _pk(T, bonus); if (bonus && MOD.wrPick) { WR.qCd = Math.max(0, WR.qCd - MOD.wrPick); WR.eCd = Math.max(0, WR.eCd - MOD.wrPick); } }; }
 window.__wr = { WR, root: wrRoot, q: () => wrQ(), e: () => wrE(), f: () => wrF(), thr: () => { WR.rCd = 0; wrThrow(); }, wait: () => WR.rCd, sw: () => wrSwing() }; /* 測試用 */
 /* ==WR-END== */
+/* ==LUO-BEGIN== 羅東元（可操作角色，2026-12-07）：草原、夜市、月神殿可以玩。外表正經（防彈衣＋AK47），技能全部惡搞。
+   天生技能「惡臭」：像怒氣，但是綠色的、不會自己掉，只會慢慢漲；打怪、被打也會漲。右鍵、E、Q 要花惡臭。
+   左鍵 AK47（Lamoot 的 CC0 模型，Blender 上木頭＋黑鐵、機匣和槍托用立可白寫了 34-06-022）：每發很痛，但按住連射會越打越飄、槍口往上跑；
+   右鍵 臭襪（丟一隻 Blender 做的髒襪子，落地炸開一團毒氣，範圍內持續扣血）；
+   E 汗味衝擊（前方扇形噴出一道水滴、水霧，怪會混亂亂走＋受到的傷害增加）；
+   Q 臭氣熏天（開關型：開著一直燒惡臭，身邊的怪中毒＋緩速，自己攻速、攻擊力提升；燒的速度比漲的快，燒完自動關）；
+   F 死都不洗（大招：高舉傳說中的襪子，全場綠霧，怪先被臭昏、再中毒混亂；期間惡臭全滿、不會消耗）。大招靠打中敵人充能。 */
+var LOCD = { r: 1.5, e: 8, q: 1 }, LOST = { r: 20, e: 30, qMin: 15, qDrain: 9 };
+var LO = { st: 20, ult: 0, ultT: 0, rCd: 0, eCd: 0, qCd: 0, q: false, qT: 0, said: -9, noGain: 0, spray: 0, lastShot: -9, inShot: false, socks: [], clouds: [], txt: [], flies: [], ak: null, sockK: null, req: false, sndReq: false, was: false, res0: 0, auraK: 0, ultK: 0, big: null, throwT: 0 };
+function luoOn() { return CHAR === 'luo' && (LEVEL <= 1 || LEVEL === 6) && !(typeof MOB !== 'undefined' && MOB.on); }
+const SAY_LO = ['襪子？才穿一個月而已，還好吧。', '這把 AK 有寫我的號碼，別拿錯。', '聞到了嗎？那是實力的味道。', '死都不洗。', '學長都說我很有味道。', '34-06-022，報到。'];
+const LO_W0 = { name: WEAP[2].name, mag: WEAP[2].mag, cd: WEAP[2].cd, dmg: WEAP[2].dmg, hip: WEAP[2].hip, ads: WEAP[2].ads, heat: WEAP[2].heat, rec: WEAP[2].rec, recAds: WEAP[2].recAds, reload: WEAP[2].reload, shake: WEAP[2].shake, flip: WEAP[2].flip };
+const LO_W = { name: 'AK47', mag: 30, cd: 0.128, dmg: 80, hip: 0.011, ads: 0.004, heat: 0.0085, rec: 0.03, recAds: 0.02, reload: 2.5, shake: 0.2, flip: 0.1 };
+const LO_GRN = '#8fdc3c', LO_GRN2 = '#c9f06a', LO_DRK = '#3d6b1c';
+const LC = { g: C3('#8fdc3c'), g2: C3('#c9f06a'), d: C3('#3d6b1c'), w: C3('#f4ffd0'), y: C3('#e4f29a'), y2: C3('#bfe86a') }; /* 粒子用的顏色（fx 要吃陣列，不能給字串） */
+function loBig(b) { return !!(b.K && b.K.mob && (b.K.mob.boss || b.K.mob.heavy || b.K.mob.struct)); }
+function loNear(b) { return b && b.on && !b.dead && !b.hide && !(b.rise > 0); }
+function loNo(msg) { if (time - LO.said > 0.8) { LO.said = time; pop(msg, 'neg'); } }
+/* 惡臭只進不出（除了放技能）。臭氣熏天開著的時候，漲的量只剩三成，才不會永遠開著 */
+function loGain(n) { if (LO.ultT > 0) return; LO.st = Math.min(100, LO.st + n * (MOD.loGain ? 1.4 : 1) * (LO.q ? 0.3 : 1)); }
+function loUse(n, name) { if (LO.ultT > 0) return true; if (LO.st < n) { loNo('惡臭不夠（' + name + '要 ' + n + '）'); return false; } LO.st -= n; return true; }
+
+/* ---------- 聲音：AK 真槍錄音（Snake's Authentic Gun Sounds） ---------- */
+const LO_VO = { start: ['sleepy1', 'tired1', 'hello2'], sock: ['heavyattack1', 'heavyattack2', 'attack2', 'hup1'], sweat: ['attack1', 'attack3', 'hut1', 'crit1'], qon: ['satisfied1', 'satisfied2', 'amused1'], qoff: ['tired2', 'sleepy2'],
+  ult: ['laugh1', 'laugh3', 'excited1'], ultEnd: ['satisfied3', 'joyous1'], hurt: ['hit1', 'hit2', 'hit3', 'hit4'], low: ['bleeding1', 'tummyhurt1'], ko: ['death1', 'death2'], revive: ['irritated1', 'here1', 'angry1'],
+  card: ['thankful1', 'yes1', 'yesconfirm1'], clear: ['joyous2', 'amused2', 'laugh2'], lose: ['no1', 'no3'], boss: ['whoa1', 'surprised1'], ready: ['excited2', 'inquisitive1'], stink: ['poisoned1', 'poisoned2', 'tummyhurt2'] };
+const LOV = { last: {}, lastT: -9, lastN: {}, wasOn: false, startT: 0, dead: false, low: false, rdy: false, st: '' };
+function loLoad() { if (LO.sndReq || !ac) return; LO.sndReq = true;
+  fetch('snd/luo_pack.json').then(r => r.json()).then(j => { for (const n in j) { const bin = atob(j[n]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer).then(buf => { samples['lo_' + n] = buf; }).catch(() => { }); } }).catch(() => { LO.sndReq = false; }); }
+function loSnd(names, vol, rate, delay) { if (!ac) return null; const buf = samples['lo_' + names[(R() * names.length) | 0]]; if (!buf) return null;
+  const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate || 1; const g = ac.createGain(); g.gain.value = vol * SFXK; s.connect(g).connect(master); s.start(ac.currentTime + (delay || 0)); return s; }
+/* 配音：2026-12-07 使用者試玩後說「語音蠻怪的，先取消」→ 先關掉（打包檔裡也不放語音了）。之後換別的語音，把這個函式和打包檔補回來就好；觸發時機都還留著 */
+function loVo(k, gap, force) { return false; }
+sfx.loSock = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.22, 0.28, 700, 2400, 'bandpass'); tone(t, 0.18, 0.1, 260, 120, 'triangle'); };
+sfx.loSplat = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.12, 0.5, 900, 200); tone(t, 0.16, 0.4, 150, 60, 'sine'); noise(t + 0.03, 0.9, 0.22, 1600, 500, 'bandpass'); /* 啪＋嘶嘶冒氣 */ };
+sfx.loSpray = () => { if (!ac) return; const t = ac.currentTime; noise(t, 0.55, 0.5, 5200, 1400, 'bandpass'); noise(t, 0.4, 0.3, 900, 300); tone(t, 0.3, 0.14, 520, 180, 'sawtooth'); };
+sfx.loQ = on => { if (!ac) return; const t = ac.currentTime; if (on) { noise(t, 0.8, 0.3, 500, 1800, 'bandpass'); tone(t, 0.5, 0.2, 90, 150, 'sawtooth'); } else { noise(t, 0.4, 0.2, 1500, 300, 'bandpass'); } };
+sfx.loUlt = () => { if (!ac) return; const t = ac.currentTime; tone(t, 1.4, 0.5, 70, 38, 'sawtooth'); tone(t, 1.2, 0.3, 105, 52, 'square'); noise(t, 1.6, 0.45, 400, 1600, 'bandpass'); noise(t + 0.3, 2.2, 0.2, 2600, 800, 'bandpass'); /* 低沉的「噗——」再接一長串嘶嘶聲 */ };
+sfx.loFly = () => { if (!ac) return; const t = ac.currentTime; tone(t, 0.5, 0.035, 210 + R() * 40, 190, 'sawtooth'); };
+
+/* ---------- 模型：AK47、臭襪（Blender 匯出；格式同 hamBuild，多了 PNG 透明貼花） ---------- */
+function luoBuild(j, env) { const g = new THREE.Group(), tex = {}, L = new THREE.TextureLoader(), by = {};
+  const T = (n, lin, png) => tex[n] || (tex[n] = (() => { const t = L.load('data:image/' + (png ? 'png' : 'jpeg') + ';base64,' + j.tex[n]); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (!lin) t.colorSpace = THREE.SRGBColorSpace; return t; })());
+  const dec = (s, A) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new A(u.buffer); };
+  for (const p of j.parts) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(dec(p.pos, Float32Array), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(dec(p.nor, Float32Array), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(dec(p.uv, Float32Array), 2)); geo.setIndex(new THREE.BufferAttribute(dec(p.idx, p.i16 ? Uint16Array : Uint32Array), 1));
+    const m = p.mat, o = { color: m.color || '#ffffff', metalness: m.metal || 0, roughness: m.rough === undefined ? 0.5 : m.rough, envMap: env, envMapIntensity: 1 };
+    if (m.map) o.map = T(m.map); if (m.orm) { o.roughnessMap = T(m.orm, true); o.metalnessMap = o.roughnessMap; } if (m.nrm) { o.normalMap = T(m.nrm, true); o.normalScale = new THREE.Vector2(m.ns || 1, m.ns || 1); }
+    if (m.png) { o.map = T(m.png, false, true); o.transparent = true; o.alphaTest = 0.08; o.depthWrite = false; o.polygonOffset = true; o.polygonOffsetFactor = -4; o.side = THREE.DoubleSide; }
+    const mat = new THREE.MeshStandardMaterial(o); if (m.dbl) mat.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = p.name; mesh.frustumCulled = false; if (m.png) mesh.renderOrder = 3; g.add(mesh); by[p.name] = mesh; }
+  return { g, by }; }
+function loModels() { if (LO.req) return; LO.req = true;
+  fetch('nm/ak47.json').then(r => r.json()).then(j => { const K = luoBuild(j, bkEnv), g = new THREE.Group(), mg = new THREE.Group(); g.scale.setScalar(1 / GS); mg.scale.setScalar(1 / GS);
+    for (const m of [...K.g.children]) { m.material.envMapIntensity = m.name === 'wood' ? 0.45 : 0.6; if (m.name === 'mag') mg.add(m); else g.add(m); }
+    g.visible = mg.visible = false; gun.add(g); rMag.add(mg); LO.ak = { g, mag: mg, ch: K.by.ch }; LO.was = null; try { renderer.compile(scene, camera); } catch (e) { } }).catch(() => { LO.req = false; });
+  fetch('nm/sock.json').then(r => r.json()).then(j => { LO.sockK = luoBuild(j, null); }).catch(() => { }); }
+/* AK 和原本的 M4 互換：M4 是掛在 gun／rMag 底下的群組，藏起來換成 AK */
+function loGunSwap(on) { const A = LO.ak; if (!A) return; A.g.visible = on; A.mag.visible = on;
+  for (const c of gun.children) if (c.isGroup && c !== rMag && c !== A.g) c.visible = !on; for (const c of rMag.children) if (c.isGroup && c !== A.mag) c.visible = !on; }
+function loSockMesh(sc) { const g = new THREE.Group(); if (LO.sockK) { const m = LO.sockK.g.clone(true); m.scale.setScalar(sc || 1); g.add(m); } else { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.05 * (sc || 1), 0.2 * (sc || 1), 4, 8), new THREE.MeshLambertMaterial({ color: '#d8d2b8' })); g.add(m); } return g; }
+
+/* ---------- 小東西：飄起來的字（好臭！）、蒼蠅、臭味粒子 ---------- */
+const LO_TXT = {};
+function loTxtTex(t, col) { const k = t + col; if (LO_TXT[k]) return LO_TXT[k]; const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.font = '900 58px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = '#16240a'; x.strokeText(t, 128, 50); x.fillStyle = col; x.fillText(t, 128, 50);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return (LO_TXT[k] = tx); }
+function loText(p, t, col, sc) { if (LO.txt.length >= 16) { const o = LO.txt.shift(); scene.remove(o.s); o.s.material.dispose(); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: loTxtTex(t, col || LO_GRN2), transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 8; s.position.copy(p); const k = (sc || 1) * Math.max(0.35, Math.min(1.3, camera.position.distanceTo(p) / 10)); /* 離太近的字縮小，不會擋住整個畫面 */ s.scale.set(1.9 * k, 0.72 * k, 1); scene.add(s); LO.txt.push({ s, t: 0, k, vx: rs() * 0.4 }); }
+function loTextUpdate(dt) { for (let i = LO.txt.length - 1; i >= 0; i--) { const o = LO.txt[i]; o.t += dt; o.s.position.y += dt * 1.1; o.s.position.x += o.vx * dt; const u = o.t / 1.3, pop_ = o.t < 0.12 ? 0.5 + o.t / 0.12 * 0.7 : 1.2 - Math.min(0.2, (o.t - 0.12) * 1.5); o.s.scale.set(1.9 * o.k * pop_, 0.72 * o.k * pop_, 1); o.s.material.opacity = u > 0.6 ? Math.max(0, 1 - (u - 0.6) / 0.4) : 1; if (u >= 1) { scene.remove(o.s); o.s.material.dispose(); LO.txt.splice(i, 1); } } }
+const LO_WORDS = ['好臭！', '嘔～', '救命', '有毒！', '眼睛好痛', '誰的襪子', '受不了', '快逃'];
+/* 臭味：往上飄的綠色小泡泡、彎彎的臭氣 */
+function loStink(p, n, r, h) { for (let i = 0; i < n; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * r; fx(p.x + Math.cos(a) * q, p.y + R() * (h || 0.4), p.z + Math.sin(a) * q, rs() * 0.25, 0.7 + R() * 0.9, rs() * 0.25, 0.9 + R() * 0.7, 0.16 + R() * 0.2, 0.5 + R() * 0.3, LC.g, LC.d, false, 0.5, 0.2, 0.6); } }
+/* 蒼蠅：繞著某個點亂飛的小黑點 */
+const LO_FLYMAT = new THREE.MeshBasicMaterial({ color: '#15180f', fog: false }), LO_FLYGEO = new THREE.SphereGeometry(0.02, 5, 4);
+function loFlies(c, n, r, life) { for (let i = 0; i < n; i++) { if (LO.flies.length >= 40) break; const m = new THREE.Mesh(LO_FLYGEO, LO_FLYMAT); scene.add(m); LO.flies.push({ m, c, r: r * (0.5 + R() * 0.6), a: R() * 6.283, w: (3 + R() * 4) * (R() < 0.5 ? -1 : 1), h: 0.5 + R() * 1.4, ph: R() * 6.283, t: 0, life: life * (0.8 + R() * 0.4) }); } }
+function loFliesUpdate(dt) { for (let i = LO.flies.length - 1; i >= 0; i--) { const f = LO.flies[i]; f.t += dt; f.a += f.w * dt; const c = f.c.isVector3 ? f.c : f.c.pos || f.c.position, rr = f.r * (1 + 0.35 * Math.sin(f.t * 5 + f.ph));
+    f.m.position.set(c.x + Math.cos(f.a) * rr, (c.y || 0) + f.h + Math.sin(f.t * 7 + f.ph) * 0.25, c.z + Math.sin(f.a) * rr); f.m.visible = f.m.position.distanceToSquared(camera.position) > 9; /* 飛到鏡頭前面的先藏起來，不然會變成一大顆黑點 */ if (f.t > f.life) { scene.remove(f.m); LO.flies.splice(i, 1); } } }
+function loFx(id, o, pos, life, sc, ry) { return typeof shFx === 'function' ? shFx(id, Object.assign({ color: LO_GRN }, o || {}), pos, life, sc, ry) : null; }
+
+/* ---------- 左鍵：AK47（越打越飄） ---------- */
+function loShootPost() { const P = player; LO.spray = time - LO.lastShot < 0.26 ? LO.spray + 1 : 0; LO.lastShot = time;
+  const k = Math.min(1, LO.spray / 5) * (MOD.loCtrl ? 0.55 : 1); /* 前兩三發很準，之後槍口一路往上、左右亂晃，要自己往下壓 */
+  P.pitch = Math.min(1.5, P.pitch + 0.0075 * k); P.yaw += (Math.sin(LO.spray * 0.85 + LO.seed) * 0.0066 + rs() * 0.003) * k; P.recoilYaw += rs() * 0.014 * k; shake = Math.max(shake, 0.16 + 0.1 * k);
+  if (LO.q || LO.ultT > 0) P.cd /= 1.3; /* 臭氣熏天：攻速 +30% */
+  if (LO.ultT > 0 && MOD.loLong) { P.ammo = WEAP[2].mag; } }
+/* ---------- 右鍵：臭襪 ---------- */
+function loSock(second) { const P = player; if (!luoOn() || P.dead) return; if (!second) { if (LO.rCd > 0) { loNo('臭襪還在脫（' + LO.rCd.toFixed(1) + ' 秒）'); return; } if (!loUse(LOST.r, '臭襪')) return; LO.rCd = LOCD.r; }
+  const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const right = new V3().crossVectors(d, camera.up).normalize();
+  const g = loSockMesh(1.7); o.addScaledVector(d, 0.55).addScaledVector(right, second ? 0.3 : -0.28); o.y -= 0.22; g.position.copy(o); scene.add(g);
+  const v = d.clone().multiplyScalar(19).add(new V3(0, 4.2, 0)); if (second) v.addScaledVector(right, 2.2); else if (MOD.loTwin) v.addScaledVector(right, -2.2);
+  LO.socks.push({ g, p: o.clone(), v, t: 0, tr: 0 }); LO.throwT = 0.35; sfx.loSock(); P.kick = Math.max(P.kick, 0.6); stats.shots++;
+  if (!second) { if (R() < 0.6) loVo('sock', 5); if (MOD.loTwin) setTimeout(() => loSock(true), 110); } }
+function loSockUpdate(dt) { for (let i = LO.socks.length - 1; i >= 0; i--) { const S = LO.socks[i]; S.t += dt; S.v.y -= 17 * dt; const step = S.v.clone().multiplyScalar(dt), np = S.p.clone().add(step), len = step.length();
+    let hit = S.t > 4 || np.y < heightAt(np.x, np.z) + 0.12; let hp = np;
+    if (!hit) { mRay.set(S.p, step.clone().normalize()); mRay.far = len + 0.15; const w = mRay.intersectObjects([...coverMeshes], false)[0]; if (w) { hit = true; hp = w.point.clone().addScaledVector(step.clone().normalize(), -0.2); } }
+    if (!hit) for (const b of bots) { if (!loNear(b)) continue; const [c, h] = samC(b); if (Math.hypot(c.x - np.x, c.z - np.z) < 0.9 + h * 0.1 && Math.abs(c.y - np.y) < h * 0.6 + 0.3) { hit = true; hp = np; break; } }
+    S.p.copy(np); S.g.position.copy(np); S.g.rotation.x += dt * 13; S.g.rotation.z += dt * 7; S.tr -= dt; if (S.tr <= 0) { S.tr = 0.03; fx(np.x, np.y, np.z, rs() * 0.3, 0.3, rs() * 0.3, 0.6, 0.22, 0.5, LC.g, LC.d, false, 0.55, 0, 0.5); }
+    if (hit) { LO.socks.splice(i, 1); loCloud(hp, S.g); } } }
+/* 毒氣雲：落地「啪」一聲炸開，留在地上一陣子 */
+function loCloud(p, g, small) { const P0 = p.clone(); P0.y = heightAt(p.x, p.z) + 0.04; const RR = (small ? 3 : 4.6) * (MOD.loSockR ? 1.3 : 1), dur = (small ? 3.5 : 6) + (MOD.loSockR ? 3 : 0);
+  if (g) { g.position.set(P0.x, P0.y + 0.09, P0.z); g.rotation.set(-PI / 2 + rs() * 0.2, R() * 6.283, 0); }
+  const C = { p: P0, g, t: 0, dur, R: RR, k: 0.05, small, fx: [] }; LO.clouds.push(C);
+  C.fx.push(loFx('smoke-puff', { density: 1 }, P0.clone().setY(P0.y + 0.4), 1.4, RR / 1.3)); C.fx.push(loFx('venom-pool', { density: 0.8 }, P0.clone(), dur, RR / 1.55)); C.fx.push(loFx('ground-fog', { density: 0.45, color: '#7bc832' }, P0.clone(), dur, RR / 2.6));
+  sfxAt(P0, sfx.loSplat); loStink(P0, 26, RR * 0.8, 1.2); fxSphere(P0.clone().setY(P0.y + 0.5), 22, 6, 0.55, 0.5, 1.4, LC.g2, LC.d, false, 0.3, 1.4, 0.6, 0.6); loFlies(P0, small ? 3 : 6, RR * 0.6, dur);
+  if (Math.hypot(P0.x - player.pos.x, P0.z - player.pos.z) < 14) shake = Math.max(shake, 0.25);
+  for (const b of bots) { if (!loNear(b)) continue; if (Math.hypot(b.pos.x - P0.x, b.pos.z - P0.z) < RR) { const [c] = samC(b); LO.inSkill = true; aoeHit(b, c, small ? 22 : 35, '臭襪', null, 0); LO.inSkill = false; if (!b.dead) b.loPoisT = 3; } } }
+function loCloudUpdate(dt) { for (let i = LO.clouds.length - 1; i >= 0; i--) { const C = LO.clouds[i]; C.t += dt; C.k -= dt;
+    if (C.k <= 0) { C.k = 0.5; let n = 0; for (const b of bots) { if (!loNear(b)) continue; if (Math.hypot(b.pos.x - C.p.x, b.pos.z - C.p.z) < C.R && Math.abs(botAlt(b) - C.p.y) < 5) { const [c] = samC(b); LO.inSkill = true; aoeHit(b, c, 12, '臭襪', null, 0); LO.inSkill = false; b.loPoisT = 3; n++; } }
+      loStink(C.p, 5, C.R * 0.85, 0.6); if (n && R() < 0.35) { const L = bots.filter(b => loNear(b) && Math.hypot(b.pos.x - C.p.x, b.pos.z - C.p.z) < C.R); const b = L[(R() * L.length) | 0]; if (b) { const [c, h] = samC(b); loText(new V3(c.x, c.y + h * 0.6, c.z), LO_WORDS[(R() * LO_WORDS.length) | 0]); } } }
+    if (C.t > C.dur) { for (const f of C.fx) if (f && typeof shFxEnd === 'function') shFxEnd(f); if (C.g) scene.remove(C.g); LO.clouds.splice(i, 1); } } }
+/* ---------- E：汗味衝擊 ---------- */
+function loSweat() { const P = player; if (!luoOn() || P.dead) return; if (LO.eCd > 0) { loNo('汗味衝擊冷卻中 ' + Math.ceil(LO.eCd) + ' 秒'); return; } if (!loUse(LOST.e, '汗味衝擊')) return; LO.eCd = LOCD.e;
+  const o = new V3(), d = new V3(); camera.getWorldPosition(o); camera.getWorldDirection(d); const f = new V3(d.x, 0, d.z).normalize(), yaw = Math.atan2(f.x, f.z), range = 10 * (MOD.loSweat ? 1.3 : 1), half = 0.62, mz = new V3(); muzzle.getWorldPosition(mz);
+  let n = 0; for (const b of bots) { if (!loNear(b)) continue; const [c, h] = samC(b), vx = c.x - o.x, vz = c.z - o.z, hd = Math.hypot(vx, vz), rad = Math.max(0.4, h * 0.22); if (hd - rad > range || Math.abs(c.y - o.y + 0.6) > h * 0.5 + 3) continue;
+    let da = Math.atan2(vx, vz) - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); if (hd > rad + 1 && Math.abs(da) > half + Math.atan2(rad, hd)) continue;
+    LO.inSkill = true; aoeHit(b, c, 60, '汗味衝擊', null, 0); LO.inSkill = false; n++; if (b.dead) continue; b.loVulnT = 6; b.loPoisT = 4;
+    if (!loBig(b)) { const cd = 4 + (MOD.loSweat ? 2 : 0); b.loConfT = cd; b.stunT = Math.max(b.stunT || 0, cd); b.loDirT = 0; b.kb = new V3(vx / (hd || 1) * 4.5, 0, vz / (hd || 1) * 4.5); } else b.stunT = Math.max(b.stunT || 0, 0.5);
+    loText(new V3(c.x, c.y + h * 0.6, c.z), loBig(b) ? '好鹹！' : '？？？', loBig(b) ? LO_GRN2 : '#ffe66a'); }
+  /* 特效：三道水柱往前噴成扇形＋一大片水滴和水霧 */
+  for (const a of [-0.36, 0, 0.36]) { const dir = new V3(Math.sin(yaw + a), 0, Math.cos(yaw + a)), e = mz.clone().addScaledVector(dir, range * 0.92); e.y = heightAt(e.x, e.z) + 0.5; const s = loFx('venom-stream', { color: '#d6ec7a', density: 1, quantity: 10 }, new V3(0, 0, 0), 0.55, 1); if (s) { try { s.setEndpoints(mz.clone(), e); } catch (err) { } } }
+  for (let i = 0; i < 90; i++) { const a = yaw + rs() * half, sp = 9 + R() * 16, dir = new V3(Math.sin(a), rs() * 0.16 + 0.1, Math.cos(a)); const big = R() < 0.3;
+    fx(mz.x, mz.y, mz.z, dir.x * sp, dir.y * sp, dir.z * sp, 0.45 + R() * 0.35, big ? 0.16 : 0.07, big ? 0.9 : 0.05, big ? LC.y : LC.w, big ? LC.g : LC.y2, !big, big ? 0.4 : 0.95, big ? 1 : 9, big ? 2.4 : 0.9); }
+  for (let i = 0; i < 6; i++) { const a = yaw + rs() * half * 0.8, q = range * (0.3 + R() * 0.6), p = new V3(o.x + Math.sin(a) * q, 0, o.z + Math.cos(a) * q); p.y = heightAt(p.x, p.z) + 0.3; XT.push({ t: 0.08 + q / 40, fn: () => { loStink(p, 6, 1.2, 0.8); } }); }
+  sfx.loSpray(); loVo('sweat', 0, true); P.kick = Math.max(P.kick, 1.3); P.recoil += 0.03; shake = Math.max(shake, 0.4); mFlash(0.1, '#dff5a0'); pop(n ? '汗味衝擊！' + n + ' 隻怪混亂了' : '汗味衝擊！', 'ten'); }
+/* ---------- Q：臭氣熏天（開關） ---------- */
+function loQ() { const P = player; if (!luoOn() || P.dead) return; if (LO.qCd > 0) return; LO.qCd = LOCD.q;
+  if (LO.q) { loQOff('臭氣收起來了'); return; } if (LO.ultT <= 0 && LO.st < LOST.qMin) { loNo('惡臭不夠（臭氣熏天至少要 ' + LOST.qMin + '）'); return; }
+  LO.q = true; LO.qT = 0; sfx.loQ(true); loVo('qon', 0, true); pop('臭氣熏天！攻速 +30%、攻擊 +25%', 'ten'); shake = Math.max(shake, 0.3); mFlash(0.14, '#9fe04a'); loStink(P.pos, 30, 3, 2); loFlies(P, 5, 3.4, 9999); }
+function loQOff(msg, out) { if (!LO.q) return; LO.q = false; sfx.loQ(false); if (msg) pop(msg, out ? 'neg' : 'ammo'); if (out) loVo('qoff', 0); if (LO.qfx) { shFxEnd(LO.qfx); LO.qfx = null; } for (const f of LO.flies) if (f.c === player) f.life = 0; }
+function loAuraR() { return 7 * (MOD.loAura ? 1.25 : 1); }
+function loAuraUpdate(dt) { const P = player; if (!LO.q) return; LO.qT += dt;
+  if (LO.ultT <= 0) { LO.st -= LOST.qDrain * (MOD.loSave ? 0.75 : 1) * dt; if (LO.st <= 0) { LO.st = 0; loQOff('惡臭燒完了，臭氣熏天關閉', true); return; } }
+  const RR = loAuraR(), gp = P.pos.clone(); gp.y = heightAt(gp.x, gp.z) + 0.05;
+  if (!LO.qfx || !LO.qfx.busy) LO.qfx = loFx('ground-fog', { density: 1, color: '#86d038' }, gp, -1, RR / 2.3); if (LO.qfx) LO.qfx.group.position.copy(gp);
+  if (LO.ring) { LO.ring.visible = true; LO.ring.position.set(gp.x, gp.y + 0.03, gp.z); LO.ring.scale.setScalar(RR); LO.ring.material.opacity = 0.32 + 0.12 * Math.sin(time * 4); LO.ring.rotation.z += dt * 0.4; }
+  LO.qPart = (LO.qPart || 0) + dt * 26; while (LO.qPart >= 1) { LO.qPart -= 1; const a = R() * 6.283, q = 1.2 + Math.sqrt(R()) * (RR - 1.2), low = R() < 0.7; /* 貼地的綠霧＋往上飄的臭氣 */
+    if (low) fx(gp.x + Math.cos(a) * q, gp.y + 0.15 + R() * 0.3, gp.z + Math.sin(a) * q, -Math.sin(a) * 0.6, 0.05, Math.cos(a) * 0.6, 1.6 + R(), 1.1, 2.8, LC.g, LC.d, false, 0.55, 0, 0.3); else fx(gp.x + Math.cos(a) * q, gp.y + R() * 0.5, gp.z + Math.sin(a) * q, rs() * 0.3, 0.9 + R(), rs() * 0.3, 1.2, 0.25, 0.8, LC.g2, LC.d, false, 0.45, 0.2, 0.6); }
+  for (const b of bots) { if (!loNear(b) || Math.hypot(b.pos.x - gp.x, b.pos.z - gp.z) > RR) continue; b.loSlowT = Math.max(b.loSlowT || 0, 0.3); }
+  LO.auraK -= dt; if (LO.auraK <= 0) { LO.auraK = 0.5; for (const b of bots) { if (!loNear(b) || Math.hypot(b.pos.x - gp.x, b.pos.z - gp.z) > RR || Math.abs(botAlt(b) - gp.y) > 6) continue; const [c, h] = samC(b); LO.inSkill = true; aoeHit(b, c, 12 * (MOD.loAura ? 1.5 : 1), '臭氣熏天', null, 0); LO.inSkill = false; b.loPoisT = 2; b.loSlowT = 0.9; if (R() < 0.08) loText(new V3(c.x, c.y + h * 0.6, c.z), LO_WORDS[(R() * LO_WORDS.length) | 0]); } } }
+/* ---------- F：死都不洗 ---------- */
+function loUlt() { const P = player; if (!luoOn() || P.dead || LO.ultT > 0) return; if (LO.ult < 100) { loNo('大招還沒充滿（' + Math.floor(LO.ult) + '%）'); return; }
+  LO.ult = 0; LO.ultT = LO.ultMax = 8 + (MOD.loLong ? 4 : 0); LO.st = 100; LO.ultK = 0; LO.ultSay = 0; if (!LO.q) { LO.q = true; LO.qT = 0; loFlies(P, 5, 3.4, 9999); }
+  sfx.loUlt(); loVo('ult', 0, true); shake = Math.max(shake, 1); mFlash(0.5, '#a8e050'); feed('羅東元：死都不洗！', ''); pop('死都不洗！全場的怪都被臭昏了', 'ten');
+  const cut = $('#mcut'); if (cut) { cut.querySelector('img').src = 'sp/luo_wind.png'; cut.querySelector('b').textContent = '封印解除'; cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go'); }
+  const sl = $('#loslam'); if (sl) { sl.classList.remove('go'); void sl.offsetWidth; sl.classList.add('go'); }
+  const gp = P.pos.clone(); gp.y = heightAt(gp.x, gp.z) + 0.05; LO.ultP = gp;
+  LO.ufx = []; for (let i = 0; i < 4; i++) { const a = i * PI / 2 + P.yaw + PI / 4, q = new V3(gp.x + Math.cos(a) * 9, 0, gp.z + Math.sin(a) * 9); q.y = heightAt(q.x, q.z); LO.ufx.push(loFx('smoke-column', { density: 1, color: '#9adf48' }, q, LO.ultT, 2.6)); } /* 四根綠色臭氣柱圍著他 */
+  /* 傳說中的襪子：一隻超大的襪子浮在頭上慢慢轉、冒綠光 */
+  if (!LO.big) { const g = loSockMesh(13); const gl = new THREE.Sprite(glowMat('#9cff3a')); gl.scale.setScalar(9); gl.material.opacity = 0.5; g.add(gl); LO.big = g; LO.bigGl = gl; scene.add(g); } LO.big.visible = true; LO.bigP = new V3(gp.x - Math.sin(P.yaw) * 9, 0, gp.z - Math.cos(P.yaw) * 9); LO.big.position.set(LO.bigP.x, gp.y + 40, LO.bigP.z); loFlies(LO.big, 14, 3.5, LO.ultT);
+  for (const b of bots) { if (!loNear(b) || Math.hypot(b.pos.x - gp.x, b.pos.z - gp.z) > 34) continue; const [c, h] = samC(b); LO.inSkill = true; aoeHit(b, c, 60, '死都不洗', null, 0); LO.inSkill = false; if (b.dead) continue; b.loVulnT = LO.ultT; b.loPoisT = LO.ultT;
+    if (!loBig(b)) { b.stunT = Math.max(b.stunT || 0, 6.5); b.loKOT = 2.5; b.loConfT = 6.5; b.loDirT = 0; } else b.stunT = Math.max(b.stunT || 0, 0.8); if (R() < 0.5) loText(new V3(c.x, c.y + h * 0.6, c.z), LO_WORDS[(R() * LO_WORDS.length) | 0]); } }
+function loUltUpdate(dt) { const P = player; if (LO.big && LO.big.visible) { const tgt = LO.ultT > 0 ? 7 + Math.sin(time * 1.6) * 0.5 : 60, gp = LO.ultP || P.pos; const gy = heightAt(LO.bigP.x, LO.bigP.z); LO.big.position.y += (gy + tgt - LO.big.position.y) * Math.min(1, dt * (LO.ultT > 0 ? 3.5 : 1.2)); LO.big.rotation.y += dt * 0.9; LO.big.rotation.z = Math.sin(time * 1.3) * 0.25; if (LO.bigGl) LO.bigGl.material.opacity = 0.4 + 0.15 * Math.sin(time * 6); if (LO.ultT <= 0 && LO.big.position.y > gy + 45) LO.big.visible = false;
+    if (LO.ultT > 0 && R() < 0.8) { const p = LO.big.position; fx(p.x + rs() * 1.5, p.y - 1 + rs(), p.z + rs() * 1.5, rs() * 0.5, -1.5 - R() * 2, rs() * 0.5, 1.4, 0.5, 1.6, LC.g, LC.d, false, 0.4, 0, 0.4); } }
+  if (LO.ultT <= 0) return; LO.ultT -= dt; LO.st = 100; const gp = P.pos;
+  LO.uPart = (LO.uPart || 0) + dt * 70; while (LO.uPart >= 1) { LO.uPart -= 1; const a = R() * 6.283, q = 3 + Math.sqrt(R()) * 28, x = gp.x + Math.cos(a) * q, z = gp.z + Math.sin(a) * q; fx(x, heightAt(x, z) + 0.2 + R() * 0.5, z, rs() * 0.5, 0.08, rs() * 0.5, 2 + R() * 1.5, 1.8, 4.6, LC.g, LC.d, false, 0.5, 0, 0.2); }
+  LO.ultK -= dt; if (LO.ultK <= 0) { LO.ultK = 0.5; const L = []; for (const b of bots) { if (!loNear(b) || Math.hypot(b.pos.x - gp.x, b.pos.z - gp.z) > 34) continue; const [c, h] = samC(b); LO.inSkill = true; aoeHit(b, c, 22, '死都不洗', null, 0); LO.inSkill = false; if (b.dead) continue; b.loPoisT = 2; b.loVulnT = Math.max(b.loVulnT || 0, 2); if (!loBig(b) && !(b.loConfT > 0.6)) { b.loConfT = 3; b.stunT = Math.max(b.stunT || 0, 3); b.loDirT = 0; } L.push([c, h]); }
+    for (let k = 0; k < 2 && L.length; k++) { const [c, h] = L[(R() * L.length) | 0]; loText(new V3(c.x, c.y + h * 0.6, c.z), LO_WORDS[(R() * LO_WORDS.length) | 0]); } if (R() < 0.3) sfx.loFly(); }
+  if (LO.ultT <= 0) { LO.ultT = 0; LO.noGain = time + 3; pop('味道散了…', 'ammo'); loVo('ultEnd', 0, true); for (const f of LO.ufx || []) if (f) shFxEnd(f); LO.ufx = null; if (LO.st <= 0) loQOff(); } }
+/* ---------- 怪身上的狀態：混亂（亂走）、中毒冒泡、緩速到期 ---------- */
+function loBotsUpdate(dt) { const own = !(typeof coopClient === 'function' && coopClient()); /* 多人版：怪的位置歸房主管，其他人不自己搬怪 */
+  for (const b of bots) { if (!b.on) continue;
+    if (b.dead) { b.loConfT = b.loPoisT = b.loVulnT = b.loKOT = 0; if (b.loSlowOn) { b.loSlowOn = false; b.slowK = 1; } b.loSlowT = 0; continue; }
+    for (const k of ['loPoisT', 'loVulnT', 'loKOT', 'loSlowT']) if (b[k] > 0) b[k] -= dt;
+    if (b.loSlowT > 0) { b.slowK = loBig(b) ? 0.8 : 0.55; b.loSlowOn = true; } else if (b.loSlowOn) { b.loSlowOn = false; b.slowK = 1; }
+    if (b.loPoisT > 0 && R() < 0.12) { const [c, h] = samC(b); fx(c.x + rs() * 0.4, c.y + rs() * h * 0.4, c.z + rs() * 0.4, rs() * 0.2, 0.9 + R(), rs() * 0.2, 0.8, 0.14, 0.4, LC.g, LC.d, false, 0.5, 0.2, 0.6); }
+    if (b.loConfT > 0) { b.loConfT -= dt; const ko = b.loKOT > 0; if (own) b.stunT = Math.max(b.stunT || 0, 0.12);
+      if (!ko && own) { b.loDirT = (b.loDirT || 0) - dt; if (b.loDirT <= 0) { b.loDirT = 0.5 + R() * 0.6; b.loDir = R() * 6.283; } const sp = Math.min(2.2, (b.spd || 2) * 0.7); b.pos.x += Math.cos(b.loDir) * sp * dt; b.pos.z += Math.sin(b.loDir) * sp * dt; try { pushOut(b.pos, 0.4, b.pos.y); } catch (e) { } if (LEVEL === 6 && typeof arenaR !== 'undefined') { const r = Math.hypot(b.pos.x, b.pos.z); if (r > arenaR - 1.5) { b.pos.x *= (arenaR - 1.5) / r; b.pos.z *= (arenaR - 1.5) / r; } } if (b.g) b.g.position.copy(b.pos); }
+      if (b.tilt) b.tilt.rotation.z = ko ? 1.35 : Math.sin(time * 9 + b.pos.x) * 0.28; b.loMark = (b.loMark || 0) - dt; if (b.loMark <= 0) { b.loMark = ko ? 0.9 : 0.7; const [c, h] = samC(b); loText(new V3(c.x, c.y + h * 0.62, c.z), ko ? 'Zzz…' : '？', ko ? '#cfe8ff' : '#ffe66a', 0.7); } b.loWas = true; }
+    else if (b.loWas) { b.loWas = false; b.loConfT = 0; if (b.tilt) b.tilt.rotation.z = 0; } } }
+
+/* ---------- 每一格 ---------- */
+function loUpdate(dt) { const P = player, on = luoOn(); document.body.classList.toggle('luo', on); document.body.classList.toggle('luostink', on && (LO.q || LO.ultT > 0)); document.body.classList.toggle('luoult', on && LO.ultT > 0);
+  loSockUpdate(dt); loCloudUpdate(dt); loTextUpdate(dt); loFliesUpdate(dt); loBotsUpdate(dt); loUltUpdate(dt);
+  if (on !== LO.was) { if (on) { LO.res0 = WEAP[2].reserve || 0; Object.assign(WEAP[2], LO_W); if (MOD.loMag) { WEAP[2].mag = 45; WEAP[2].reload = 2.0; } WEAP[2].ammo = WEAP[2].mag; if (weapon === 2) P.ammo = WEAP[2].mag; LO.seed = R() * 6; loModels(); loLoad(); }
+    else if (LO.was) { Object.assign(WEAP[2], LO_W0); WEAP[2].reserve = LO.res0; if (WEAP[2].ammo > WEAP[2].mag) WEAP[2].ammo = WEAP[2].mag; if (weapon === 2 && P.ammo > WEAP[2].mag) P.ammo = WEAP[2].mag; loQOff(); LO.ultT = 0; if (LO.big) LO.big.visible = false; }
+    loGunSwap(on); LO.was = on; const w = $('#wlab'); if (w && weapon === 2) w.textContent = WEAP[2].name; }
+  if (LO.ring) LO.ring.visible = false;
+  if (!on) return; loLoad(); if (weapon !== 2 && !P.dead) setWeapon(2, true); WEAP[2].reserve = 999; P.ads = false;
+  for (const k of ['rCd', 'eCd', 'qCd', 'throwT']) LO[k] = Math.max(0, LO[k] - dt);
+  if (!P.dead && LO.ultT <= 0 && !LO.q) LO.st = Math.min(100, LO.st + 1.5 * (MOD.loGain ? 1.4 : 1) * dt); /* 惡臭只會慢慢漲，不會掉 */
+  if (LO.ultT <= 0 && time > LO.noGain) LO.ult = Math.min(100, LO.ult + 0.35 * dt);
+  if (!LO.ring) { const m = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 72), addMat('#a8ff4a', { opacity: 0.35 })); m.rotation.x = -PI / 2; m.visible = false; scene.add(m); LO.ring = m; }
+  if (P.dead) { if (LO.q && LO.ultT <= 0) loQOff(); } else loAuraUpdate(dt);
+  /* AK 的拉柄：換彈匣最後拉一下 */
+  if (LO.ak && LO.ak.ch) { const ru = P.reload > 0 ? Math.min(1, (P.reloadMax - P.reload) / P.reloadMax) : -1, ez = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }; let rack = 0; if (ru > 0.72 && ru < 0.86) rack = ru < 0.8 ? ez((ru - 0.72) / 0.08) : 1 - ez((ru - 0.8) / 0.04); LO.ak.ch.position.z = rack * 0.075 + P.kick * 0.03; }
+  if (LO.throwT > 0) gun.position.y -= 0.05 * Math.sin(LO.throwT / 0.35 * PI); /* 丟襪子的時候槍往下沉一下 */
+  loVoUpdate(dt); }
+function loVoUpdate(dt) { const P = player; if (!LOV.wasOn) { LOV.wasOn = true; LOV.startT = 0.8; LOV.dead = P.dead; LOV.st = ''; }
+  if (LOV.startT > 0 && !P.dead) { LOV.startT -= dt; if (LOV.startT <= 0) loVo('start', 0, true); }
+  if (!LOV.dead && P.dead) loVo('ko', 0, true); if (LOV.dead && !P.dead) loVo('revive', 0, true); LOV.dead = P.dead;
+  if (!P.dead && P.hp < 25) { if (!LOV.low) { LOV.low = true; loVo('low', 20, true); } } else if (LOV.low && P.hp > 60) LOV.low = false;
+  const rdy = LO.ult >= 100 && LO.ultT <= 0 && !P.dead; if (rdy && !LOV.rdy) loVo('ready', 20); LOV.rdy = rdy;
+  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const s = TP.wv.st; if (s !== LOV.st) { if (s === 'rest' && LOV.st === 'fight') loVo('clear', 0, true); else if (s === 'lost') loVo('lose', 0, true); LOV.st = s; } } }
+function loHud() { if (!luoOn()) { LOV.wasOn = false; return; } $('#lzqb').style.width = LO.ult + '%'; $('#lzqv').textContent = LO.ultT > 0 ? Math.ceil(LO.ultT) + 's' : Math.floor(LO.ult) + '%'; $('#lzbar').classList.toggle('full', LO.ult >= 100 || LO.ultT > 0);
+  const set = (id, cd) => { const e = $(id); e.classList.toggle('cd', cd > 0.05); e.dataset.cd = cd > 0.05 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : ''; };
+  set('#lzR', LO.rCd); set('#lzE', LO.eCd); $('#lzst').style.width = LO.st + '%'; $('#lzstv').textContent = Math.floor(LO.st); const free = LO.ultT > 0;
+  $('#lzR').classList.toggle('nost', !free && LO.st < LOST.r); $('#lzE').classList.toggle('nost', !free && LO.st < LOST.e); $('#lzQ').classList.toggle('nost', !free && !LO.q && LO.st < LOST.qMin); $('#lzQ').classList.toggle('on', LO.q); $('#lzF').classList.toggle('ready', LO.ult >= 100 && LO.ultT <= 0);
+  $('#lzQ').lastElementChild.textContent = LO.q ? '臭氣熏天・開' : '臭氣熏天'; $('#lzsth').classList.toggle('burn', LO.q && LO.ultT <= 0); $('#lzsth').classList.toggle('max', LO.st >= 100);
+  $('#lzbuff').textContent = (LO.ultT > 0 ? '🧦 死都不洗 ' + Math.ceil(LO.ultT) + 's　' : '') + (LO.q ? '☠ 攻速 +30%・攻擊 +25%' : ''); }
+{ const d = document.createElement('div'); d.id = 'lztools'; d.innerHTML = '<div id="lzbar"><div id="lzname">🧦 羅東元</div><span>大招</span><div class="mb"><b id="lzqb"></b></div><em id="lzqv">0%</em><span id="lzbuff"></span><div class="xupg"><b></b></div></div><div class="hb" id="lzsth"><span>惡臭</span><div><b id="lzst"></b></div><em id="lzstv">20</em></div><div class="row"><div class="tl"><kbd>左鍵</kbd>AK47</div><div class="tl" id="lzR"><kbd>右鍵</kbd><span>臭襪 ' + LOST.r + '</span></div><div class="tl" id="lzQ"><kbd>Q</kbd><span>臭氣熏天</span></div><div class="tl" id="lzE"><kbd>E</kbd><span>汗味衝擊 ' + LOST.e + '</span></div><div class="tl" id="lzF"><kbd>F</kbd>死都不洗<i></i></div></div>'; $('.hud').appendChild(d);
+  const v = document.createElement('div'); v.id = 'lostink'; document.body.appendChild(v); const sl = document.createElement('div'); sl.id = 'loslam'; sl.innerHTML = '<b>死</b><b>都</b><b>不</b><b>洗</b>'; document.body.appendChild(sl);
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#lztools{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:7px}body.luo #lztools{display:flex}body.luo #tools{display:none!important}#lztools .row{display:flex;gap:8px}' +
+    '#lztools .hb{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#d6f5a8}#lztools .hb div{position:relative;width:260px;height:10px;border-radius:5px;background:#0008;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3}#lzst{display:block;height:100%;width:20%;background:linear-gradient(90deg,#2f5a12,#8fdc3c 70%,#d8ff7a)}#lztools .hb em{font-style:normal;min-width:28px}#lztools .hb.burn div{box-shadow:inset 0 0 0 1px #d8ff7a,0 0 10px #8fdc3c}#lztools .hb.burn #lzst{animation:lzb .5s linear infinite alternate}#lztools .hb.max em{color:#fff;text-shadow:0 0 8px #8fdc3c}@keyframes lzb{to{filter:brightness(1.5)}}' +
+    '#lztools .tl.nost{opacity:.5}#lztools .tl.on{background:#3f7a16cc;color:#fff;box-shadow:0 0 14px #8fdc3c}#lztools .tl.ready{background:#4f8f1acc;color:#fff;box-shadow:0 0 14px #b8ff5a}#lztools .tl[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-weight:900;font-size:19px;color:#fff}' +
+    '#lzbar{display:flex;align-items:center;gap:10px;background:#000a;padding:6px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px #8fdc3c66}#lzname{white-space:nowrap;font-size:13px;font-weight:700;color:#e2f8c0}#lzbar span{white-space:nowrap;font-size:14px;font-weight:700;color:#f0fbe0}#lzbar em{font:900 22px/1 "Noto Sans TC",sans-serif;font-style:normal;color:#fff;min-width:52px;text-align:right}#lzbar .mb{position:relative;width:min(220px,22vw);height:15px;border-radius:8px;background:#14240a;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3}#lzqb{display:block;height:100%;width:0;background:linear-gradient(90deg,#3f7a16,#c9f06a);transition:width .1s}#lzbar.full{box-shadow:inset 0 0 0 2px #c9f06a,0 0 16px #8fdc3c}#lzbuff{color:#c9f06a!important;font-size:13px!important}' +
+    '#lostink{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,#0000 52%,#5a9a1a44 80%,#2f5a0e99 100%)}body.luostink #lostink{opacity:.75;animation:lost 1.6s ease-in-out infinite alternate}body.luoult #lostink{opacity:1;background:radial-gradient(ellipse at center,#7ab82a10 35%,#5a9a1a55 80%,#2f5a0eaa 100%)}@keyframes lost{from{filter:brightness(.9)}to{filter:brightness(1.35)}}' +
+    '#loslam{position:fixed;left:0;right:0;top:36%;display:none;justify-content:center;gap:1.5vw;pointer-events:none;z-index:9}#loslam.go{display:flex}#loslam b{font:900 17vh/1 "Noto Sans TC",sans-serif;color:#d8ff7a;-webkit-text-stroke:6px #16240a;paint-order:stroke fill;text-shadow:0 0 30px #8fdc3c,8px 8px 0 #16240a;opacity:0;transform:scale(4) rotate(-8deg)}#loslam.go b{animation:losl 2.1s cubic-bezier(.2,.9,.3,1.2) forwards}#loslam.go b:nth-child(2){animation-delay:.16s}#loslam.go b:nth-child(3){animation-delay:.32s}#loslam.go b:nth-child(4){animation-delay:.48s}@keyframes losl{0%{opacity:0;transform:scale(4) rotate(-8deg)}9%{opacity:1;transform:scale(.9) rotate(3deg)}14%{transform:scale(1.08) rotate(-2deg)}19%{transform:scale(1) rotate(0)}72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.25) translateY(-20px)}}' })); }
+
+/* ---------- 強化卡 ---------- */
+UPGX.lo = { icon: '🧦', name: '羅東元', sfx: '' };
+CARDS.push(
+  { id: 'loDmg', s: 'lo', t: '穿甲彈頭', d: 'AK47 傷害 +20%', f: () => MOD.loDmg = (MOD.loDmg || 1) * 1.2 },
+  { id: 'loCtrl', s: 'lo', t: '壓槍手套', d: 'AK47 連射時槍口上飄、左右亂晃 −45%', once: true, f: () => MOD.loCtrl = true },
+  { id: 'loMag', s: 'lo', t: '彈鼓', d: '彈匣 30 → 45 發，換彈匣快 20%', once: true, f: () => { MOD.loMag = true; if (luoOn()) { WEAP[2].mag = 45; WEAP[2].reload = 2.0; } } },
+  { id: 'loGain', s: 'lo', t: '腳汗體質', d: '惡臭累積速度 +40%', once: true, f: () => MOD.loGain = true },
+  { id: 'loSockR', s: 'lo', t: '陳年老襪', d: '臭襪毒氣範圍 +30%，多留 3 秒', once: true, f: () => MOD.loSockR = true },
+  { id: 'loSweat', s: 'lo', t: '汗如雨下', d: '汗味衝擊距離 +30%，混亂多 2 秒', once: true, f: () => MOD.loSweat = true },
+  { id: 'loAura', s: 'lo', t: '味道更濃', d: '臭氣熏天毒傷 +50%、範圍 +25%', once: true, f: () => MOD.loAura = true },
+  { id: 'loSave', s: 'lo', t: '省著臭', d: '臭氣熏天消耗惡臭的速度 −25%', once: true, f: () => MOD.loSave = true },
+  { id: 'loUlt', s: 'lo', t: '越陳越香', d: '大招充能 +30%', f: () => MOD.loUlt = (MOD.loUlt || 1) * 1.3 },
+  { id: 'loVest', s: 'lo', t: '防彈衣加厚', d: '受到的傷害 −12%', once: true, f: () => MOD.loVest = true },
+  { id: 'loBoom', s: 'lo', t: '★ 屍臭', d: '進化：中毒的怪死掉時，原地再爆出一小團毒氣', once: true, evo: true, req: () => UPG.n >= 3, f: () => MOD.loBoom = true },
+  { id: 'loTwin', s: 'lo', t: '★ 襪子是一雙的', d: '進化：右鍵一次丟兩隻臭襪', once: true, evo: true, req: () => UPG.n >= 5, f: () => MOD.loTwin = true },
+  { id: 'loLong', s: 'lo', t: '★ 一輩子都不洗', d: '進化：死都不洗多 4 秒，期間 AK47 不用換彈匣', once: true, evo: true, req: () => UPG.n >= 7, f: () => MOD.loLong = true });
+PV_TXT.luo = ['惡臭', '像怒氣但不會消失：時間、打怪、被打都會讓「惡臭」上升；右鍵、E、Q 要花惡臭']; PV_ROLE.luo = ['控場', '#5a9a1a'];
+
+/* 增傷（汗味衝擊、死都不洗）：誰打都算 */
+{ const _db0 = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (b && !b.dead && b.loVulnT > 0) dmg *= 1.25; return _db0(b, sc, point, dmg, tag, uv); }; }
+/* ---------- 接到遊戲裡 ---------- */
+{ const _uk = upgKey; upgKey = function () { return luoOn() ? 'lo' : _uk(); };
+  const _ps = playerShoot; playerShoot = function () { if (!luoOn() || weapon !== 2) return _ps(); const s0 = stats.shots; LO.inShot = true; let r; try { r = _ps(); } finally { LO.inShot = false; } if (stats.shots > s0) loShootPost(); return r; };
+  const _db = damageBot; damageBot = function (b, sc, point, dmg, tag, uv) { if (!luoOn() || !b || b.dead) return _db(b, sc, point, dmg, tag, uv);
+    const shot = LO.inShot && tag === undefined; if (shot) { if (sc === 10) dmg = 165; dmg *= MOD.loDmg || 1; } if (LO.q || LO.ultT > 0) dmg *= 1.25;
+    if (LO.ultT <= 0 && time > LO.noGain) LO.ult = Math.min(100, LO.ult + Math.min(dmg, 100) * (shot ? 0.022 : 0.012) * (MOD.loUlt || 1));
+    const pois = b.loPoisT > 0, r = _db(b, sc, point, dmg, tag, uv); if (shot) loGain(1.2); /* 用槍打才會漲；技能造成的傷害不漲，不然丟襪子會自己賺回來 */
+    if (b.dead) { loGain(shot ? 3 : 1); if (MOD.loBoom && pois && !LO.boomLock && LO.clouds.length < 8) { LO.boomLock = true; try { const p = b.pos.clone(); XT.push({ t: 0.05, fn: () => loCloud(p, null, true) }); } finally { LO.boomLock = false; } } if (!shot && tag && /臭|汗|不洗/.test(tag) && R() < 0.4) feed((b.name || '怪') + ' 被臭死了', ''); }
+    return r; };
+  const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { if (luoOn()) { const P = player, h0 = P.hp; dmg *= 0.9 * (MOD.loVest ? 0.88 : 1); /* 防彈衣 */ const r = _hp(dmg, by, sh); const lost = h0 - P.hp; if (lost > 0) { loGain(Math.min(5, lost * 0.25)); if (lost >= 15 && !P.dead) loVo('hurt', 5); } return r; } return _hp(dmg, by, sh); };
+  const _ub = useBaton; useBaton = function () { if (luoOn()) return; return _ub(); }; const _us = useSpray; useSpray = function () { if (luoOn()) return; return _us(); };
+  const _sh = sfx.shot; sfx.shot = function () { if (luoOn() && loSnd(['ak1', 'ak2', 'ak3'], 0.85, 0.95 + R() * 0.09)) { if (ac) tone(ac.currentTime, 0.07, 0.22, 120, 48); return; } return _sh.apply(this, arguments); };
+  const _rl = sfx.reload; sfx.reload = function (d, wp) { if (luoOn() && wp === 2 && samples.lo_akOut) { d = d || 2.5; loSnd(['akOut'], 0.9, 1, d * 0.13); loSnd(['akIn'], 0.9, 1, d * 0.5); loSnd(['akRack'], 0.9, 1.05, d * 0.69); return; } return _rl.apply(this, arguments); };
+  const _up = upgPick; upgPick = function () { const r = _up.apply(this, arguments); if (luoOn()) loVo('card', 0); return r; };
+  addEventListener('keydown', e => { if (!playing || !luoOn() || UPG.open) return; const c = e.code; if (!['KeyQ', 'KeyE', 'KeyF', 'KeyV', 'Digit1', 'Digit2'].includes(c)) return; e.stopImmediatePropagation(); if (e.repeat || player.dead) return;
+    if (c === 'KeyQ') loQ(); else if (c === 'KeyE') loSweat(); else if (c === 'KeyF') loUlt(); }, true);
+  cvs.addEventListener('mousedown', e => { if (!playing || !luoOn() || e.button !== 2) return; e.stopImmediatePropagation(); if (player.dead || UPG.open) return; loSock(); }, true);
+  const _mw = mageWorld; mageWorld = function (dt) { _mw(dt); loUpdate(dt); }; const _mh = mageHud; mageHud = function () { _mh(); loHud(); };
+  const _ur = upgReset; upgReset = function () { _ur(); for (const k in MOD) if (/^lo[A-Z]/.test(k)) delete MOD[k]; for (const S of LO.socks) scene.remove(S.g); LO.socks.length = 0; for (const C of LO.clouds) { for (const f of C.fx) if (f) shFxEnd(f); if (C.g) scene.remove(C.g); } LO.clouds.length = 0; loQOff(); for (const f of LO.ufx || []) if (f) shFxEnd(f); LO.ufx = null; if (LO.big) LO.big.visible = false;
+    Object.assign(LO, { st: 20, ult: 0, ultT: 0, rCd: 0, eCd: 0, qCd: 0, q: false, noGain: 0, spray: 0 }); if (luoOn()) { WEAP[2].mag = LO_W.mag; WEAP[2].reload = LO_W.reload; } for (const b of bots) { b.loConfT = b.loPoisT = b.loVulnT = b.loKOT = b.loSlowT = 0; if (b.loSlowOn) { b.loSlowOn = false; b.slowK = 1; } } };
+  const _die = die; die = function (k) { _die(k); if (luoOn()) { const e = $('#deadov .ko'); if (e) e.src = 'sp/lo_ko.png'; if (LO.ultT <= 0) loQOff(); } };
+  const _ac = applyChar; applyChar = function () { _ac(); const on = luoOn(); if (on) { loModels(); if (weapon !== 2) setWeapon(2, true); }
+    if (CHAR === 'luo') { const ok = LEVEL <= 1 || LEVEL === 6, hero = $('#hero'); if (hero && ok) { hero.src = 'sp/lo_idle.png'; hero.alt = '羅東元'; hero.style.height = '84%'; hero.style.marginTop = '14%'; } const bub = $('.herobox .bubble'); if (bub && ok) bub.textContent = SAY_LO[(R() * SAY_LO.length) | 0]; } };
+  { const row = document.querySelector('.chr'); if (row && !row.querySelector('[data-c="luo"]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = 'luo'; b.innerHTML = '<img src="ui/ch_luo.jpg" alt=""><b>羅東元</b><i>AK47・臭襪・惡臭</i>'; row.appendChild(b);
+      b.addEventListener('click', () => { CHAR = 'luo'; try { localStorage.setItem('bf-char', CHAR); } catch (e) { } applyChar(); sfx.click(); if (LEVEL > 1 && LEVEL !== 6) pop('羅東元目前只能玩草原、夜市和月神殿', 'neg'); else if (stats.kills || stats.shots) { setLevel(LEVEL); pop('換了角色，這局重新開始', 'ammo'); } }); } }
+  try { if (localStorage.getItem('bf-char') === 'luo') { CHAR = 'luo'; applyChar(); } } catch (e) { } }
+window.__lo = { LO, sock: () => { LO.rCd = 0; loSock(); }, sweat: () => { LO.eCd = 0; loSweat(); }, q: () => { LO.qCd = 0; loQ(); }, ult: () => { LO.ult = 100; loUlt(); }, cloud: p => loCloud(p, null) }; /* 測試用 */
+/* ==LUO-END== */
 
 
 
@@ -8886,7 +9142,7 @@ const pvpNB = () => { const n = Object.keys(PVP.pl).length; return n > 4 ? 15 : 
 const PVP_SPAWN = [[[-27, -17, -PI / 2], [-27, 17, -PI / 2], [-28, 0, -PI / 2]], [[27, 17, PI / 2], [27, -17, PI / 2], [28, 0, PI / 2]]]; // 紅隊在西邊、藍隊在東邊
 const PVP_RESP = [[-27, -17], [27, 17], [-27, 17], [27, -17], [-28, 0], [28, 0], [-10, -17], [10, 17], [-10, 17], [10, -17]]; /* 重生點：挑離敵人最遠的 */
 const PVP_CH = { pig: { name: '刑事鴿', h: 1.9 * 480 / 470, ar: 537 / 480, full: 1 }, luo: { name: '羅東元', h: 1.9 * 480 / 470, ar: 313 / 480, full: 1 }, sis: { name: '學姊', h: 1.9 * 480 / 470, ar: 334 / 480, full: 1 }, spc: { name: '裝備鴿', h: 1.9 * 480 / 470, ar: 350 / 480, full: 1 } }; /* 大家一樣高（1.9 公尺），誰都不佔便宜 */
-Object.assign(PVP_CH, { mg: { name: '學姊', h: 1.9, ar: 682 / 900, coop: 1, src: 'sp/mg_idle.png', atk: 'sp/mg_ok.png', face: 'sp/mg_face.png', c: 'mage' }, sam: { name: '武士學姊', h: 1.9, ar: 478 / 900, coop: 1, src: 'sp/rn_idle.png', back: 'sp/rn_back.png', atk: 'sp/rn_iai.png', face: 'sp/rn_face_s.png', c: 'sam' }, tk: { name: '裝備鴿', h: 1.95, ar: 650 / 900, coop: 1, src: 'sp/tk_hold.png', atk: 'sp/tk_atk.png', prev: 'sp/tk_hold.png', face: 'sp/tk_ava.png', c: 'tank' }, hu: { name: '虎虎', h: 1.9, ar: 487 / 900, coop: 1, src: 'sp/hh_idle.png', atk: 'sp/hh_claw.png', face: 'sp/hh_ava.png', c: 'tiger' }, ow: { name: '梟', h: 1.85, ar: 775 / 900, coop: 1, src: 'sp/om_idle.png', atk: 'sp/om_shot.png', face: 'sp/om_ava.png', c: 'owl' }, pc: { name: '刑事鴿', h: 1.9, ar: 653 / 900, coop: 1, src: 'pigeon.png', atk: 'sp/pg_ok.png', face: 'pigeon.png', c: 'pig' }, ds: { name: '女刑警學姊', h: 1.9 * 480 / 470, ar: 334 / 480, coop: 1, src: 'pvp_sis_f1.png', atk: 'pvp_sis_f1a.png', face: 'pvp_sis_face.png', c: 'ds' }, bv: { name: '河狸工程師', h: 1.55, ar: 816 / 900, coop: 1, src: 'sp/bv_idle.png', atk: 'sp/bv_flame.png', face: 'sp/bv_ava.png', c: 'bv' }, sh: { name: '水牛薩滿', h: 2.1, ar: 728 / 900, coop: 1, src: 'sp/sh_idle.png', atk: 'sp/sh_atk.png', face: 'sp/sh_ava.png', c: 'sh' }, wr: { name: '海象狂戰士', h: 2.2, ar: 601 / 900, coop: 1, src: 'sp/wr_idle.png', atk: 'sp/wr_atk.png', face: 'sp/wr_ava.png', c: 'wr' } }); /* 月神殿合作用的角色 */
+Object.assign(PVP_CH, { mg: { name: '學姊', h: 1.9, ar: 682 / 900, coop: 1, src: 'sp/mg_idle.png', atk: 'sp/mg_ok.png', face: 'sp/mg_face.png', c: 'mage' }, sam: { name: '武士學姊', h: 1.9, ar: 478 / 900, coop: 1, src: 'sp/rn_idle.png', back: 'sp/rn_back.png', atk: 'sp/rn_iai.png', face: 'sp/rn_face_s.png', c: 'sam' }, tk: { name: '裝備鴿', h: 1.95, ar: 650 / 900, coop: 1, src: 'sp/tk_hold.png', atk: 'sp/tk_atk.png', prev: 'sp/tk_hold.png', face: 'sp/tk_ava.png', c: 'tank' }, hu: { name: '虎虎', h: 1.9, ar: 487 / 900, coop: 1, src: 'sp/hh_idle.png', atk: 'sp/hh_claw.png', face: 'sp/hh_ava.png', c: 'tiger' }, ow: { name: '梟', h: 1.85, ar: 775 / 900, coop: 1, src: 'sp/om_idle.png', atk: 'sp/om_shot.png', face: 'sp/om_ava.png', c: 'owl' }, pc: { name: '刑事鴿', h: 1.9, ar: 653 / 900, coop: 1, src: 'pigeon.png', atk: 'sp/pg_ok.png', face: 'pigeon.png', c: 'pig' }, ds: { name: '女刑警學姊', h: 1.9 * 480 / 470, ar: 334 / 480, coop: 1, src: 'pvp_sis_f1.png', atk: 'pvp_sis_f1a.png', face: 'pvp_sis_face.png', c: 'ds' }, bv: { name: '河狸工程師', h: 1.55, ar: 816 / 900, coop: 1, src: 'sp/bv_idle.png', atk: 'sp/bv_flame.png', face: 'sp/bv_ava.png', c: 'bv' }, sh: { name: '水牛薩滿', h: 2.1, ar: 728 / 900, coop: 1, src: 'sp/sh_idle.png', atk: 'sp/sh_atk.png', face: 'sp/sh_ava.png', c: 'sh' }, wr: { name: '海象狂戰士', h: 2.2, ar: 601 / 900, coop: 1, src: 'sp/wr_idle.png', atk: 'sp/wr_atk.png', face: 'sp/wr_ava.png', c: 'wr' }, lo: { name: '羅東元', h: 1.9 * 480 / 470, ar: 313 / 480, coop: 1, src: 'pvp_luo_f1.png', atk: 'pvp_luo_f1a.png', face: 'pvp_luo_face.png', c: 'luo' } }); /* 月神殿合作用的角色 */
 PVP.mode = 'vs'; /* vs：夜市對戰；coop：月神殿合作 */
 const pvpChars = () => Object.keys(PVP_CH).filter(ch => !!PVP_CH[ch].coop === (PVP.mode === 'coop'));
 const pvpFace = ch => PVP_CH[ch] && PVP_CH[ch].face ? PVP_CH[ch].face : 'pvp_' + ch + '_face.png';
@@ -9302,7 +9558,7 @@ function pvpAiMsg(id, d) { const ai = PVP.ais[id]; if (!ai) return; if (d.t === 
 function pvpAddAI(tm) {
   if (!PVP.host || PVP.ph !== 'lobby' || (PVP.mode !== 'coop' && pvpTeam(tm).length >= PVP_TEAM_MAX) || Object.keys(PVP.pl).length >= pvpMax()) return;
   const id = 'a' + (++PVP.aiN), used = Object.values(PVP.pl).map(p => p.n), nm = '🤖' + (PVP_AI_NAMES.find(n => !used.includes('🤖' + n)) || ('電腦' + PVP.aiN));
-  const ch = PVP.mode === 'coop' ? ['mg', 'sam', 'tk', 'hu', 'ow', 'pc', 'ds', 'bv', 'sh', 'wr'][PVP.aiN % 10] : pvpChars().find(c => !pvpTeam(tm).some(i => PVP.pl[i].ch === c)) || 'pig';
+  const ch = PVP.mode === 'coop' ? ['mg', 'sam', 'tk', 'hu', 'ow', 'pc', 'ds', 'bv', 'sh', 'wr', 'lo'][PVP.aiN % 11] : pvpChars().find(c => !pvpTeam(tm).some(i => PVP.pl[i].ch === c)) || 'pig';
   PVP.pl[id] = { n: nm, tm, ch, rdy: true, ai: 1, lv: PVP.aiLv || 2 }; PVP.ais[id] = { id, pos: new V3(), target: new V3(), yaw: 0, hp: 100, dead: false, deadT: 0, sc: 0, k: 0, m: 0, dc: 0, cv: 0, prot: 0, fireT: 0, seeT: 0, tgt: null, thinkT: 0, a: 0, sendT: 0, strafe: 1, strafeT: 0, navF: null, navFor: '' };
   pvpBcastLobby(); pvpSys(nm + ' 加入了（電腦）'); pvpRoomDraw();
 }
@@ -9470,7 +9726,7 @@ function coopSetMode(m) {
   const ids = Object.keys(PVP.pl);
   if (m === 'coop' && ids.length > 4) { pvpSys('現在房間有 ' + ids.length + ' 人（含電腦），月神殿最多 4 人，先請人離開或踢掉電腦才能換'); return; } /* 人數不對就不給換 */
   PVP.mode = m;
-  if (m === 'coop') { for (const id of ids.slice(4)) pvpKick(id); let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = 0; p.ch = p.ai ? ['mg', 'sam', 'tk', 'hu', 'ow', 'pc', 'ds', 'bv', 'sh', 'wr'][i++ % 10] : 'mg'; if (id !== 'h' && !p.ai) p.rdy = false; } }
+  if (m === 'coop') { for (const id of ids.slice(4)) pvpKick(id); let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = 0; p.ch = p.ai ? ['mg', 'sam', 'tk', 'hu', 'ow', 'pc', 'ds', 'bv', 'sh', 'wr', 'lo'][i++ % 11] : 'mg'; if (id !== 'h' && !p.ai) p.rdy = false; } }
   else { let i = 0; for (const id in PVP.pl) { const p = PVP.pl[id]; p.tm = i++ % 2; p.ch = 'pig'; if (id !== 'h' && !p.ai) p.rdy = false; } for (const t of [0, 1]) pvpTeam(t).forEach((id, k) => { PVP.pl[id].ch = pvpChars()[k % pvpChars().length]; }); }
   pvpBcastLobby(); pvpSys(m === 'coop' ? '房主改成「月神殿合作」：大家一隊，一起守水晶' : '房主改成「夜市對戰」'); pvpRoomDraw();
 }
@@ -9497,7 +9753,7 @@ function coopSetMode(m) {
   $('#pvprTeams').innerHTML = h + '</div>';
   $('#pvprTeams').querySelectorAll('button[data-ai]').forEach(b => b.onclick = () => pvpAddAI(0));
   $('#pvprTeams').querySelectorAll('button[data-kick]').forEach(b => b.onclick = () => pvpKick(b.dataset.kick));
-  $('#pvprTeams').querySelectorAll('button[data-aich]').forEach(b => b.onclick = () => { const p = PVP.pl[b.dataset.aich]; if (!p) return; const L = ['mg', 'sam', 'tk', 'hu', 'ow', 'pc', 'ds', 'bv', 'sh', 'wr']; p.ch = L[(L.indexOf(p.ch) + 1) % 10]; pvpBcastLobby(); pvpRoomDraw(); });
+  $('#pvprTeams').querySelectorAll('button[data-aich]').forEach(b => b.onclick = () => { const p = PVP.pl[b.dataset.aich]; if (!p) return; const L = ['mg', 'sam', 'tk', 'hu', 'ow', 'pc', 'ds', 'bv', 'sh', 'wr', 'lo']; p.ch = L[(L.indexOf(p.ch) + 1) % 11]; pvpBcastLobby(); pvpRoomDraw(); });
   const go = $('#pvprGo'), waiting = ids.filter(id => id !== 'h' && !PVP.pl[id].rdy).map(pvpName);
   $('#pvprS').textContent = PVP.host ? '你是房主。可以先補電腦隊友，或把房號給朋友；大家都準備好就能開始。' : '選好角色後按「準備」，等房主開始。';
   if (PVP.host) { go.textContent = '開始守護'; go.disabled = !pvpCanStart(); $('#pvprHint').textContent = waiting.length ? '還在等：' + waiting.join('、') : ids.length < 2 ? '一個人也能開，或先補電腦隊友' : '大家都準備好了！'; }
@@ -9620,7 +9876,7 @@ function coopMobHit(b, d, fv, from) { /* 房主：扣別人打的血（倍率在
     if (fv) b.fv.set(fv[0], fv[1], fv[2]); else { const dx = b.pos.x - (from ? from.x : 0), dz = b.pos.z - (from ? from.z : 0), dl = Math.hypot(dx, dz) || 1; b.fv.set(dx / dl * (5 + R() * 3), 5 + R() * 2.5, dz / dl * (5 + R() * 3)); }
     b.fspin = (R() < 0.5 ? -1 : 1) * (5 + R() * 7); if (typeof tpDieSfx === 'function') tpDieSfx(b); return true; }
   return false; }
-const COOP_ST = ['frozenT', 'stunT', 'chill', 'confT'];
+const COOP_ST = ['frozenT', 'stunT', 'chill', 'confT', 'loConfT', 'loKOT', 'loSlowT', 'loVulnT']; /* 羅東元的混亂、臭昏、緩速、增傷也傳給房主 */
 function coopStatSync(dt) { /* 其他人：凍住、暈、減速、擊退要告訴房主，房主那邊的怪才會真的停下來 */
   COOP.stT -= dt; if (COOP.stT > 0) return; COOP.stT = 0.1; const out = [];
   TP.mobs.forEach((b, i) => { if (!b.on || b.dead) return; const sv = b.cSv || (b.cSv = {}); const o = {};
@@ -9632,7 +9888,7 @@ function coopStatSync(dt) { /* 其他人：凍住、暈、減速、擊退要告�
 /* ---------- 看得到隊友在出招 ---------- */
 const COOP_COL = { fire: '#ff7a1a', ice: '#8fdcff', wind: '#9affc0', storm: '#ffe14a' };
 function coopAim() { const dir = new V3(); camera.getWorldDirection(dir); ray.set(camera.position, dir); ray.far = 45; const h = ray.intersectObjects([terrainRef, ...coverMeshes, ...TP.mobs.filter(b => b.on && !b.dead).map(b => b.mesh)], false)[0]; return h ? h.point : camera.position.clone().addScaledVector(dir, 30); }
-function coopCast(k, big) { if (!coopOn() || PVP.ph !== 'play') return; const a = coopAim(), col = CHAR === 'mage' ? COOP_COL[SCHOOL] || '#ffd84a' : CHAR === 'sam' ? '#bfe8ff' : CHAR === 'tiger' ? '#7ff6ff' : CHAR === 'owl' ? '#ffd36a' : '#ff8a3a';
+function coopCast(k, big) { if (!coopOn() || PVP.ph !== 'play') return; const a = coopAim(), col = CHAR === 'mage' ? COOP_COL[SCHOOL] || '#ffd84a' : CHAR === 'sam' ? '#bfe8ff' : CHAR === 'tiger' ? '#7ff6ff' : CHAR === 'owl' ? '#ffd36a' : CHAR === 'luo' ? '#8fdc3c' : '#ff8a3a';
   PVP.shotT = time; pvpSend({ t: 'cx', k, b: [pf2(a.x), pf2(a.y), pf2(a.z)], c: col, g: big ? 1 : 0 }); }
 const COOP_PROJ = [];
 function coopFx(from, d) { /* 別人（或電腦隊友）出招的樣子：魔法是一顆光球飛過去，近戰是一道刀光／火光 */
@@ -9650,6 +9906,7 @@ mageShoot = coopWrap(mageShoot, 'bolt'); mageBall = coopWrap(mageBall, 'ball', 1
 samSlash = coopWrap(samSlash, 'melee'); samQ = coopWrap(samQ, 'melee', 1); samF = coopWrap(samF, 'ult', 1); samDash = coopWrap(samDash, 'dash');
 tankSwing = coopWrap(tankSwing, 'melee'); tkThrow = coopWrap(tkThrow, 'throw', 1); tankF = coopWrap(tankF, 'ult', 1); tankE = coopWrap(tankE, 'dash');
 tigerSwing = coopWrap(tigerSwing, 'melee'); tgFire = coopWrap(tgFire, 'ball', 1); tigerQ = coopWrap(tigerQ, 'melee', 1); tigerF = coopWrap(tigerF, 'ult', 1); tigerE = coopWrap(tigerE, 'dash');
+loSock = coopWrap(loSock, 'throw', 1); loSweat = coopWrap(loSweat, 'melee', 1); loQ = coopWrap(loQ, 'dash'); loUlt = coopWrap(loUlt, 'ult', 1);
 wrSwing = coopWrap(wrSwing, 'melee'); wrThrow = coopWrap(wrThrow, 'throw', 1); wrQ = coopWrap(wrQ, 'dash'); wrE = coopWrap(wrE, 'melee', 1); wrF = coopWrap(wrF, 'ult', 1);
 shWave = coopWrap(shWave, 'ball', 1); shBolt = coopWrap(shBolt, 'bolt'); shLavaRelease = coopWrap(shLavaRelease, 'ball', 1); shPlant = coopWrap(shPlant, 'throw', 1); shE = coopWrap(shE, 'dash'); shF = coopWrap(shF, 'ult', 1); bvThrow = coopWrap(bvThrow, 'throw'); bvQ = coopWrap(bvQ, 'throw', 1); bvE = coopWrap(bvE, 'dash'); bvF = coopWrap(bvF, 'ult', 1); dsRoll = coopWrap(dsRoll, 'dash'); dsTape = coopWrap(dsTape, 'throw', 1); dsUlt = coopWrap(dsUlt, 'ult', 1); copBang = coopWrap(copBang, 'throw', 1); copHealCast = coopWrap(copHealCast, 'dash'); copUlt = coopWrap(copUlt, 'ult', 1); owShoot = coopWrap(owShoot, 'bolt'); owlQ = coopWrap(owlQ, 'ball', 1); owlF = coopWrap(owlF, 'ult', 1); owlE = coopWrap(owlE, 'dash');
 
@@ -9715,7 +9972,7 @@ function coopAiSpawn(ai, first) { const ids = Object.keys(PVP.pl), k = Math.max(
 function coopAiHurt(ai, d) { if (ai.dead || PVP.ph !== 'play') return; if (window.__hlog) console.log('AI hurt', ai.id, d, new Error().stack.split('\n').slice(2, 4).join(' | ').slice(0, 220)); const ch = (PVP.pl[ai.id] || {}).ch; ai.hp -= d * (ch === 'tk' ? (ai.blk > 0 ? 0.3 : 0.55) : 0.8); ai.hurtT = 3;
   if (ai.hp <= 0) { ai.dead = true; ai.dc++; ai.deadT = TP.wv.st === 'lost' ? 1e9 : Math.min(30, 4 + (ai.deaths++ || 0) * 4); feed(PVP.pl[ai.id].n + ' 倒下了', Math.ceil(ai.deadT) + ' 秒後在水晶旁復活'); pvpSend({ t: 'fd', a: PVP.pl[ai.id].n + ' 倒下了', b: '' }); } }
 /* 電腦隊友：普攻＋技能＋大招。傷害跟著怪的血量一起長，不會越打越刮痧 */
-const COOP_AI = { wr: { rng: 3.6, cd: 0.4, dmg: 44, sk: 7, ult: 26 }, sh: { rng: 16, cd: 0.4, dmg: 26, sk: 6, ult: 28 }, bv: { rng: 13, cd: 0.42, dmg: 30, sk: 7, ult: 28 }, ds: { rng: 15, cd: 0.18, dmg: 13, sk: 6, ult: 26 }, pc: { rng: 18, cd: 0.25, dmg: 16, sk: 6, ult: 26 }, ow: { rng: 16, cd: 0.5, dmg: 30, sk: 6, ult: 26 }, hu: { rng: 3.3, cd: 0.34, dmg: 30, sk: 5, ult: 24 }, mg: { rng: 14, cd: 0.42, dmg: 26, sk: 5.5, ult: 24 }, sam: { rng: 3.2, cd: 0.45, dmg: 36, sk: 6, ult: 24 }, tk: { rng: 3.3, cd: 0.75, dmg: 52, sk: 8, ult: 28 } };
+const COOP_AI = { lo: { rng: 15, cd: 0.16, dmg: 15, sk: 6, ult: 26 }, wr: { rng: 3.6, cd: 0.4, dmg: 44, sk: 7, ult: 26 }, sh: { rng: 16, cd: 0.4, dmg: 26, sk: 6, ult: 28 }, bv: { rng: 13, cd: 0.42, dmg: 30, sk: 7, ult: 28 }, ds: { rng: 15, cd: 0.18, dmg: 13, sk: 6, ult: 26 }, pc: { rng: 18, cd: 0.25, dmg: 16, sk: 6, ult: 26 }, ow: { rng: 16, cd: 0.5, dmg: 30, sk: 6, ult: 26 }, hu: { rng: 3.3, cd: 0.34, dmg: 30, sk: 5, ult: 24 }, mg: { rng: 14, cd: 0.42, dmg: 26, sk: 5.5, ult: 24 }, sam: { rng: 3.2, cd: 0.45, dmg: 36, sk: 6, ult: 24 }, tk: { rng: 3.3, cd: 0.75, dmg: 52, sk: 8, ult: 28 } };
 const coopWaveK = () => { const n = TP.wv.n; return 1 + 0.16 * n + 0.012 * n * n; };
 function coopAiHitMob(ai, b, d, kb, stun) { if (!b || !b.on || b.dead) return; const killed = coopMobHit(b, d * coopWaveK() * (COOP.hpK > 1 ? 1 + 0.25 * (COOP.hpK - 1) : 1), null, ai.pos); if (killed) { ai.k++; return; }
   if (kb && !b.K.mob.heavy) { const ex = b.pos.x - ai.pos.x, ez = b.pos.z - ai.pos.z, ed = Math.hypot(ex, ez) || 1; b.kb = new V3(ex / ed * kb, 0, ez / ed * kb); } if (stun) b.stunT = Math.max(b.stunT || 0, b.K.mob.boss ? 0.3 : stun); }
@@ -9728,7 +9985,7 @@ function coopAiPick(ai, p) { /* 先救水晶（貼著水晶敲的），再打飛
     let sc = da * 0.7 + dc * 0.8; if (dc < 6) sc -= 14; if (b.cTg === ai.id) sc -= 5; if (air && p.ch === 'mg') sc -= 6; if (b.K.mob.boss) sc -= 4; if (sc < bs) { bs = sc; best = b; } }
   return best; }
 function coopAiUpdate(dt) {
-  for (const id in PVP.ais) { const ai = PVP.ais[id], p0 = PVP.pl[id]; if (!p0) continue; const A = COOP_AI[p0.ch] || COOP_AI.mg, p = (p0.ch === 'hu' || p0.ch === 'wr') ? Object.assign({}, p0, { ch: 'sam' }) : (p0.ch === 'ow' || p0.ch === 'pc' || p0.ch === 'ds' || p0.ch === 'bv' || p0.ch === 'sh') ? Object.assign({}, p0, { ch: 'mg' }) : p0; /* 梟的電腦隊友：打法跟學姊一樣（遠程、範圍技、大範圍大招） */ /* 虎虎的電腦隊友：打法跟武士一樣（近戰、一直線的氣功波、連打大招） */ ai.a = Math.max(0, (ai.a || 0) - dt);
+  for (const id in PVP.ais) { const ai = PVP.ais[id], p0 = PVP.pl[id]; if (!p0) continue; const A = COOP_AI[p0.ch] || COOP_AI.mg, p = (p0.ch === 'hu' || p0.ch === 'wr') ? Object.assign({}, p0, { ch: 'sam' }) : (p0.ch === 'ow' || p0.ch === 'pc' || p0.ch === 'ds' || p0.ch === 'bv' || p0.ch === 'sh' || p0.ch === 'lo') ? Object.assign({}, p0, { ch: 'mg' }) : p0; /* 梟的電腦隊友：打法跟學姊一樣（遠程、範圍技、大範圍大招） */ /* 虎虎的電腦隊友：打法跟武士一樣（近戰、一直線的氣功波、連打大招） */ ai.a = Math.max(0, (ai.a || 0) - dt);
     if (ai.skT === undefined) { ai.skT = 3 + R() * 2; ai.ulT = 12 + R() * 6; } ai.skT -= dt; ai.ulT -= dt; ai.blk = Math.max(0, (ai.blk || 0) - dt); ai.hurtT = Math.max(0, (ai.hurtT || 0) - dt);
     if (ai.dead) { ai.deadT -= dt; if (ai.deadT <= 0 && TP.wv.st !== 'lost') { coopAiSpawn(ai, false); fxSphere(new V3(ai.pos.x, 1, ai.pos.z), 30, 7, 0.5, 0.4, 0.02, FC.white, FC.cyan, true, 0.4, 2); } }
     else {
@@ -9782,10 +10039,10 @@ function coopPreload(ch) {
   try { initAudio(); } catch (e) { }
   try { if (!TP.built) { tpBuild(); TP.built = true; } } catch (e) { }
   try { tpMobInit(); } catch (e) { }
-  try { if (C.c === 'sam') { samInit(); kLoad(); } if (C.c === 'tank') { tankInit(); tkLoad(); tkUfxInit(); } if (C.c === 'tiger') tigerInit(); if (C.c === 'owl') { owlInit(); owVfxInit(); } } catch (e) { }
+  try { if (C.c === 'sam') { samInit(); kLoad(); } if (C.c === 'tank') { tankInit(); tkLoad(); tkUfxInit(); } if (C.c === 'tiger') tigerInit(); if (C.c === 'owl') { owlInit(); owVfxInit(); } if (C.c === 'luo') { loModels(); loLoad(); } } catch (e) { }
   const texs = () => { const L = []; for (const k of TPKEYS) { const K = KINDS[k]; if (!K) continue; for (const p in K.poses) if (K.poses[p] && K.poses[p].tex) L.push(K.poses[p].tex); } return [...new Set(L)]; };
   const step = () => {
-    const T = texs(), ok = T.filter(coopTexOk).length, mdl = C.c === 'tank' ? (TK.ready ? 1 : 0) : C.c === 'tiger' ? (TG.ready ? 1 : 0) : C.c === 'owl' ? (OW.ready ? 1 : 0) : C.c === 'sam' ? (SAM.K ? 1 : 0) : 1, tot = T.length + 1, done = ok + mdl;
+    const T = texs(), ok = T.filter(coopTexOk).length, mdl = C.c === 'tank' ? (TK.ready ? 1 : 0) : C.c === 'tiger' ? (TG.ready ? 1 : 0) : C.c === 'owl' ? (OW.ready ? 1 : 0) : C.c === 'sam' ? (SAM.K ? 1 : 0) : C.c === 'luo' ? (LO.ak ? 1 : 0) : 1, tot = T.length + 1, done = ok + mdl;
     COOP.pct = Math.round(done / Math.max(1, tot) * 100); coopLdUI();
     if ((done < tot && performance.now() - t0 < 30000) || !TP.built) { setTimeout(step, 250); return; }
     /* 讓顯示卡先把圖、特效都處理一次 */
@@ -9816,7 +10073,7 @@ function coopLdUI() { if (PVP.ph === 'lobby' && $('#pvproom') && $('#pvproom').c
 { const st = document.createElement('style'); st.textContent = '.mpbadge{display:block;width:max-content;margin:12px auto 0 0;padding:6px 20px;background:#3be07f;color:#06210f;font-weight:900;font-size:clamp(20px,3vw,34px);border-radius:12px;transform:rotate(-3deg);box-shadow:0 5px 0 #0c6b39,0 0 24px #3be07f88;letter-spacing:.12em}#splash .mpbadge{margin:12px auto 0}';
   document.head.appendChild(st);
   for (const a of document.querySelectorAll('.mpgo')) a.remove(); /* 已經在多人版：拿掉標題的多人連線入口 */
-  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; d.title = '版本 2026-12-06'; { const v = document.createElement('span'); v.textContent = ' 12/07'; v.style.cssText = 'opacity:.6;font-size:.75em;margin-left:.3em'; d.appendChild(v); } lg.appendChild(d); }
+  for (const lg of document.querySelectorAll('.logo')) { const d = document.createElement('div'); d.className = 'mpbadge'; d.textContent = '👥 多人連線版'; d.title = '版本 2026-12-07'; { const v = document.createElement('span'); v.textContent = ' 12/07 晚'; v.style.cssText = 'opacity:.6;font-size:.75em;margin-left:.3em'; d.appendChild(v); } lg.appendChild(d); }
   const fix = () => { const h = document.querySelector('#pvpbox h3'); if (h) h.textContent = '多人連線（夜市對戰・月神殿合作）'; else setTimeout(fix, 300); }; fix(); }
 /* 多人版選單：點一下進入 → 選模式（夜市對戰／月神殿合作）→ 打名字開房間（或輸入房號加入）。一間房只玩一種模式 */
 window.__coopSite = true; PVP.want = null;
