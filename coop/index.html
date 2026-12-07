@@ -5994,7 +5994,7 @@ function knBehind(b) { const P = player, l = Math.hypot(b.pos.x, b.pos.z) || 1, 
 { const _tu = tpMobUpdate; tpMobUpdate = function (dt) { _tu(dt); try { for (const b of TP.mobs) if (b.on && !b.dead && b.K && b.K.id === 'm_knight') setPose(b, b.pose || 'idle'); } catch (e) { } }; }
 /* 虎虎語音：日文女聲（機器人腔），RUOK〈Japanese Female Alien/Robot Vocal SFX〉CC0（OpenGameArt） */
 var HHV = { on: false, last: -9, rdy: false, rdyT: -99, chgSaid: false, ultFin: false, lowT: -99, st: '' };
-const HHV_M = { charge: [12, 3], ready: [13], ult: [14, 23], fin: [22, 24, 21], q: [15, 2, 19], e: [20, 21], shield: [6, 5, 7], crit: [8, 9], ko: [25, 26], clear: [11, 10], wave: [31, 16, 32] }; /* 同一個時機有好幾句可以輪流說，避免一直重複同一句 */
+const HHV_M = { charge: [12, 3], ready: [13, 1], ult: [14, 23], fin: [22, 24, 21], q: [15, 2, 19], e: [20, 21], shield: [6, 5], crit: [8, 9], ko: [25, 26], clear: [11, 10, 30], wave: [31, 16, 32], start: [2, 27], revive: [29, 27, 2], elite: [18, 16], crystal: [7, 17], lose: [28, 26], card: [3, 4] }; /* 同一個時機有好幾句可以輪流說，避免一直重複同一句 */
 const HHV_N = [...new Set(Object.values(HHV_M).flat())];
 function hhvLoad() { if (HHV.on || !ac) return; HHV.on = true; for (const n of HHV_N) fetch('snd/hh/j' + String(n).padStart(2, '0') + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { samples['hh_' + n] = buf; }).catch(() => { }); }
 function hhv(n, force) { if (typeof tigerOn !== 'function' || !tigerOn()) return; hhvLoad(); if (!force && time - HHV.last < 1.2) return; const L = HHV_M[n] || []; let k = L[(Math.random() * L.length) | 0]; if (L.length > 1 && k === HHV['p_' + n]) k = L[(L.indexOf(k) + 1) % L.length]; if (k && playSample(['hh_' + k], 1.0, 1)) { HHV.last = time; HHV['p_' + n] = k; } }
@@ -6002,11 +6002,17 @@ function hhv(n, force) { if (typeof tigerOn !== 'function' || !tigerOn()) return
 { const _e = tigerE; tigerE = function () { const a = TG.dash; const r = _e.apply(this, arguments); if (!a && TG.dash) hhv('e'); return r; }; }
 { const _f = tigerF; tigerF = function () { const a = TG.ult; const r = _f.apply(this, arguments); if (!a && TG.ult) { HHV.ultFin = false; hhv('ult', true); } return r; }; }
 { const _hp = hurtPlayer; hurtPlayer = function (dmg, by, sh) { const P = player, h0 = P.hp, d0 = P.dead; const r = _hp.apply(this, arguments); try { if (tigerOn()) { if (!d0 && P.dead) hhv('ko', true); else if (!P.dead && P.hp < 25 && time - HHV.lowT > 20) { HHV.lowT = time; hhv('crit', true); } else if (!P.dead && h0 - P.hp >= 25) hhv('shield'); } } catch (e) { } return r; }; }
-{ const _tu = tigerUpdate; tigerUpdate = function (dt) { const r = _tu.apply(this, arguments); try { if (tigerOn() && !player.dead) { hhvLoad();
+{ const _tr = tigerReset; tigerReset = function () { const r = _tr.apply(this, arguments); HHV.startT = 0.8; HHV.st = ''; return r; }; }
+{ const _up = upgPick; upgPick = function () { const r = _up.apply(this, arguments); try { if (tigerOn()) setTimeout(() => hhv('card'), 150); } catch (e) { } return r; }; }
+{ const _ms = tpMobSpawn; tpMobSpawn = function (kind) { const r = _ms.apply(this, arguments); try { if (r && /knight|golem|dragon/.test(kind) && time - (HHV.eliteT || -99) > 10) { HHV.eliteT = time; hhv('elite', true); } } catch (e) { } return r; }; }
+{ const _tu = tigerUpdate; tigerUpdate = function (dt) { const r = _tu.apply(this, arguments); try { if (tigerOn()) { if (HHV.wasDead && !player.dead) hhv('revive', true); HHV.wasDead = player.dead;
+  if (HHV.startT > 0 && !player.dead) { HHV.startT -= dt; if (HHV.startT <= 0) hhv('start', true); }
+  if (typeof TP !== 'undefined' && TP.on && TP.hp > 0 && TP.hp / TP.hpMax < 0.3 && time - (HHV.cryT || -99) > 30) { HHV.cryT = time; hhv('crystal', true); } }
+  if (tigerOn() && !player.dead) { hhvLoad();
   const C = TG.chg; if (C && C.c >= 1) { if (!HHV.chgSaid) { HHV.chgSaid = true; hhv('charge', true); } } else HHV.chgSaid = false;
   const rdy = TG.fCd <= 0 && TG.qi >= TGCOST.f && !TG.ult; if (rdy && !HHV.rdy && time - HHV.rdyT > 20) { HHV.rdyT = time; hhv('ready'); } HHV.rdy = rdy;
   if (TG.ult && TG.ult.fin && !HHV.ultFin) { HHV.ultFin = true; hhv('fin', true); }
-  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const s = TP.wv.st; if (s !== HHV.st) { if (s === 'rest' && HHV.st === 'fight') hhv('clear', true); else if (s === 'spawn' && HHV.st) hhv('wave'); HHV.st = s; } } } } catch (e) { } return r; }; }
+  if (typeof TP !== 'undefined' && TP.on && TP.wv) { const s = TP.wv.st; if (s !== HHV.st) { if (s === 'rest' && HHV.st === 'fight') hhv('clear', true); else if (s === 'lost') hhv('lose', true); else if (s === 'spawn' && HHV.st) hhv('wave'); HHV.st = s; } } } } catch (e) { } return r; }; }
 window.__hhv = HHV;
 
 /* ==KICK-BEGIN== 1) 每個角色的招式都能把場景道具（夜市的椅子、紙箱、三角錐、鐵桶…）打飛；原本只有學姊和武士會。
