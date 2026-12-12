@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08070a">
+<title>手勢魔法 試玩</title>
+<style>
+:root{--ink:#f4efe6;--dim:#b9b1a4;--fire:#ff8a3c;--bolt:#8fb0ff;--bg:#08070a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.hp{display:flex;gap:6px}
+.hp i{width:20px;height:18px;background:#e2453c;clip-path:path("M10 18 L1.5 9.2 A5 5 0 0 1 10 3.2 A5 5 0 0 1 18.5 9.2 Z");opacity:1;transition:opacity .2s}
+.hp i.off{opacity:.18;background:#888}
+.wave{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-weight:800;letter-spacing:.04em;text-shadow:0 2px 8px #000}
+.banner{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(30px,7vw,56px);font-weight:900;text-shadow:0 4px 18px #000;opacity:0;transition:opacity .35s}
+.banner.show{opacity:1}
+.tip{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:14px;color:var(--dim);background:#0009;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.cam{position:absolute;top:max(44px,calc(env(safe-area-inset-top) + 34px));right:max(14px,env(safe-area-inset-right));width:120px;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:1px solid #fff3;display:none;background:#000}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam b{position:absolute;left:6px;bottom:4px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;transform:none}
+.reticle{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff8;border-radius:50%;display:none}
+.reticle.lock{border-color:var(--fire)}
+.bolt-btn{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(56px,calc(env(safe-area-inset-bottom) + 44px));width:72px;height:72px;border-radius:50%;border:2px solid #8fb0ffaa;background:#1a2340cc;color:#cfe0ff;font:800 15px/1 inherit;pointer-events:auto;display:none}
+.bolt-btn:active{background:#2c3d70}
+.flashred{position:fixed;inset:0;background:radial-gradient(transparent 40%,#c0141488);opacity:0;pointer-events:none;transition:opacity .25s}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(#140f12ee,#060508f5);padding:20px;z-index:5}
+.panel[hidden]{display:none}
+.card{max-width:440px;width:100%;text-align:center}
+.card h1{font-size:clamp(34px,8vw,48px);line-height:1.05;margin:0 0 6px;font-weight:900}
+.card h1 span{color:var(--fire)}
+.card p{color:var(--dim);margin:6px 0 18px}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px;text-align:left}
+.how div{background:#ffffff0d;border-radius:12px;padding:10px 12px}
+.how b{display:block;font-size:17px}
+.how b.f{color:var(--fire)}.how b.l{color:var(--bolt)}
+.how small{color:var(--dim);font-size:13px}
+.card button{display:block;width:100%;min-height:52px;margin:10px 0;border:0;border-radius:14px;font:800 18px/1 inherit;cursor:pointer}
+.go{background:var(--fire);color:#1b0d04}
+.alt{background:#ffffff14;color:var(--ink)}
+.msg{min-height:22px;color:#ffb38a;font-size:14px}
+.note{font-size:13px;color:#8d867b;margin-top:12px}
+@media (max-width:520px){.wave{top:max(38px,calc(env(safe-area-inset-top) + 28px));font-size:14px}.cam{top:max(66px,calc(env(safe-area-inset-top) + 56px));width:96px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="hud">
+  <div class="hp" id="hp"></div>
+  <div class="wave" id="wave"></div>
+  <div class="banner" id="banner"></div>
+  <div class="reticle" id="reticle"></div>
+  <div class="cam" id="cam"><video id="video" playsinline muted></video><canvas id="lm"></canvas><b id="camtxt">找手中…</b></div>
+  <div class="tip" id="tip"></div>
+  <button class="bolt-btn" id="boltBtn" aria-label="放雷電">雷電</button>
+</div>
+<div class="flashred" id="flashred"></div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <h1>手勢<span>魔法</span></h1>
+    <p>對著鏡頭比手勢放法術，擊退一波波丟拖鞋的羅東元。</p>
+    <div class="how">
+      <div><b class="f">握拳 → 張開</b><small>握拳蓄力，手一張開就丟出火球。握越久火球越大。</small></div>
+      <div><b class="l">比食指</b><small>伸出食指指著敵人，放出雷電。飛來的拖鞋也打得掉。</small></div>
+    </div>
+    <button class="go" id="btnCam">開啟鏡頭，用手勢玩</button>
+    <button class="alt" id="btnTouch">不開鏡頭，用觸控／滑鼠玩</button>
+    <div class="msg" id="msg"></div>
+    <div class="note">手機請立起來，人離鏡頭約一個手臂遠，光線亮一點比較準。鏡頭畫面只在你的手機上處理，不會上傳。</div>
+  </div>
+</div>
+
+<div class="panel" id="end" hidden>
+  <div class="card">
+    <h1 id="endTitle">過關！</h1>
+    <p id="endText"></p>
+    <button class="go" id="btnAgain">再玩一次</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
