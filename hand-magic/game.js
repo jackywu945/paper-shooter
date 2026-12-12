@@ -397,7 +397,23 @@ function angleAt(p0, p1, p2) {                                // bend at p1 betw
   _a.subVectors(p1, p0).normalize(); _b.subVectors(p2, p1).normalize();
   return Math.acos(clamp(_a.dot(_b), -1, 1));
 }
+// One Euro filter: smooths hard when the hand is still (kills the shake), follows quickly when it moves
+class OneEuro {
+  constructor(minCut, beta, dCut = 1) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.x = null; this.dx = 0; this.t = 0; }
+  static a(cut, dt) { const r = 2 * Math.PI * cut * dt; return r / (r + 1); }
+  f(x, t) {
+    if (this.x === null || t - this.t > 0.5) { this.x = x; this.dx = 0; this.t = t; return x; }
+    const dt = Math.max(1e-3, t - this.t); this.t = t;
+    const dx = (x - this.x) / dt;
+    this.dx += OneEuro.a(this.dCut, dt) * (dx - this.dx);
+    this.x += OneEuro.a(this.minCut + this.beta * Math.abs(this.dx), dt) * (x - this.x);
+    return this.x;
+  }
+}
+const filt = (n, c, b) => Array.from({ length: n }, () => new OneEuro(c, b));
+const FLT = { uv: filt(2, 0.7, 4), d: filt(1, 0.8, 0.6), F: filt(3, 1.0, 1.2), S: filt(3, 1.0, 1.2), curl: filt(15, 1.8, 0.8), thumb: filt(1, 1.8, 0.8) };
 function readHand(H, lm, wl, dt) {
+  const ts = performance.now() / 1000;
   for (let i = 0; i < 21; i++) toU(wl[i], A[i]);
   // finger bends
   _c.subVectors(A[9], A[0]).normalize();                      // palm direction
@@ -414,16 +430,22 @@ function readHand(H, lm, wl, dt) {
   });
   H.curlT[13] = clamp(angleAt(A[1], A[2], A[3]) * 1.2, 0, 1.2);
   H.curlT[14] = clamp(angleAt(A[2], A[3], A[4]) * 1.2, 0, 1.3);
-  H.thumbT = clamp(1.6 - A[4].distanceTo(A[17]) / A[0].distanceTo(A[9]) * 1.1, 0, 1);
+  H.thumbT = FLT.thumb[0].f(clamp(1.6 - A[4].distanceTo(A[17]) / A[0].distanceTo(A[9]) * 1.1, 0, 1), ts);
+  for (let i = 0; i < 15; i++) H.curlT[i] = FLT.curl[i].f(H.curlT[i], ts);
   // orientation: fingers along wrist→middle knuckle, thumb side along pinky→index knuckle
-  _F.subVectors(A[9], A[0]);
-  _S.subVectors(A[5], A[17]);
+  _F.subVectors(A[9], A[0]).normalize();
+  _S.subVectors(A[5], A[17]).normalize();
+  _F.set(FLT.F[0].f(_F.x, ts), FLT.F[1].f(_F.y, ts), FLT.F[2].f(_F.z, ts));
+  _S.set(FLT.S[0].f(_S.x, ts), FLT.S[1].f(_S.y, ts), FLT.S[2].f(_S.z, ts));
   _B.crossVectors(_F, _S); if (H.left) _B.negate();
   orientFrom(H, _F, _B, H.quatT);
   // position: the wrist on screen, a little gain so the edges are reachable
-  const u = clamp((MX(lm[0].x) - 0.5) * 1.35 + 0.5, 0, 1), v = clamp((lm[0].y - 0.5) * 1.35 + 0.5, 0, 1);
+  // the palm's centre (wrist and four knuckles) is far steadier than any single point
+  let cx = 0, cy = 0; for (const i of [0, 5, 9, 13, 17]) { cx += lm[i].x / 5; cy += lm[i].y / 5; }
+  const pu = FLT.uv[0].f(clamp((MX(cx) - 0.5) * 1.35 + 0.5, 0, 1), ts), pv = FLT.uv[1].f(clamp((cy - 0.5) * 1.35 + 0.5, 0, 1), ts);
+  const u = pu, v = pv;
   const size = Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
-  const d = clamp(0.48 * (0.16 / Math.max(size, 0.04)) ** 0.35, 0.36, 0.62);
+  const d = FLT.d[0].f(clamp(0.48 * (0.16 / Math.max(size, 0.04)) ** 0.35, 0.36, 0.62), ts);
   const th = Math.tan(camera.fov * Math.PI / 360);
   H.posT.set((u * 2 - 1) * th * camera.aspect * d * 0.9, -(v * 2 - 1) * th * d * 0.9 - 0.04, -d);
   // gesture
@@ -433,11 +455,9 @@ function readHand(H, lm, wl, dt) {
   else if (n >= 3 && ext[0] && ext[1]) g = 'open';
   else if (n === 0) g = 'fist';
   if (g === H.cand) H.candN++; else { H.cand = g; H.candN = 1; }
-  // aim: the index tip when pointing, else the middle of the palm
-  const ai = g === 'point' ? 8 : 9;
-  const au = clamp((MX(lm[ai].x) - 0.5) * 1.35 + 0.5, 0, 1), av = clamp((lm[ai].y - 0.5) * 1.35 + 0.5, 0, 1);
-  H.aimT.set(au * 2 - 1, -(av * 2 - 1) + 0.15);
-  return H.candN >= 2 ? g : H.gesture;
+    // aim from the same steady palm centre (switching to the fingertip made the reticle jump)
+  H.aimT.set(pu * 2 - 1, -(pv * 2 - 1) + 0.15);
+  return H.candN >= 3 ? g : H.gesture;
 }
 function onGesture(H, g) {
   const prev = H.gesture;
@@ -625,8 +645,8 @@ function frame() {
     if (!show && H.root.visible) { H.root.visible = false; cancelCharge(H); H.gesture = 'none'; }
     if (show && !H.root.visible) { H.root.visible = true; H.pos.copy(H.posT); H.quat.copy(H.quatT); H.aim.copy(H.aimT); }
     if (!show) continue;
-    const k = 1 - Math.exp(-realDt * 16);
-    H.pos.lerp(H.posT, k); H.quat.slerp(H.quatT, k); H.aim.lerp(H.aimT, 1 - Math.exp(-realDt * 14));
+    const k = 1 - Math.exp(-realDt * (camOn ? 24 : 16));
+    H.pos.lerp(H.posT, k); H.quat.slerp(H.quatT, k); H.aim.lerp(H.aimT, 1 - Math.exp(-realDt * (camOn ? 22 : 14)));
     H.root.position.copy(H.pos); H.root.quaternion.copy(H.quat);
     applyFingers(H, realDt);
     if (H.charge) {
