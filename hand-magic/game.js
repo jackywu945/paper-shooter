@@ -487,7 +487,7 @@ function trackHands(dt) {
   const seen = [false, false];
   (res.landmarks || []).forEach((lm, i) => {
     const label = res.handednesses?.[i]?.[0]?.categoryName || res.handedness?.[i]?.[0]?.categoryName;
-    const right = MIRRORED ? label === 'Right' : label === 'Left';   // labels assume a mirrored selfie image
+    const right = label === 'Left';          // on the player's iPhone MediaPipe labels a raised right hand 'Left'
     const H = hands[right ? 0 : 1]; if (!H || seen[right ? 0 : 1]) return;
     seen[right ? 0 : 1] = true;
     const g = readHand(H, lm, res.worldLandmarks[i], dt);
