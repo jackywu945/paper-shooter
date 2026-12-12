@@ -381,9 +381,12 @@ function castBolt(H, from) {
 }
 
 // ------------------------------------------------------------------ gestures from MediaPipe landmarks
-let landmarker = null, video = $('video'), lastVideoTime = -1, camOn = false, swapHands = params.has('swap');
+let landmarker = null, video = $('video'), lastVideoTime = -1, camOn = false;
+// the phone's front camera hands us a mirrored picture (tested on the player's phone); ?raw switches back
+const MIRRORED = !params.has('raw');
+const MX = (x) => MIRRORED ? x : 1 - x;            // screen x from a landmark's x
 const lmCanvas = $('lm'), lmCtx = lmCanvas.getContext('2d');
-const toU = (p, out) => out.set(-p.x, -p.y, p.z);            // MediaPipe (raw, unmirrored front camera) → user's eye frame
+const toU = (p, out) => out.set(MIRRORED ? p.x : -p.x, -p.y, p.z);   // MediaPipe → user's eye frame
 const A = Array.from({ length: 21 }, () => new V3());
 const _a = new V3(), _b = new V3(), _c = new V3();
 function angleAt(p0, p1, p2) {                                // bend at p1 between p0→p1 and p1→p2
@@ -414,7 +417,7 @@ function readHand(H, lm, wl, dt) {
   _B.crossVectors(_F, _S); if (H.left) _B.negate();
   orientFrom(H, _F, _B, H.quatT);
   // position: the wrist on screen, a little gain so the edges are reachable
-  const u = clamp((1 - lm[0].x - 0.5) * 1.35 + 0.5, 0, 1), v = clamp((lm[0].y - 0.5) * 1.35 + 0.5, 0, 1);
+  const u = clamp((MX(lm[0].x) - 0.5) * 1.35 + 0.5, 0, 1), v = clamp((lm[0].y - 0.5) * 1.35 + 0.5, 0, 1);
   const size = Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
   const d = clamp(0.48 * (0.16 / Math.max(size, 0.04)) ** 0.35, 0.36, 0.62);
   const th = Math.tan(camera.fov * Math.PI / 360);
@@ -428,7 +431,7 @@ function readHand(H, lm, wl, dt) {
   if (g === H.cand) H.candN++; else { H.cand = g; H.candN = 1; }
   // aim: the index tip when pointing, else the middle of the palm
   const ai = g === 'point' ? 8 : 9;
-  const au = clamp((1 - lm[ai].x - 0.5) * 1.35 + 0.5, 0, 1), av = clamp((lm[ai].y - 0.5) * 1.35 + 0.5, 0, 1);
+  const au = clamp((MX(lm[ai].x) - 0.5) * 1.35 + 0.5, 0, 1), av = clamp((lm[ai].y - 0.5) * 1.35 + 0.5, 0, 1);
   H.aimT.set(au * 2 - 1, -(av * 2 - 1) + 0.15);
   return H.candN >= 2 ? g : H.gesture;
 }
@@ -470,6 +473,7 @@ async function startCamera() {
     return false;
   }
   $('cam').style.display = 'block';
+  if (MIRRORED) for (const el of [video, lmCanvas]) el.style.transform = 'none';
   camOn = true;
   return true;
 }
@@ -483,8 +487,7 @@ function trackHands(dt) {
   const seen = [false, false];
   (res.landmarks || []).forEach((lm, i) => {
     const label = res.handednesses?.[i]?.[0]?.categoryName || res.handedness?.[i]?.[0]?.categoryName;
-    let right = label === 'Left';            // labels assume a mirrored selfie image; ours is raw
-    if (swapHands) right = !right;
+    const right = MIRRORED ? label === 'Right' : label === 'Left';   // labels assume a mirrored selfie image
     const H = hands[right ? 0 : 1]; if (!H || seen[right ? 0 : 1]) return;
     seen[right ? 0 : 1] = true;
     const g = readHand(H, lm, res.worldLandmarks[i], dt);
