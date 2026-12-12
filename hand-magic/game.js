@@ -387,7 +387,7 @@ let landmarker = null, video = $('video'), lastVideoTime = -1, camOn = false;
 //   flipPos: the hand moves the wrong way left/right on screen
 //   flipGeo: the hand shows its palm where its back should be (looks like the other hand)
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch {} } };
-let flipPos = store.get('hm.flipPos', true), flipGeo = store.get('hm.flipGeo', false);
+let flipPos = store.get('hm.flipPos2', false), flipGeo = store.get('hm.flipGeo', false);
 const MX = (x) => flipPos ? x : 1 - x;              // screen x from a landmark's x
 const lmCanvas = $('lm'), lmCtx = lmCanvas.getContext('2d');
 const toU = (p, out) => out.set(flipGeo ? p.x : -p.x, -p.y, p.z);   // MediaPipe → user's eye frame
@@ -753,7 +753,7 @@ $('btnTouch').onclick = () => {
 };
 $('btnAgain').onclick = () => newGame();
 function fixLabels() { $('fixPos').setAttribute('aria-pressed', flipPos); $('fixGeo').setAttribute('aria-pressed', flipGeo); }
-$('fixPos').onclick = (e) => { e.stopPropagation(); flipPos = !flipPos; store.set('hm.flipPos', flipPos); fixLabels(); };
+$('fixPos').onclick = (e) => { e.stopPropagation(); flipPos = !flipPos; store.set('hm.flipPos2', flipPos); fixLabels(); };
 $('fixGeo').onclick = (e) => { e.stopPropagation(); flipGeo = !flipGeo; store.set('hm.flipGeo', flipGeo); fixLabels(); };
 fixLabels();
 document.addEventListener('visibilitychange', () => clock.getDelta());
