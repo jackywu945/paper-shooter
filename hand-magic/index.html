@@ -23,6 +23,9 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 .cam b{position:absolute;left:6px;bottom:4px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;transform:none}
 .reticle{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff8;border-radius:50%;display:none}
 .reticle.lock{border-color:var(--fire)}
+.fix{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(140px,calc(env(safe-area-inset-top) + 130px));display:none;flex-direction:column;gap:6px;align-items:flex-end}
+.fix button{pointer-events:auto;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #fff4;background:#000a;color:var(--ink);font:700 13px/1 inherit}
+.fix button:active{background:#333}
 .bolt-btn{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(56px,calc(env(safe-area-inset-bottom) + 44px));width:72px;height:72px;border-radius:50%;border:2px solid #8fb0ffaa;background:#1a2340cc;color:#cfe0ff;font:800 15px/1 inherit;pointer-events:auto;display:none}
 .bolt-btn:active{background:#2c3d70}
 .flashred{position:fixed;inset:0;background:radial-gradient(transparent 40%,#c0141488);opacity:0;pointer-events:none;transition:opacity .25s}
@@ -42,7 +45,7 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 .alt{background:#ffffff14;color:var(--ink)}
 .msg{min-height:22px;color:#ffb38a;font-size:14px}
 .note{font-size:13px;color:#8d867b;margin-top:12px}
-@media (max-width:520px){.wave{top:max(38px,calc(env(safe-area-inset-top) + 28px));font-size:14px}.cam{top:max(66px,calc(env(safe-area-inset-top) + 56px));width:96px}}
+@media (max-width:520px){.fix{top:max(146px,calc(env(safe-area-inset-top) + 136px))}.wave{top:max(38px,calc(env(safe-area-inset-top) + 28px));font-size:14px}.cam{top:max(66px,calc(env(safe-area-inset-top) + 56px));width:96px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -54,6 +57,7 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="banner" id="banner"></div>
   <div class="reticle" id="reticle"></div>
   <div class="cam" id="cam"><video id="video" playsinline muted></video><canvas id="lm"></canvas><b id="camtxt">找手中…</b></div>
+  <div class="fix" id="fix"><button id="fixPos">手跑反邊</button><button id="fixGeo">手心手背反了</button></div>
   <div class="tip" id="tip"></div>
   <button class="bolt-btn" id="boltBtn" aria-label="放雷電">雷電</button>
 </div>

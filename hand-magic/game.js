@@ -383,10 +383,14 @@ function castBolt(H, from) {
 // ------------------------------------------------------------------ gestures from MediaPipe landmarks
 let landmarker = null, video = $('video'), lastVideoTime = -1, camOn = false;
 // the phone's front camera hands us a mirrored picture (tested on the player's phone); ?raw switches back
-const MIRRORED = !params.has('raw');
-const MX = (x) => MIRRORED ? x : 1 - x;            // screen x from a landmark's x
+// Two switches the player can flip live (saved on the phone), because front cameras differ:
+//   flipPos: the hand moves the wrong way left/right on screen
+//   flipGeo: the hand shows its palm where its back should be (looks like the other hand)
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch {} } };
+let flipPos = store.get('hm.flipPos', true), flipGeo = store.get('hm.flipGeo', false);
+const MX = (x) => flipPos ? x : 1 - x;              // screen x from a landmark's x
 const lmCanvas = $('lm'), lmCtx = lmCanvas.getContext('2d');
-const toU = (p, out) => out.set(MIRRORED ? p.x : -p.x, -p.y, p.z);   // MediaPipe → user's eye frame
+const toU = (p, out) => out.set(flipGeo ? p.x : -p.x, -p.y, p.z);   // MediaPipe → user's eye frame
 const A = Array.from({ length: 21 }, () => new V3());
 const _a = new V3(), _b = new V3(), _c = new V3();
 function angleAt(p0, p1, p2) {                                // bend at p1 between p0→p1 and p1→p2
@@ -465,7 +469,7 @@ async function startCamera() {
   try {
     const V = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
     const files = await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    const opts = (delegate) => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+    const opts = (delegate) => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
     try { landmarker = await V.HandLandmarker.createFromOptions(files, opts('GPU')); }
     catch { landmarker = await V.HandLandmarker.createFromOptions(files, opts('CPU')); }
   } catch (e) {
@@ -473,7 +477,7 @@ async function startCamera() {
     return false;
   }
   $('cam').style.display = 'block';
-  if (MIRRORED) for (const el of [video, lmCanvas]) el.style.transform = 'none';
+  $('fix').style.display = 'flex';
   camOn = true;
   return true;
 }
@@ -487,9 +491,9 @@ function trackHands(dt) {
   const seen = [false, false];
   (res.landmarks || []).forEach((lm, i) => {
     const label = res.handednesses?.[i]?.[0]?.categoryName || res.handedness?.[i]?.[0]?.categoryName;
-    const right = label === 'Left';          // on the player's iPhone MediaPipe labels a raised right hand 'Left'
-    const H = hands[right ? 0 : 1]; if (!H || seen[right ? 0 : 1]) return;
-    seen[right ? 0 : 1] = true;
+    // one hand only, always drawn as the right hand: the camera's left/right labels were unreliable
+    const H = hands[0]; if (seen[0]) return;
+    seen[0] = true;
     const g = readHand(H, lm, res.worldLandmarks[i], dt);
     H.seen = 0.35;
     onGesture(H, g);
@@ -748,6 +752,10 @@ $('btnTouch').onclick = () => {
   newGame();
 };
 $('btnAgain').onclick = () => newGame();
+function fixLabels() { $('fixPos').setAttribute('aria-pressed', flipPos); $('fixGeo').setAttribute('aria-pressed', flipGeo); }
+$('fixPos').onclick = (e) => { e.stopPropagation(); flipPos = !flipPos; store.set('hm.flipPos', flipPos); fixLabels(); };
+$('fixGeo').onclick = (e) => { e.stopPropagation(); flipGeo = !flipGeo; store.set('hm.flipGeo', flipGeo); fixLabels(); };
+fixLabels();
 document.addEventListener('visibilitychange', () => clock.getDelta());
 window.stage = { fx, storm, hands, enemies, slippers, camera, castBolt, startCharge, release, setPose, newGame, touchAim, get phase() { return phase; } };
 boot().catch((e) => { $('msg').textContent = '載入失敗：' + e.message; console.error(e); });
