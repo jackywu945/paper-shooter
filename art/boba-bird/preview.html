@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>珍珠鴿 • Boba Bird</title>
+<style>body{margin:0;background:radial-gradient(ellipse at 52% 45%,#fff9e6,#ffe1ad);color:#26213d;font:bold 15px system-ui}header,footer{position:absolute;left:5%;pointer-events:none}header{top:5%;letter-spacing:.16em}b{display:block;font-size:clamp(28px,5vw,60px);letter-spacing:.04em}footer{bottom:5%}canvas{display:block;touch-action:none;cursor:grab}</style>
+<header>夜市限定　/　01<b>珍珠鴿</b>BOBA BIRD</header><footer>拖曳旋轉　·　雙擊復位</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="boba-bird.js"></script><script>
+const T=THREE,r=new T.WebGLRenderer({alpha:true,antialias:true}),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,10),bird=makeBobaBird(T);
+document.body.append(r.domElement);r.setPixelRatio(Math.min(devicePixelRatio,2));cam.position.z=3;
+const sun=new T.DirectionalLight(0xfff6ec,2.25);sun.position.set(3,6,4);scene.add(bird,sun,new T.HemisphereLight(0xfffaff,0xffd7dc,1.78));
+function render(){r.render(scene,cam)}
+function reset(){bird.rotation.set(.24,-2.1,-.13,'YXZ');render()}
+onresize=()=>{const a=innerWidth/innerHeight,h=Math.max(.46,.51/a);cam.left=-h*a;cam.right=h*a;cam.top=h;cam.bottom=-h;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);render()};
+let p;onpointerdown=e=>p=e;onpointerup=onpointercancel=()=>p=null;onpointermove=e=>{if(p){bird.rotation.y+=(e.clientX-p.clientX)*.012;bird.rotation.x+=(e.clientY-p.clientY)*.012;p=e;render()}};ondblclick=reset;onresize();reset()
+</script>
